@@ -149,7 +149,8 @@ export class World {
   cast(msg) { for (const s of this.sessions) if (s.mob) this.out(s, msg); }
   near(x, y, msg, r = VIEW, except) { for (const s of this.sessions) if (s.mob && s !== except && cheb(s.mob.x, s.mob.y, x, y) <= r) this.out(s, msg); }
   snd(o, k, r = 14) { this.near(o.x, o.y, { t: 'snd', k, x: o.x, y: o.y }, r); }
-  anim(m, a, ms) { this.near(m.x, m.y, { t: 'an', id: m.id, a, ms }); }
+  endMed(m) { if (m.med) { m.med = 0; this.mobChanged(m); } }
+  anim(m, a, ms, w) { this.near(m.x, m.y, { t: 'an', id: m.id, a, ms, w: w || undefined }); }
   fx(k, o) { this.near(o.x, o.y, { t: 'fx', k, ...o }); }
   // Finestre dinamiche definite dal server, come i gump di UO
   gump(m, spec, cb) {
@@ -348,7 +349,7 @@ export class World {
     const g = m.guild && this.guilds.get(m.guild);
     return {
       t: 'mob', id: m.id, n: this.nameOf(m), ti: m.title || (m.pl && !m.fake ? this.fullTitle(m, g) : ''), b: this.bodyOf(m), x: m.x, y: m.y, d: m.d, q, no: this.noto(v, m), h: Math.ceil((m.hits / m.maxHits) * 100),
-      f: (m.war ? 1 : 0) | (m.hidden ? 2 : 0) | (m.dead ? 4 : 0) | (m.mount ? 8 : 0) | (m.poison ? 16 : 0) | (this.now < (m.para || 0) ? 32 : 0) | (m.owner === v.id ? 64 : 0) | (m.pl ? 128 : 0) | (m.vendor ? 256 : 0),
+      f: (m.war ? 1 : 0) | (m.hidden ? 2 : 0) | (m.dead ? 4 : 0) | (m.mount ? 8 : 0) | (m.poison ? 16 : 0) | (this.now < (m.para || 0) ? 32 : 0) | (m.owner === v.id ? 64 : 0) | (m.pl ? 128 : 0) | (m.vendor ? 256 : 0) | (m.med ? 512 : 0),
       mt: m.mount ? MOBS[m.mountT]?.body : undefined, tp: m.tp, lt: MOBS[m.tp]?.lt,
     };
   }
@@ -601,7 +602,7 @@ const HANDLERS = {
     if (!m.dead && m.stam <= 0) { if (now > (m.tiredMsg || 0)) { m.tiredMsg = now + 3000; w.sys(m, 'Sei troppo stanco per muoverti.'); } return rej(); }
     const delay = w.stepDelay(m, run); const nx = Math.max(now, m.nextStep || 0); if (nx - now > 350) return rej();
     if (!w.step(m, d, run)) return rej();
-    m.nextStep = nx + delay - 6; w.out(s, { t: 'ok', s: q.s }); m.med = 0;
+    m.nextStep = nx + delay - 6; w.out(s, { t: 'ok', s: q.s }); w.endMed(m);
   },
   turn(w, m, q) { m.d = q.d & 7; for (const s of w.sessions) if (s.mob !== m && s.known.has(m.id)) w.out(s, { t: 'mv', id: m.id, x: m.x, y: m.y, d: m.d, r: 0 }); },
   look(w, m, q, s) { const it = w.items.get(q.id); if (it) return w.out(s, { t: 'lbl', id: it.id, x: w.itemLabel(it) }); const o = w.mobs.get(q.id); if (o) w.lookMob(m, o, s); },

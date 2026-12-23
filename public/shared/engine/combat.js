@@ -1,4 +1,5 @@
 // Combattimento, notorietà, criminalità, morte e resurrezione.
+import { strike, shotSound, material, bulletHit } from '../sounds.js';
 import { NOTO, dist, rnd, chance, clamp, dirTo } from '../const.js';
 import { ITEMS, METALS } from '../items.js';
 import { MOBS } from '../mobs.js';
@@ -67,7 +68,7 @@ const M = {
   callGuards(m) {
     if (!this.map.guarded(m.x, m.y)) return; let hit = false;
     for (const o of this.mobsNear(m.x, m.y, 14)) if (!o.dead && !o.npc && !o.vendor && ((this.owner(o).pl && (this.isCrim(this.owner(o)) || this.isRed(this.owner(o)))) || (!o.pl && !o.owner && MOBS[o.tp]?.ai !== 'animal'))) { this.guardStrike(o); hit = true; }
-    if (!hit) this.sys(m, 'CromiaSec non vede criminali nei dintorni.');
+    if (hit) this.snd(m, 'alarm', 24); else this.sys(m, 'CromiaSec non vede criminali nei dintorni.');
   },
 
   attack(a, t) {
@@ -113,12 +114,17 @@ const M = {
     m.nextSwing = this.now + this.swingDelay(m); m.lastFight = this.now;
     const kind = ranged ? 'shoot' : W && ITEMS[w.t].two ? 'atk2' : 'atk';
     this.near(m.x, m.y, { t: 'an', id: m.id, a: kind, d: m.d });
-    if (ranged) { this.fx('shot', { x: m.x, y: m.y, to: [t.x, t.y], tid: t.id, id: m.id, k2: W?.kind || 'smg' }); this.snd(m, W?.kind === 'rifle' || W?.kind === 'railgun' ? 'laser' : W?.kind === 'shotgun' ? 'shotgun' : 'gun'); }
+    if (ranged) { this.fx('shot', { x: m.x, y: m.y, to: [t.x, t.y], tid: t.id, id: m.id, k2: W?.kind || 'smg' }); this.snd(m, shotSound(w?.t, m.tp), 20); } else this.snd(m, 'sw_' + strike(w?.t, m.tp)[0]);
+    // il colpo arriva quando la lama (o il proiettile) arriva davvero
+    this.after(ranged ? 40 + d * 9 : 210, () => this.land(m, t, w, ranged, r));
+  },
+  land(m, t, w, ranged, r) {
+    if (m.dead || m.gone || t.dead || t.gone || (w && this.items.get(w.id) !== w) || dist(m, t) > r + 2) return; const W = w ? ITEMS[w.t].wp : null;
     // probabilità di colpire
     const ak = this.fightSkill(m), dk = this.fightSkill(t), av = this.skill(m, ak), dv = this.skill(t, dk);
     const hitB = w?.mg?.h ? w.mg.h * 5 : 0, c = clamp((av + hitB + 50) / ((dv + 50) * 2), 0.02, 1);
     if (m.pl) this.gain(m, ak, c, true);
-    if (Math.random() > c) { this.snd(m, ranged ? 'miss' : 'swing'); if (t.pl) this.gain(t, dk, 1 - c, true); return; }
+    if (Math.random() > c) { if (ranged) this.snd(t, 'miss'); else if (w && this.weapon(t) && !ITEMS[this.weapon(t).t].wp.ammo && chance(0.35)) { this.anim(t, 'parry'); this.snd(t, 'clash'); } else if (chance(0.6)) { this.anim(t, 'dodge'); this.snd(t, 'dodge', 8); } if (t.pl) this.gain(t, dk, 1 - c, true); return; }
     let dmg;
     if (m.pl) {
       const [a, b] = W ? [W.min, W.max] : [1, 4 + Math.floor(this.skill(m, 'wrestling') / 12)], tac = this.skill(m, 'tactics'), an = this.skill(m, 'anatomy');
@@ -138,11 +144,11 @@ const M = {
     } else dmg = rnd(...MOBS[m.tp].dmg);
     // difesa: scudo e armatura della zona colpita
     const sh = this.shield(t);
-    if (sh && t.pl) { const ar = this.pieceAR(sh), pc = clamp((this.skill(t, 'parry') + 10 - ar * 1.5) / 100, 0.02, 0.8); if (this.checkP(t, 'parry', pc)) { dmg -= ranged ? ar : ar / 2; this.snd(t, 'parry'); this.near(t.x, t.y, { t: 'fx', k: 'parry', x: t.x, y: t.y, id: t.id }); this.wear(sh, t); } }
+    if (sh && t.pl) { const ar = this.pieceAR(sh), pc = clamp((this.skill(t, 'parry') + 10 - ar * 1.5) / 100, 0.02, 0.8); if (this.checkP(t, 'parry', pc)) { dmg -= ranged ? ar : ar / 2; this.anim(t, 'parry'); this.snd(t, 'parry'); this.near(t.x, t.y, { t: 'fx', k: 'parry', x: t.x, y: t.y, id: t.id }); this.wear(sh, t); } }
     if (t.pl) { const r0 = Math.random(), l = PARTS.find((p) => r0 < p[1])[0], pc = this.eq(t, l); if (pc && ITEMS[pc.t].ar) { const v = this.pieceAR(pc); dmg -= v * (0.15 + Math.random() * 0.2); this.wear(pc, t); } if (t.arBonus) dmg -= t.arBonus * 0.2 * Math.random(); }
     else { const va = MOBS[t.tp]?.va || 0; dmg -= va * (0.1 + Math.random() * 0.15); }
     dmg = Math.max(1, Math.round(dmg));
-    this.snd(t, ranged ? 'hitshot' : W?.skill === 'maces' ? 'hitblunt' : W ? 'hitblade' : 'punch');
+    { const mt = material(t.pl ? 0 : t.tp, this.eq(t, 'torso')?.t); this.snd(t, ranged ? bulletHit(mt) : `h_${strike(w?.t, m.tp)[1]}_${mt}`); }
     // scudo reattivo
     if (!ranged && t.reactive > 0) { const abs = Math.min(t.reactive, Math.ceil(dmg * 0.6)); t.reactive -= abs; dmg = Math.max(1, dmg - abs); this.fx('spark', { x: t.x, y: t.y }); this.damage(m, Math.max(1, Math.floor(abs / 3)), t, 'reactive'); if (t.reactive <= 0) this.sys(t, 'Lo scudo reattivo si è esaurito.'); }
     if (w && w.pt && w.pc > 0) { w.pc--; if (chance(0.5)) this.poisonMob(t, w.pt, m); if (w.pc <= 0) { w.pt = 0; this.sys(m, 'La tossina sulla lama è finita.'); } this.itemChanged(w); }
@@ -157,8 +163,8 @@ const M = {
     const msg = { t: 'dmg', id: t.id, n }; for (const s of this.sessions) if (s.mob && (s.mob === t || s.mob === F || t.owner === s.mob.id)) this.out(s, msg);
     if (t.para > this.now && type !== 'poison') { t.para = 0; this.mobChanged(t); t.dSt = true; }
     if (type !== 'poison' || chance(0.5)) this.disturb(t);
-    if (type !== 'poison') { this.near(t.x, t.y, { t: 'an', id: t.id, a: 'hit' }); if (t.bandage && t.pl) t.bandage.slips = (t.bandage.slips || 0) + 1; }
-    if (t.med) { t.med = 0; }
+    if (type !== 'poison') { this.near(t.x, t.y, { t: 'an', id: t.id, a: n > t.maxHits * 0.2 ? 'hith' : 'hit' }); if (t.bandage && t.pl) t.bandage.slips = (t.bandage.slips || 0) + 1; }
+    this.endMed(t);
     this.hitsChanged(t); if (t.hits <= 0) this.kill(t, from);
   },
   heal(t, n) { if (t.dead) return; t.hits = Math.min(t.maxHits, t.hits + Math.round(n)); this.hitsChanged(t); },
@@ -247,7 +253,7 @@ const M = {
       if (m.stam < m.maxStam) { const over = this.weight(m) > this.maxWeight(m); m.rS = (m.rS || 0) + dt / (over ? 9000 : m.food > 5 ? 2200 : 3500); if (m.rS >= 1) { m.rS -= 1; m.stam++; m.dSt = true; } }
       if (m.mana < m.maxMana) {
         const med = this.skill(m, 'meditation'), heavy = this.heavyArmor(m), base = 7000, r = heavy ? base : base - (this.stat(m, 'int') + med * 3) * 13; let iv = Math.max(1300, r); if (m.med && !heavy) iv /= 2;
-        m.rM = (m.rM || 0) + dt / iv; if (m.rM >= 1) { m.rM -= 1; m.mana++; m.dSt = true; if (chance(0.2)) this.check(m, 'meditation', 0, 100); if (m.mana >= m.maxMana && m.med) { m.med = 0; this.sys(m, 'Sei in pace con la rete.'); } }
+        m.rM = (m.rM || 0) + dt / iv; if (m.rM >= 1) { m.rM -= 1; m.mana++; m.dSt = true; if (chance(0.2)) this.check(m, 'meditation', 0, 100); if (m.mana >= m.maxMana && m.med) { this.endMed(m); this.sys(m, 'Sei in pace con la rete.'); } }
       }
       if (n > (m.nextFood || 0)) { if (m.nextFood) { m.food = Math.max(0, m.food - 1); if (m.food === 4) this.sys(m, 'Hai fame.'); if (m.food === 0) this.sys(m, 'Stai morendo di fame!', '#ff5a7a'); } m.nextFood = n + 5 * 60000; }
       if (m.bandage && n >= m.bandage.at) this.bandageDone(m);

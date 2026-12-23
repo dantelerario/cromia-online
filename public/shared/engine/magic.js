@@ -3,6 +3,7 @@ import { MAP_W, NOTO, dist, cheb, rnd, chance, clamp, dirTo, DX, DY } from '../c
 import { ITEMS } from '../items.js';
 import { SPELLS, circleMin, circleMax, castMs } from '../spells.js';
 import { MOBS } from '../mobs.js';
+import { castSound } from '../sounds.js';
 
 const key = (x, y) => y * MAP_W + x;
 const DMG = { arrow: [4, 7], harm: [1, 15], fireball: [10, 16], lightning: [12, 20], ebolt: [24, 41], explosion: [23, 44], flame: [27, 48], chain: [27, 48], meteor: [27, 48] };
@@ -23,8 +24,8 @@ const M = {
     if (!shard && !this.hasRegs(m, sp)) return this.sys(m, 'Ti mancano dei componenti.');
     const s = this.sess(m); if (s && s.tgt) { s.tgt = null; this.out(s, { t: 'tgt', id: 0 }); }
     const c = shard ? Math.max(1, sp.c - 2) : sp.c, ms = castMs(c);
-    m.casting = { sp: id, at: this.now + ms, shard: shard ? shard.id : 0 }; m.med = 0; this.reveal(m);
-    this.say(m, sp.w, 'spell'); this.anim(m, 'cast', ms); this.snd(m, 'cast'); if (s) this.out(s, { t: 'cast', ms });
+    m.casting = { sp: id, at: this.now + ms, shard: shard ? shard.id : 0 }; this.endMed(m); this.reveal(m);
+    this.say(m, sp.w, 'spell'); this.anim(m, 'cast', ms); this.snd(m, castSound(sp.c)); if (s) this.out(s, { t: 'cast', ms });
   },
   hasRegs(m, sp) { const need = {}; for (const r of sp.regs) need[r] = (need[r] || 0) + 1; return Object.entries(need).every(([r, n]) => this.count(m, r) >= n); },
   disturb(m) {

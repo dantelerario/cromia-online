@@ -135,7 +135,7 @@ export class Renderer {
   // polvere, neve, schizzi e scia: uno sbuffo a ogni appoggio
   steps(m, now, wade) {
     if (!m.moving || m.f & 2 || m.b.ghost) return; const F = this.fx, x = m.rx + 0.5, y = m.ry + 0.5, R = Math.random; if (m.f & 8 || m.b.r === 'bike') { if (now > (m.pufT || 0)) { m.pufT = now + 45; const a = ((m.vd ?? m.d * 2) * Math.PI) / 8; F.part(x - Math.sin(a) * 0.5, y + Math.cos(a) * 0.5, 7, -Math.sin(a) * 0.8, Math.cos(a) * 0.8, 3, 260, m.mt?.c?.[2] || m.b.c?.[2] || 0x40f0ff, 1); } return; }
-    const h = Math.floor(m.ph * 2); if (h === m.stepH) return; m.stepH = h; const g = this.g.map.g(Math.round(m.rx), Math.round(m.ry)); if (wade) { for (let i = 0; i < 5; i++) F.part(x + (R() - 0.5) * 0.4, y + (R() - 0.5) * 0.4, 2, (R() - 0.5) * 1.6, (R() - 0.5) * 1.6, 22 + R() * 20, 320, 0xb8f0ec, 1, 90); return; }
+    const h = Math.floor(m.ph * 2); if (h === m.stepH) return; m.stepH = h; this.g.step(m); const g = this.g.map.g(Math.round(m.rx), Math.round(m.ry)); if (wade) { for (let i = 0; i < 5; i++) F.part(x + (R() - 0.5) * 0.4, y + (R() - 0.5) * 0.4, 2, (R() - 0.5) * 1.6, (R() - 0.5) * 1.6, 22 + R() * 20, 320, 0xb8f0ec, 1, 90); return; }
     const c = { [G.SNOW]: 0xe8f2ff, [G.DESERT]: 0xd8b27c, [G.SAND]: 0xc8ae84, [G.SALT]: 0xe8e0dc, [G.WASTE]: 0x8a6e56, [G.ASH]: 0x6a6272, [G.JUNK]: 0x7a6a60, [G.TUNDRA]: 0x8a8478 }[g]; if (c && (m.gait === 'run' || g === G.SNOW)) for (let i = 0; i < 3; i++) F.part(x + (R() - 0.5) * 0.3, y + (R() - 0.5) * 0.3, 1, (R() - 0.5) * 0.7, (R() - 0.5) * 0.7, 5 + R() * 9, 420, c, 1, 12);
   }
   // un elemento alto davanti al giocatore diventa trasparente

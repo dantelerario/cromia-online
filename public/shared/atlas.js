@@ -43,21 +43,21 @@ export const CITIES = [
     needs: ['bank:w', 'clinic:s', 'fisher:s', 'provision:s', 'smith:w', 'bar:w', 'tailor:s', 'carpenter:s', 'garage:w', 'home:s', 'home:s', 'home:s'] },
   { id: 2, n: 'Nodo Zero', at: [1790, 690], kx: 4, ky: 3, guard: 1, music: 'node', floor: G.CONCRETE, lit: 'tth',
     needs: ['bank:w', 'clinic:s', 'hacker:w', 'chem:s', 'tinker:s', 'provision:s', 'library:l', 'jeweler:s', 'noodle:s', 'tailor:s', 'home:s', 'home:s'] },
-  { id: 3, n: 'Altoforno', at: [2290, 800], kx: 4, ky: 3, guard: 1, music: 'port', floor: G.CONCRETE, lit: 'hth',
+  { id: 3, n: 'Altoforno', at: [2290, 800], kx: 4, ky: 3, guard: 1, music: 'forge', floor: G.CONCRETE, lit: 'hth',
     needs: ['bank:w', 'clinic:s', 'smith:w', 'arms:s', 'armor:s', 'tinker:s', 'bar:w', 'provision:s', 'gym:l', 'garage:w', 'home:s', 'home:s'] },
   { id: 4, n: 'Covo dei Senza Nome', at: [566, 800], kx: 3, ky: 2, guard: 0, music: 'den', floor: G.WASTE, lit: 'h',
     needs: ['bank:w', 'clinic:s', 'fence:s', 'bar:w', 'arms:s', 'chem:s', 'provision:s', 'hacker:s', 'home:s'] },
-  { id: 5, n: 'Kelvin', at: [1500, 372], kx: 3, ky: 3, guard: 1, music: 'node', floor: G.CONCRETE, lit: 'hh',
+  { id: 5, n: 'Kelvin', at: [1500, 372], kx: 3, ky: 3, guard: 1, music: 'frost', floor: G.CONCRETE, lit: 'hh',
     needs: ['bank:w', 'clinic:s', 'hacker:w', 'tailor:s', 'provision:s', 'bar:w', 'library:l', 'garage:w', 'home:s', 'home:s'] },
-  { id: 6, n: 'Miraggio', at: [1772, 1690], kx: 4, ky: 3, guard: 1, music: 'city', floor: G.CONCRETE, lit: 'php',
+  { id: 6, n: 'Miraggio', at: [1772, 1690], kx: 4, ky: 3, guard: 1, music: 'oasis', floor: G.CONCRETE, lit: 'php',
     needs: ['bank:w', 'clinic:s', 'jeweler:s', 'arms:s', 'tinker:s', 'garage:w', 'bar:w', 'provision:s', 'chem:s', 'hotel:l', 'home:s', 'home:s'] },
-  { id: 7, n: 'Laguna Neon', at: [1938, 2160], kx: 4, ky: 3, guard: 1, music: 'city', floor: G.CONCRETE, lit: 'ptp',
+  { id: 7, n: 'Laguna Neon', at: [1938, 2160], kx: 4, ky: 3, guard: 1, music: 'lagoon', floor: G.CONCRETE, lit: 'ptp',
     needs: ['bank:w', 'clinic:s', 'bar:w', 'arcade:w', 'music:s', 'noodle:s', 'fisher:s', 'tailor:s', 'provision:s', 'hotel:l', 'home:s', 'home:s'] },
-  { id: 8, n: 'Boscoluce', at: [2880, 800], kx: 3, ky: 3, guard: 1, music: 'node', floor: G.CONCRETE, lit: 'pp',
+  { id: 8, n: 'Boscoluce', at: [2880, 800], kx: 3, ky: 3, guard: 1, music: 'grove', floor: G.CONCRETE, lit: 'pp',
     needs: ['bank:w', 'clinic:s', 'carpenter:s', 'chem:s', 'provision:s', 'tailor:s', 'bar:w', 'garage:w', 'home:s', 'home:s'] },
-  { id: 9, n: 'Isola Cobalto', at: [776, 1770], kx: 4, ky: 3, guard: 1, music: 'port', floor: G.CONCRETE, lit: 'pht',
+  { id: 9, n: 'Isola Cobalto', at: [776, 1770], kx: 4, ky: 3, guard: 1, music: 'lagoon', floor: G.CONCRETE, lit: 'pht',
     needs: ['bank:w', 'clinic:s', 'hacker:w', 'fisher:s', 'jeweler:s', 'smith:w', 'provision:s', 'bar:w', 'estate:w', 'home:s', 'home:s'] },
-  { id: 10, n: 'Passo Titanio', at: [1404, 860], kx: 3, ky: 2, guard: 1, music: 'port', floor: G.CONCRETE, lit: 'h',
+  { id: 10, n: 'Passo Titanio', at: [1404, 860], kx: 3, ky: 2, guard: 1, music: 'forge', floor: G.CONCRETE, lit: 'h',
     needs: ['bank:w', 'clinic:s', 'smith:w', 'armor:s', 'tinker:s', 'bar:w', 'provision:s', 'home:s'] },
   { id: 11, n: 'Capo Tempesta', at: [2596, 1420], kx: 3, ky: 3, guard: 1, music: 'port', floor: G.CONCRETE, lit: 'hp',
     needs: ['bank:w', 'clinic:s', 'fisher:s', 'arms:s', 'provision:s', 'garage:w', 'bar:w', 'carpenter:s', 'home:s', 'home:s'] },
@@ -86,17 +86,17 @@ export const DUNGEONS = [
     [['rat', 6], ['slime', 5], ['zombie', 5], ['headless', 4], ['snake', 3]], [['ratman', 8], ['lizard', 5], ['zombie', 5], ['spider', 3]], [['ratman', 6], ['lizard', 8], ['eye', 2], ['waterele', 3]]] },
   { id: 'factory', n: 'Fabbrica Omega', ex: 2440, ey: 935, from: 3, fl: G.D_GRATE, liq: G.COOLANT, light: 0.38, music: 'dungeon2', lv: [
     [['skeleton', 10], ['mongbat', 6], ['spider', 4]], [['skeleton', 6], ['ettin', 5], ['turretbot', 4], ['earthele', 3]], [['ogre', 5], ['troll', 5], ['sentinel', 3], ['fireele', 3]]] },
-  { id: 'deadnet', n: 'Rete Morta', ex: 1700, ey: 520, from: 2, fl: G.D_HEX, liq: G.VOID, light: 0.34, music: 'dungeon', lv: [
+  { id: 'deadnet', n: 'Rete Morta', ex: 1700, ey: 520, from: 2, fl: G.D_HEX, liq: G.VOID, light: 0.34, music: 'd_net', lv: [
     [['skeleton', 8], ['ghoul', 6], ['zombie', 5]], [['ghoul', 7], ['eye', 4], ['runner', 4], ['lich', 2]], [['lich', 7], ['lichlord', 2], ['ghoul', 5], ['wisp', 1]]] },
-  { id: 'silo', n: 'Silo Nove', ex: 900, ey: 846, from: 4, fl: G.D_FLESH, liq: G.COOLANT, light: 0.28, music: 'dungeon2', lv: [
+  { id: 'silo', n: 'Silo Nove', ex: 900, ey: 846, from: 4, fl: G.D_FLESH, liq: G.COOLANT, light: 0.28, music: 'd_silo', lv: [
     [['gargoyle', 6], ['orc', 6], ['orcmage', 3], ['drake', 1]], [['gargoyle', 5], ['daemon', 3], ['drake', 4], ['fireele', 4]], [['daemon', 5], ['dragon', 3], ['drake', 3], ['balron', 1]]] },
-  { id: 'mine', n: 'Miniera Abissale', ex: 1250, ey: 905, from: 10, fl: G.D_CONC, liq: G.WATER, light: 0.26, music: 'dungeon2', lv: [
+  { id: 'mine', n: 'Miniera Abissale', ex: 1250, ey: 905, from: 10, fl: G.D_CONC, liq: G.WATER, light: 0.26, music: 'd_mine', lv: [
     [['rat', 6], ['mongbat', 6], ['spider', 5], ['earthele', 2]], [['earthele', 6], ['ettin', 4], ['spider', 6]], [['earthele', 7], ['ogre', 4], ['ettin', 4], ['gargoyle', 3]]] },
-  { id: 'crypt', n: 'Cripta di Ghiaccio', ex: 2170, ey: 250, from: 5, fl: G.D_HEX, liq: G.WATER, light: 0.36, music: 'dungeon', lv: [
+  { id: 'crypt', n: 'Cripta di Ghiaccio', ex: 2170, ey: 250, from: 5, fl: G.D_HEX, liq: G.WATER, light: 0.36, music: 'd_ice', lv: [
     [['skeleton', 9], ['zombie', 6], ['wolf', 4]], [['ghoul', 7], ['waterele', 4], ['skeleton', 5]], [['waterele', 5], ['lich', 5], ['lichlord', 1], ['ghoul', 5]]] },
-  { id: 'hive', n: 'Alveare Sintetico', ex: 890, ey: 2080, from: 9, fl: G.D_FLESH, liq: G.COOLANT, light: 0.3, music: 'dungeon2', lv: [
+  { id: 'hive', n: 'Alveare Sintetico', ex: 890, ey: 2080, from: 9, fl: G.D_FLESH, liq: G.COOLANT, light: 0.3, music: 'd_hive', lv: [
     [['spider', 8], ['snake', 6], ['slime', 5]], [['spider', 8], ['lizard', 6], ['orcmage', 3], ['eye', 3]], [['spider', 9], ['gargoyle', 4], ['drake', 2], ['daemon', 2]]] },
-  { id: 'bunker', n: 'Bunker dei Razziatori', ex: 1850, ey: 1905, from: 6, fl: G.D_GRATE, liq: G.COOLANT, light: 0.4, music: 'dungeon2', lv: [
+  { id: 'bunker', n: 'Bunker dei Razziatori', ex: 1850, ey: 1905, from: 6, fl: G.D_GRATE, liq: G.COOLANT, light: 0.4, music: 'd_bunk', lv: [
     [['orc', 9], ['thug', 5], ['orccap', 2]], [['orc', 6], ['orcmage', 4], ['orccap', 4], ['gunner', 5]], [['gunner', 6], ['predator', 4], ['orccap', 4], ['runnerlord', 1], ['turretbot', 4]]] },
 ];
 // Collegamenti stradali principali, per numero di città.

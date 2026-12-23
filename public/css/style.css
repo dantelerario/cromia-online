@@ -39,6 +39,7 @@ button:disabled{cursor:default;opacity:.4}
 .radbox{position:absolute;right:12px;top:12px;width:154px;text-align:right}
 .radar{display:block;width:152px;height:152px;border:1px solid var(--line);cursor:pointer;image-rendering:pixelated;clip-path:polygon(0 0,calc(100% - 16px) 0,100% 16px,100% 100%,16px 100%,0 calc(100% - 16px))}
 .reg{margin-top:5px;font-size:12px;text-shadow:0 1px 3px #000,0 0 6px #000}.reg b{display:block;font-size:14px}.reg span{color:var(--dim)}
+.trk{font-size:12px;color:#c8a0ff;text-shadow:0 1px 3px #000;opacity:0;height:0}.trk.on{animation:trk 6.5s ease}@keyframes trk{0%{opacity:0;height:0}8%,80%{opacity:.95;height:17px}100%{opacity:0;height:0}}
 .dockbar{position:absolute;right:12px;bottom:12px;display:flex;flex-direction:column;gap:3px;align-items:flex-end}
 .dock{padding:4px 11px;background:rgba(14,8,28,.82);border-right:3px solid var(--line);font-weight:600;font-size:13px;color:var(--dim)}
 .dock:hover{color:var(--ink);border-color:var(--cy)}

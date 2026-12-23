@@ -14,7 +14,15 @@ La mappa non è un file: nasce da un seme fisso in un paio di secondi, uguale su
 
 Persone, vestiti, corazze, armi e creature sono modelli 3D low-poly scolpiti dal codice e disegnati in tempo reale con WebGL2 dentro la scena isometrica: scheletro a 32 ossa, pose fuse fra loro, ombre proiettate, luci al neon. Ogni creatura del bestiario ha il suo modello. Piante e oggetti passano dallo stesso motore.
 
+I colpi si alternano secondo l'arma impugnata e il danno arriva quando la lama arriva. Si schiva, si para, si estrae e si rinfodera; in guerra si cammina con l'arma alta. Chi lavora ha il suo gesto (piccone, sega, canna, martello, cyberdeck, garze), e così le creature: ruggiscono quando ti vedono, balzano, fiutano, cadono in modi diversi.
+
 Senza scheda video il gioco parte lo stesso: disegna gli stessi modelli con il processore, a dettaglio ridotto. Il dettaglio si regola in Opzioni; su *Automatico* scende da solo se il computer non tiene il passo.
+
+## Suono
+
+Tutto è sintetizzato, campione per campione. I passi cambiano con il terreno e con chi cammina; ogni impatto unisce il suono dell'arma a quello del materiale colpito; le voci hanno una gola con formanti. I suoni lontani si smorzano, quelli dietro un muro arrivano ovattati, l'eco dipende dal posto: strada, valle, stanza, caverna. Ogni bioma e ogni sotterraneo ha il suo sottofondo.
+
+I brani sono 36: città, territori, sotterranei, bar, combattimenti. In modalità guerra (Tab) il brano del posto si carica di tamburi, basso e chitarre alla battuta successiva; quando ci si batte entra un tema di combattimento, diverso fra città, natura e sotterranei, con uno apposta per i nemici più grossi. Di notte le musiche si alleggeriscono.
 
 ## Avviarlo sul tuo PC
 
@@ -62,6 +70,8 @@ Dalla pagina pubblicata la modalità solitaria funziona subito. Per collegarsi a
 
 Parole che funzionano parlando: `compra`, `vendi`, `insegna`, `banca`, `ritira 500`, `guardie`, `tutti seguitemi`, `tutti attaccate`, `blocca questo`, `proteggi questo`.
 
+Gesti: `[inchino`, `[saluta`, `[balla`, `[esulta`, `[indica`, `[ruggisci`, `[boh`, oppure la parola fra asterischi. Su panchine e sedie ci si siede fermandosi.
+
 ## Configurazione
 
 `server/config.json` nasce al primo avvio come copia di `config.example.json`.
@@ -89,10 +99,14 @@ public/shared/engine/   il motore: combattimento, hacking, IA, artigianato, case
 public/js/              client: renderer, interfaccia, audio
 public/js/stage.js      motore 3D (WebGL2, con ripiego sul processore)
 public/js/mesh.js       costruttore di modelli; bones.js e rig.js: scheletro e pose
+public/js/moves.js      gesti: lavoro, colpi, reazioni, morti, saluti; motion.js: quando usarli
 public/js/people.js     corpi, volti, capelli, vestiti, corazze; arms.js: armi e scudi
 public/js/beasts.js     quadrupedi, draghi, droni e spiriti; biped.js: mutanti, mech, demoni
+public/js/dsp.js        sintesi del suono; bank.js e bankfx.js: il banco degli effetti
+public/js/tracks.js     i brani; music.js: chi li suona; audio.js: miscelatore e spazio
+public/js/ambience.js   che musica e che suoni ha ogni luogo
 server/                 HTTP, WebSocket, account, salvataggi
-test/                   regole, ricette, programmi, messaggi casuali, server reale, modelli
+test/                   regole, ricette, programmi, messaggi casuali, server reale, modelli, suoni
 ```
 
 Il motore è uno solo. Sul server decide tutto lui e il client manda soltanto intenzioni; in solitaria gira dentro la pagina e salva in IndexedDB. La mappa nasce da un seme fisso, quindi client e server la calcolano uguale senza scaricarla.
@@ -101,11 +115,12 @@ Il motore è uno solo. Sul server decide tutto lui e il client manda soltanto in
 - **Una creatura:** una voce in `shared/mobs.js` e il terreno in cui compare nella tabella `FAUNA` di `shared/terrain.js`. Il campo `v` del corpo sceglie il modello in `js/beasts.js` o `js/biped.js`; se manca si usa `r`.
 - **Un vestito o un'arma:** la forma in `js/people.js` o `js/arms.js`.
 - **Una città o un sotterraneo:** `shared/atlas.js`; per la forma del continente, `shared/geo.js`. Se la geografia cambia, aumenta `MAP_VER`: i salvataggi vecchi si convertono da soli.
-- **Un'animazione:** le pose sono fotogrammi chiave in `js/rig.js`; la scelta di quando usarle è in `js/motion.js`.
-- **Un brano:** accordi e melodia in `TRACKS`, dentro `js/audio.js`.
+- **Un'animazione:** le pose di base sono in `js/rig.js`, i gesti in `js/moves.js`; la scelta di quando usarle è in `js/motion.js`.
+- **Un brano:** accordi e melodia in `js/tracks.js`; dove si sente lo decidono `shared/atlas.js` (città e sotterranei) e `js/ambience.js` (biomi).
+- **Un effetto:** una ricetta in `js/bank.js` o `js/bankfx.js`. Che suono fa ogni arma e su quale materiale: `shared/sounds.js`.
 
 `npm test` esegue tutti i test.
 
 ## Differenze da UO
 
-Non ci sono barche, mappe del tesoro e cartografia, e non si può camminare in quota: le montagne si attraversano dai valichi. In più ci sono la barra rapida, le barre vita sopra le creature e i numeri del danno; barre e numeri si spengono dalle opzioni.
+Mancano barche, mappe del tesoro e cartografia, dislivelli del terreno e piani superiori calpestabili, libri e bacheche, mercenari, giochi da tavolo, gilde dell'Ordine e del Caos. Otto abilità non ci sono (Item Identification, Camping, Cartography, Enticement, Forensic Evaluation, Herding, Taste Identification, Remove Trap), e nemmeno undici incantesimi su 64 (Magic Trap, Magic Untrap, Magic Lock, Telekinesis, Arch Protection, Mass Dispel, Polymorph e i quattro elementali). In più ci sono la barra rapida, le barre vita sopra le creature e i numeri del danno; barre e numeri si spengono dalle opzioni.

@@ -4,6 +4,7 @@ import { ITEMS, METALS } from '../items.js';
 import { MOBS } from '../mobs.js';
 import { SPELLS, SPELL_IDS, circleMin } from '../spells.js';
 import { CITIES } from '../map.js';
+import { castSound } from '../sounds.js';
 
 const key = (x, y) => y * MAP_W + x;
 export const NAMES_M = ['Rocco', 'Dario', 'Ivan', 'Kenji', 'Marco', 'Nico', 'Sasha', 'Teo', 'Bruno', 'Zeno', 'Luca', 'Milo', 'Orso', 'Vasco', 'Elia', 'Tito', 'Ciro', 'Remo', 'Yuri', 'Hiro', 'Dante', 'Sirio', 'Axel', 'Leon'];
@@ -103,7 +104,7 @@ const M = {
     if (m.npc) return this.npcThink(m);
     if (m.owner && m.order !== 'wild') return this.petThink(m, T);
     let t = this.mobs.get(m.combatant); if (t && (t.dead || t.gone || t.hidden || dist(m, t) > 18)) { t = null; m.combatant = 0; m.path = null; }
-    if (!t && n > (m.nextScan || 0)) { m.nextScan = n + 700 + rnd(0, 400); if ((T.ai !== 'animal' || T.aggro) && !T.passive) { t = this.acquire(m, m.order === 'wild' ? 8 : 10); if (t) { m.combatant = t.id; if (T.say && chance(0.4)) this.say(m, pick(T.say)); else this.snd(m, 'mob_' + T.snd); } } }
+    if (!t && n > (m.nextScan || 0)) { m.nextScan = n + 700 + rnd(0, 400); if ((T.ai !== 'animal' || T.aggro) && !T.passive) { t = this.acquire(m, m.order === 'wild' ? 8 : 10); if (t) { m.combatant = t.id; this.anim(m, T.human ? 'point' : 'roar', T.human ? 1000 : 1300); if (T.say && chance(0.4)) this.say(m, pick(T.say)); else this.snd(m, 'mob_' + (T.human && m.female ? 'female' : T.snd), 20); } } }
     if (!t) { if (n > (m.nextMove || 0)) this.wander(m, 12); return; }
     this.fight(m, t, T);
   },
@@ -122,7 +123,7 @@ const M = {
   },
   mobCast(m, t, d) {
     const h = m.skills.hacking || 0; m.nextSpell = this.now + rnd(2200, 4200);
-    const cast = (sp, tid) => { const S = SPELLS[sp]; if (m.mana < S.mana) return false; m.casting = { sp, tid, at: this.now + 500 + 250 * S.c }; m.d = dirTo(m.x, m.y, t.x, t.y); this.say(m, S.w, 'spell'); this.anim(m, 'cast', 500 + 250 * S.c); this.snd(m, 'cast'); return true; };
+    const cast = (sp, tid) => { const S = SPELLS[sp]; if (m.mana < S.mana) return false; m.casting = { sp, tid, at: this.now + 500 + 250 * S.c }; m.d = dirTo(m.x, m.y, t.x, t.y); this.say(m, S.w, 'spell'); this.anim(m, 'cast', 500 + 250 * S.c); this.snd(m, castSound(S.c)); return true; };
     if (m.poison && chance(0.5)) return cast('cure', m.id); if (m.hits < m.maxHits * 0.45 && chance(0.45)) return cast(h > 55 ? 'gheal' : 'heal', m.id);
     if (t.summon && h > 70 && chance(0.5)) return cast('dispel', t.id);
     const l = Object.keys(NUKES).filter((k) => circleMin(NUKES[k]) + 12 <= h && SPELLS[k].mana <= m.mana && !(k === 'poison' && t.poison) && !(k === 'paralyze' && t.para > this.now) && !(k === 'manadrain' && t.mana < 15)); if (!l.length) return false;
