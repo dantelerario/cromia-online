@@ -1,5 +1,7 @@
 // Mini renderer software: trasforma solidi semplici (sfere, capsule, scatole, cilindri) in sprite pixel art
 // con ombreggiatura a gradini, luce di contorno magenta/ciano e bordo scuro. Nessuna immagine esterna.
+import { hash2 } from '../shared/const.js';
+
 export const TW = 44, TH = 22;            // tile a rombo
 const UNIT = 22 * Math.SQRT2;              // pixel per unità di mondo (1 unità = 1 tile)
 const R2 = Math.SQRT1_2, C30 = Math.sqrt(3) / 2;
@@ -45,7 +47,7 @@ const LX = -0.42, LY = 0.66, LZ = 0.62, HL = Math.hypot(LX, LY, LZ + 1), HX = LX
 let cap = 0, D, R_, G_, B_, F_;
 const scratch = (n) => { if (n > cap) { cap = Math.ceil(n * 1.4); D = new Float32Array(cap); R_ = new Float32Array(cap); G_ = new Float32Array(cap); B_ = new Float32Array(cap); F_ = new Uint8Array(cap); } D.fill(-1e9, 0, n); F_.fill(0, 0, n); };
 // materiali: 0 stoffa, 1 metallo, 2 pelle umana, 3 capelli, 4 lucido
-export const METAL = { m: 1 }, SKIN = { m: 2 }, HAIR = { m: 3 }, GLOSS = { m: 4 };
+export const METAL = { m: 1 }, SKIN = { m: 2 }, HAIR = { m: 3, tex: (x, y) => 0.8 + 0.42 * hash2(Math.floor(x + y * 0.35), Math.floor(y / 5), 4) }, GLOSS = { m: 4 };
 
 export function rasterize(prims, { zoom = 1, outline = true, rim = 1, pad = 2, flat = false, alpha = 1, crease = 0.12, ss = zoom > 1.5 ? 1 : 2 } = {}) {
   const Z = zoom * ss, U = UNIT * Z; let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
