@@ -38,6 +38,8 @@ Il comando stampa un indirizzo `https://….trycloudflare.com`: chi lo apre trov
 2. In **Settings > Pages** scegli **GitHub Actions** come sorgente.
 3. A ogni push il workflow esegue i test e pubblica `public/`.
 
+Con la sorgente «Deploy from a branch» il sito funziona lo stesso: `index.html` nella radice rimanda a `public/`. In quel caso però i test non bloccano la pubblicazione.
+
 Dalla pagina pubblicata la modalità solitaria funziona subito. Per collegarsi al tuo PC, scrivi l'indirizzo del server nella schermata di accesso, oppure mettilo in `public/config.js` così è già compilato per tutti. Una pagina `https` accetta solo indirizzi `wss://`, quindi da fuori serve il tunnel: `wss://….trycloudflare.com/ws`.
 
 ## Comandi
