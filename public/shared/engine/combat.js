@@ -116,7 +116,7 @@ const M = {
     this.near(m.x, m.y, { t: 'an', id: m.id, a: kind, d: m.d });
     if (ranged) { this.fx('shot', { x: m.x, y: m.y, to: [t.x, t.y], tid: t.id, id: m.id, k2: W?.kind || 'smg' }); this.snd(m, shotSound(w?.t, m.tp), 20); } else this.snd(m, 'sw_' + strike(w?.t, m.tp)[0]);
     // il colpo arriva quando la lama (o il proiettile) arriva davvero
-    this.after(ranged ? 40 + d * 9 : 210, () => this.land(m, t, w, ranged, r));
+    this.after(ranged ? 40 + d * 9 : kind === 'atk2' ? 295 : 210, () => this.land(m, t, w, ranged, r));
   },
   land(m, t, w, ranged, r) {
     if (m.dead || m.gone || t.dead || t.gone || (w && this.items.get(w.id) !== w) || dist(m, t) > r + 2) return; const W = w ? ITEMS[w.t].wp : null;
