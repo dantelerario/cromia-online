@@ -308,7 +308,7 @@ function genLevel(m, L, mobs, R, ri, last) {
   for (const r of rooms) {
     if (r === first || r === end) continue;
     if (R() < 0.35 && r.w > 9 && r.h > 9) for (let y = r.y + 2; y < r.y + r.h - 2; y++) for (let x = r.x + 2; x < r.x + r.w - 2; x++) if (Math.abs(x - r.cx) > 1 && Math.abs(y - r.cy) > 1 && hash2(x >> 1, y >> 1, X) < 0.6) m.setG(X + x, Y + y, d.liq);
-    const deco = { sewer: ['pipes', 'barrel', 'cables', 'bones'], factory: ['crates', 'vat', 'pipes', 'workbench', 'server'], deadnet: ['server', 'monitor', 'crystal', 'cables'], silo: ['altar', 'bones', 'reactor', 'crystal'], mine: ['scrap', 'crates', 'crystal', 'boulder'], crypt: ['iceshard', 'tomb', 'server', 'crystal'], hive: ['mushroom', 'vat', 'bones', 'cables'], bunker: ['crates', 'barrel', 'workbench', 'campfire'] }[d.id];
+    const deco = { sewer: ['pipes', 'barrel', 'cables', 'bones'], factory: ['crates', 'vat', 'pipes', 'workbench', 'server'], deadnet: ['server', 'monitor', 'crystal', 'cables'], silo: ['altar', 'bones', 'reactor', 'crystal'], mine: ['scrap', 'crates', 'crystal', 'boulder'], crypt: ['iceshard', 'vat', 'server', 'crystal'], hive: ['mushroom', 'vat', 'bones', 'cables'], bunker: ['crates', 'barrel', 'workbench', 'campfire'] }[d.id];
     for (let k = 0; k < 6; k++) {
       const side = ri(0, 3), x = side === 0 ? r.x : side === 1 ? r.x + r.w - 1 : ri(r.x, r.x + r.w - 1), y = side === 2 ? r.y : side === 3 ? r.y + r.h - 1 : ri(r.y, r.y + r.h - 1);
       const nearDoor = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => { const xx = x + a, yy = y + b; return (xx < r.x || yy < r.y || xx >= r.x + r.w || yy >= r.y + r.h) && !m.s(X + xx, Y + yy); });

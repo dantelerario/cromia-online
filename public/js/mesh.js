@@ -23,7 +23,8 @@ export class Mesh {
 
   // P: punti; F: facce [indici..., ] ; C(i faccia, k vertice) -> [colore, luce]
   add(P, F, C, o = {}) {
-    const m = o.m ? MAT[o.m] : this.m, k = o.k ?? m[3], al = (o.a ?? 1) * 255, jit = o.jit ?? (m[2] > 0.9 ? 0 : this.jit), e = o.e ?? m[2], b = o.b ?? this.bone, np = P.length, fr = this.f, wp = this.warp, bs = new Array(np), Q = new Array(np), S = new Float64Array(np * 3), nf = F.length, N = new Float64Array(nf * 3); let nv = 0;
+    const m = o.m ? MAT[o.m] : this.m; if (this.skip && (m === MAT.skin || m === MAT.hair)) return this; // icone dei vestiti: solo il capo, senza il corpo
+    const k = o.k ?? m[3], al = (o.a ?? 1) * 255, jit = o.jit ?? (m[2] > 0.9 ? 0 : this.jit), e = o.e ?? m[2], b = o.b ?? this.bone, np = P.length, fr = this.f, wp = this.warp, bs = new Array(np), Q = new Array(np), S = new Float64Array(np * 3), nf = F.length, N = new Float64Array(nf * 3); let nv = 0;
     for (let i = 0; i < np; i++) { const p = P[i]; let q = typeof b === 'function' ? b(p[0], p[1], p[2], i) : b; if (typeof q === 'number') q = [q, q, 0]; bs[i] = q; let w = fr ? this.w(p) : p; if (wp) w = wp(w, q[2] > 0.5 ? q[1] : q[0]); Q[i] = w; }
     for (let j = 0; j < nf; j++) {
       const f = F[j], A = Q[f[0]], B = Q[f[1]], D = Q[f[2]], n = f.length; nv += (n - 2) * 3; const ux = B[0] - A[0], uy = B[1] - A[1], uz = B[2] - A[2], vx = D[0] - A[0], vy = D[1] - A[1], vz = D[2] - A[2]; let x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx; if (n > 3) { const E = Q[f[3]], wx = E[0] - A[0], wy = E[1] - A[1], wz = E[2] - A[2]; x += vy * wz - vz * wy; y += vz * wx - vx * wz; z += vx * wy - vy * wx; }

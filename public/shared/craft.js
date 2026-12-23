@@ -27,13 +27,14 @@ const g = (n) => ({ ingot: n });
 add('smith', 'Lame', [
   ['knife', g(3), [-0.4, 49.6]], ['cutlass', g(8), [24.3, 74.3]], ['viking', g(14), [24.3, 74.3]], ['longsword', g(12), [28, 78]],
   ['scimitar', g(10), [31.7, 81.7]], ['broad', g(10), [35.4, 85.4]], ['katana', g(8), [44.1, 94.1]],
+  ['armblade', { ingot: 10, spring: 2 }, [48, 98]],
 ]);
-add('smith', 'Asce e aste', [
+add('smith', 'Seghe, asce e aste', [
   ['axe', g(14), [34.2, 84.2]], ['battleaxe', g(14), [30.5, 80.5]], ['bardiche', g(18), [31.7, 81.7]], ['halberd', g(20), [39.1, 89.1]],
   ['kryss', g(8), [36.7, 86.7]], ['fork', g(12), [42.9, 92.9]], ['shortspear', g(6), [45.3, 95.3]], ['spear', g(12), [49, 99]],
 ]);
 add('smith', 'Contundenti', [
-  ['mace', g(6), [14.5, 64.5]], ['maul', g(10), [19.4, 69.4]], ['warhammer', g(16), [34.2, 84.2]],
+  ['knuckles', { ingot: 4, circuit: 1 }, [8, 58]], ['mace', g(6), [14.5, 64.5]], ['maul', g(10), [19.4, 69.4]], ['warhammer', g(16), [34.2, 84.2]],
 ]);
 add('smith', 'Fibra e composito', [
   ['fib_hands', g(10), [12, 62]], ['fib_arms', g(14), [16.9, 66.9]], ['fib_legs', g(16), [19.4, 69.4]], ['fib_torso', g(18), [21.9, 71.9]],
@@ -50,15 +51,20 @@ add('smith', 'Scudi', [
 add('gunsmith', 'Munizioni', [
   ['ammo', g(1), [0, 40], { n: 5 }], ['cell', { ingot: 1, circuit: 1 }, [20, 60], { n: 10 }],
 ]);
-add('gunsmith', 'Armi da fuoco', [
-  ['pistol', { ingot: 7, spring: 1 }, [30, 70]], ['smg', { ingot: 10, spring: 2 }, [40, 80]], ['shotgun', { ingot: 12, polymer: 4, spring: 1 }, [50, 90]],
-  ['rifle', { ingot: 10, circuit: 4, spring: 1 }, [60, 100]], ['railgun', { ingot: 14, circuit: 6, spring: 2 }, [80, 120]],
+add('gunsmith', 'Pistole', [
+  ['pistol', { ingot: 7, spring: 1 }, [30, 70]], ['mpistol', { ingot: 9, spring: 2 }, [38, 78]], ['revolver', { ingot: 11, spring: 1 }, [44, 84]], ['smart', { ingot: 7, circuit: 6, spring: 1 }, [66, 106]],
+]);
+add('gunsmith', 'Fucili e mitra', [
+  ['smg', { ingot: 10, spring: 2 }, [40, 80]], ['shotgun', { ingot: 12, polymer: 4, spring: 1 }, [50, 90]], ['assault', { ingot: 14, polymer: 3, spring: 2 }, [56, 96]],
+  ['rifle', { ingot: 10, circuit: 4, spring: 1 }, [60, 100]], ['lmg', { ingot: 22, spring: 4 }, [74, 114]], ['sniper', { ingot: 16, circuit: 3, gem: 1, spring: 2 }, [78, 118]],
+  ['railgun', { ingot: 14, circuit: 6, spring: 2 }, [80, 120]], ['tesla', { ingot: 14, circuit: 8, gem: 1 }, [84, 124]],
 ]);
 
 const c = (n) => ({ cloth: n }), l = (n) => ({ leather: n });
 add('tailor', 'Vestiti', [
-  ['bandana', c(2), [0, 25]], ['cap', c(11), [0, 31.2]], ['hood', c(10), [0, 30]], ['tank', c(6), [0, 25]], ['shirt', c(8), [20.7, 45.7]], ['fancyshirt', c(8), [24.8, 49.8]],
-  ['shorts', c(6), [24.8, 49.8]], ['pants', c(8), [24.8, 49.8]], ['cargo', c(9), [27, 52]], ['skirt', c(10), [29, 54]], ['apron', c(6), [20.7, 45.7]],
+  ['bandana', c(2), [0, 25]], ['cap', c(11), [0, 31.2]], ['hood', c(10), [0, 30]], ['tank', c(6), [0, 25]], ['shirt', c(8), [20.7, 45.7]], ['fancyshirt', c(8), [24.8, 49.8]], ['bodysuit', { cloth: 8, fibra: 2 }, [38, 63]],
+  ['shorts', c(6), [24.8, 49.8]], ['pants', c(8), [24.8, 49.8]], ['cargo', c(9), [27, 52]], ['techpants', { cloth: 10, leather: 2 }, [42, 67]], ['skirt', c(10), [29, 54]], ['apron', c(6), [20.7, 45.7]],
+  ['respirator', { cloth: 2, leather: 3 }, [30, 55]], ['ledmask', { cloth: 2, circuit: 2 }, [48, 73]], ['tacvest', { cloth: 10, leather: 4 }, [46, 71]], ['bomber', { cloth: 14, circuit: 1 }, [50, 75]],
   ['jacket', c(12), [40, 65]], ['cloak', c(14), [41.4, 66.4]], ['robe', c(16), [53.9, 78.9]], ['trench', { cloth: 14, leather: 4 }, [60, 85]],
 ]);
 add('tailor', 'Calzature', [['sneakers', l(4), [12.4, 37.4]], ['boots', l(8), [33.1, 58.1]]]);

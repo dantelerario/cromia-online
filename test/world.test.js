@@ -36,3 +36,9 @@ test('un salvataggio della versione 1.0 si converte senza perdere nulla', () => 
   assert.equal(bank.find((i) => i.t === 'housedeed')?.ht, 'small'); assert.equal(n('ingot'), 250); assert.equal(n('gem'), 9); assert.ok(n('credit') >= 5000 + 1200, `crediti ${n('credit')}`); assert.ok(w.find(v, 'katana')); let q = null; const s = w.connect((l) => { q = l; }); w.accountReady(s, 'solo', false); w.recv(s, { t: 'play', id: v.id }); w.run(200); assert.equal(w.pets(v).length, 1, 'il drone torna'); assert.ok(q); assert.equal(w.toJSON().map, MAP_VER);
   const w2 = makeWorld(); w2.load(JSON.parse(JSON.stringify(w.toJSON()))); const v2 = [...w2.players.values()].find((p) => p.name === 'Veterano'); assert.deepEqual([v2.x, v2.y], [v.x, v.y], 'la conversione avviene una volta sola');
 });
+
+test('gli oggetti speciali e i droni con i vecchi nomi si aggiornano al caricamento', () => {
+  const w = makeWorld(), b = new Bot(w, 'Collezionista'); b.god(); const k = w.item('katana', { mg: { d: 3 }, idd: 1, of: 'di Forza' }), c = w.item('cmp_torso', { mg: { a: 5 }, idd: 0, ofn: 'di Invulnerabilità' }); w.giveItem(b.m, k); w.giveItem(b.m, c);
+  const d = w.spawnMob('wolf', b.m.x + 1, b.m.y); Object.assign(d, { owner: b.m.id, tamed: 1, name: 'un lupo di latta' }); const e = w.spawnMob('wolf', b.m.x + 2, b.m.y); Object.assign(e, { owner: b.m.id, tamed: 1, name: 'Fido' });
+  const w2 = makeWorld(); w2.load(JSON.parse(JSON.stringify(w.toJSON()))); const all = [...w2.items.values()]; assert.ok(all.some((i) => i.t === 'katana' && i.of === 'di grado militare')); assert.ok(all.some((i) => i.t === 'cmp_torso' && i.ofn === 'serie Omega')); const n = [...w2.mobs.values(), ...w2.limbo.values()].filter((m) => m.tp === 'wolf' && m.owner).map((m) => m.name); assert.ok(n.includes('un lupo sintetico') && n.includes('Fido'), n.join());
+});

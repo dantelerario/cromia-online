@@ -585,7 +585,7 @@ export class World {
       if (m.pl) this.players.set(m.id, m); else if (m.limbo) this.limbo.set(m.id, m); else this.addMob(m);
     }
     for (const it of d.items) if (it.gnd) { this.iSec[this.secOf(it.x, it.y)].add(it.id); it.bk = 0; this.block(it); if (it.decay) { it.decay = shift + this.cfg.decayMin * 60000; (this.decays = this.decays || new Set()).add(it.id); } }
-    if (old) this.relocate();
+    this.rename(); if (old) this.relocate();
   }
   reserial(id) { const it = this.items.get(id); this.items.delete(id); const n = this.id(); it.id = n; if (it.t === 'chest') for (const c of this.map.chests) if (c.id === id) c.id = n; this.items.set(n, it); if (it.gnd) { const s = this.iSec[this.secOf(it.x, it.y)]; s.delete(id); s.add(n); } if (it.items) for (const c of it.items) this.items.get(c).c = n; if (it.c) { const p = this.items.get(it.c); if (p) p.items[p.items.indexOf(id)] = n; else { const m = this.mobs.get(it.c); if (m) for (const l in m.equip) if (m.equip[l] === id) m.equip[l] = n; } } }
   reserialMob(id) { const m = this.mobs.get(id); this.mobs.delete(id); const n = this.id(); this.mSec[this.secOf(m.x, m.y)].delete(id); m.id = n; this.mobs.set(n, m); this.mSec[this.secOf(m.x, m.y)].add(n); for (const l in m.equip) { const it = this.items.get(m.equip[l]); if (it) it.c = n; } }

@@ -41,7 +41,7 @@ export class Renderer {
   chunk(cx, cy, force) { const k = cx * 1000 + cy; let c = this.chunks.get(k); if (!c && (force || this.budget > 0)) { const t = performance.now(); c = this.chunks.set(k, paintChunk(this.g.map, cx, cy)); this.budget -= performance.now() - t; } return c; }
   dirtyChunks() { this.chunks = new LRU(170); }
   glow(col) { let c = this.glows.get(col); if (c) return c; c = newCanvas(128, 128); const g = c.getContext('2d'), r = g.createRadialGradient(64, 64, 0, 64, 64, 64), k = rgb(col); const s = (a) => `rgba(${k.join()},${a})`; r.addColorStop(0, s(1)); r.addColorStop(0.18, s(0.72)); r.addColorStop(0.45, s(0.3)); r.addColorStop(0.75, s(0.08)); r.addColorStop(1, s(0)); g.fillStyle = r; g.fillRect(0, 0, 128, 128); this.glows.set(col, c); return c; }
-  itemSprite(g, h, dir = 4, zoom = 1) { const k = `${g}|${h}|${dir}|${zoom}`; let q = this.itC.get(k); if (!q) { q = this.itC.set(k, itemModel(g, h, dir).render({ zoom })); q.mk = () => itemSolid(g, h, dir); } return q; }
+  itemSprite(g, h, dir = 4, zoom = 1, id = '') { const k = `${g}|${h}|${dir}|${zoom}|${id}`; let q = this.itC.get(k); if (!q) { q = this.itC.set(k, itemModel(g, h, dir).render({ zoom })); q.mk = () => itemSolid(g, h, dir, false, id); } return q; }
   // versione ad alta definizione di un oggetto: poche per fotogramma, intanto si vede quella piccola
   hd(q) { const D = this.D; if (D < 2 || !this.stage.gl) return; const H = q.hd; if (H) H.f = this.frame; if ((H && H.z === D) || q.wait || this.hdN <= 0) return; this.hdN--; const m = q.mk(); if (!m) { q.mk = null; return; } q.wait = 1; const put = (c, k) => { q.wait = 0; q.hd = { c, ox: k.ox, oy: k.oy, w: k.w, h: k.h, z: D, f: this.frame }; this.hdL.push(q); if (this.hdL.length > 620) { this.hdL.sort((a, b) => (b.hd?.f || 0) - (a.hd?.f || 0)); for (const o of this.hdL.splice(480)) o.hd = null; } }; const k = this.stage.still(m, D, put); k.q = q; }
   // piante e strutture del mondo esterno: varianti, vento, e un ripiego se il tempo del fotogramma è finito
@@ -52,8 +52,6 @@ export class Renderer {
   staticSprite(s, x, y, now = 0) { const T = STATICS[s]; if (FLORA[T.key]) return this.floraSprite(T.key, x, y, now); let v = 0; if (T.key === 'treeneon' || T.key === 'wreck' || T.key === 'neonpole') v = Math.floor(hash2(x, y, 61) * 4); const dir = T.key === 'wreck' ? [2, 4, 3, 5][v] : T.key === 'treedead' || T.key === 'boulder' || T.key === 'scrap' ? Math.floor(hash2(x, y, 62) * 8) : T.key === 'streetlamp' && (this.g.map.g(x + 1, y) === G.ASPHALT || this.g.map.g(x + 1, y) === G.LINE_V) ? 2 : 4; const k = s * 64 + v * 8 + dir; let q = this.stC.get(k); if (!q) { const hue = T.key === 'treeneon' ? [0xff4ad8, 0x40d8ff, 0xa04aff, 0x5affa0][v] : T.key === 'wreck' ? [0x7a3a3a, 0x3a5a7a, 0x6a6a5a, 0x4a3a6a][v] : HUES[T.key]; q = itemModel(T.g, hue, dir).render(); q.mk = () => solid(itemModel(T.g, hue, dir)); this.stC.set(k, q); } return q; }
   building(b, key) { const k = key || 'b' + b.id; return this.blds.get(k) || (this.budget > 0 ? (() => { const t = performance.now(), s = this.blds.set(k, buildingSprite(b)); this.budget -= performance.now() - t; return s; })() : null); }
   small(k, fn) { let q = this.stC.get(k); if (!q) { q = fn(); this.stC.set(k, q); } return q; }
-  get gateId() { return S.gate; }
-  fieldWall(k, c) { const M = new Model(4); if (k === 'energy') M.box(0, 0, 0.7, 0.48, 0.48, 0.7, c, { em: 1, a: 0.5 }); else { M.box(0, 0, 0.6, 0.48, 0.3, 0.6, 0x6a6488); M.box(0, 0.3, 0.6, 0.3, 0.01, 0.03, 0x40f0ff, { em: 1 }); } return M.render(); }
 
   // --- fotogramma ---
   draw(now) {
@@ -124,7 +122,7 @@ export class Renderer {
   drawItem(it, s, now) {
     const T = ITEMS[it.i]; if (!T) return; const X = this.sx(it.x, it.y), Y = this.sy(it.x, it.y) + 11; let q;
     if (it.i === 'field') return this.fx.field(it, X, Y, s, now, this); if (it.i === 'corpse') { q = this.figs.corpse(it, now); if (!q) return; this.pushFig(it.fellT ? s + 1 : s + 0.7, q, X, Y); this.shadows.push([q, X, Y]); this.picks.push({ c: q, x: X, y: Y, it, d: s + 0.7 }); return; }
-    q = this.itemSprite(T.g, it.h, 4); const big = T.furn || T.blk || T.cont, off = big ? 0 : ((it.id * 7) % 5) - 2; this.push(s + (T.flat ? 0.2 : 0.98), q, X + off * 2, Y + (big ? 0 : (it.id % 3) - 1)); this.picks.push({ q, x: X + off * 2 - q.ox, y: Y - q.oy, it, d: s + 0.98 }); if (T.lt) this.light(it.x, it.y, T.lt, it.h, 0.75, 12);
+    q = this.itemSprite(T.g, it.h, 4, 1, T.ly && !T.wp ? it.i : ''); const big = T.furn || T.blk || T.cont, off = big ? 0 : ((it.id * 7) % 5) - 2; this.push(s + (T.flat ? 0.2 : 0.98), q, X + off * 2, Y + (big ? 0 : (it.id % 3) - 1)); this.picks.push({ q, x: X + off * 2 - q.ox, y: Y - q.oy, it, d: s + 0.98 }); if (T.lt) this.light(it.x, it.y, T.lt, it.h, 0.75, 12);
   }
   drawMob(m, s, now) {
     const X = this.sx(m.rx, m.ry), Y = this.sy(m.rx, m.ry) + 11, me = m === this.g.me, c = this.figs.mob(m, now, me); if (!c) return; const hid = m.f & 2, a = hid ? 0.35 : 1, wade = !m.b.ghost && !(m.f & 8) && this.g.map.g(Math.round(m.rx), Math.round(m.ry)) === G.SHALLOW ? 5 : 0, y = Y + wade; c.wade = wade;

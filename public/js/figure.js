@@ -34,7 +34,7 @@ export class Figures {
       if (P.strike > 0.34 && P.strike < 0.86 && KEYS[an.a] && !k.gun) o.trail = 1;
     } else { beastBones(m.b, an.a, t, ctx, F.bones); if (u < 1 && F.old && !an.a.startsWith('die')) { const e = ease(clamp(u, 0, 1)), A = F.bones.m, C = F.old; for (let i = 0; i < A.length; i++) A[i] = C[i] + (A[i] - C[i]) * e; } if (F.bones.p?.tip && (an.a === 'atk' || an.a === 'atk2') && t > 0.34 && t < 0.86) o.trail = 1; }
     F.bones.done = 1; if (an.a.startsWith('hit')) o.flash = Math.max(0, 0.5 - t * 1.6); if (m.f & 32) o.cold = 0.5 + 0.2 * Math.sin(now * 0.01); if (soft) o.key = `${lk}|${an.a}|${t}|${d16}|${an.A?.toFixed(1)}|${F.W || 0}|${isMan(m.b) && !mt ? 0 : clock}|${mt ? 1 : 0}|${isMan(m.b) ? 0 : ctx.v}`; if (soft && F.last?.D === this.st.D && F.last.src) o.last = F.last;
-    const c = this.st.add(parts, d16, o); if (soft) F.last = c; if (c && o.trail && F.bones.p) { const T = F.bones.p.tip, H = F.bones.p.mid; c.trail = [this.flat(c, T), this.flat(c, H)]; } return c;
+    const c = this.st.add(parts, d16, o); if (soft) F.last = c; if (c && o.trail && F.bones.p?.tip) { const T = F.bones.p.tip, H = F.bones.p.mid; c.trail = [this.flat(c, T), this.flat(c, H)]; } return c;
   }
   // il corpo sente il movimento: si piega in curva, si tuffa in partenza, frena all'indietro; capelli e mantello inseguono con una molla
   body(m, F, P, now, an) {

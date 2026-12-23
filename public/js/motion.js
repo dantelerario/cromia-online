@@ -23,12 +23,12 @@ export function move(m, now, dt) {
 }
 function stride(m) {
   const b = m.b, s = (b.s || 1) * 1.1, run = m.gait === 'run'; if (b.r === 'human') return STRIDE[run ? 'run' : 'walk'] * (b.s || 1) * (0.55 + 0.45 * amp(m));
-  if (QUAD.has(b.r)) return s * (run ? 1.35 : 0.72) * (b.r === 'bear' ? 1.15 : 1); if (b.r === 'spider') return s * (run ? 1.1 : 0.7); if (b.r === 'snake') return s * 0.9; if (b.r === 'dragon') return s * (run ? 1.3 : 0.88); return s * (run ? 1.75 : 1.12);
+  if (QUAD.has(b.r)) return s * (run ? 1.35 : 0.72) * (b.r === 'bear' ? 1.15 : 1); if (b.r === 'spider') return s * (run ? 1.1 : 0.7); if (b.r === 'snake') return s * 0.9; return s * (run ? 1.75 : 1.12);
 }
 
 // Che gesto fare per un colpo: dipende dall'arma, e i colpi si alternano.
-const COMBO = { fist: ['punch', 'punch2', 'hook', 'punch2', 'kick'], knife: ['thrust', 'slash2', 'lunge', 'slash'], fork: ['thrust', 'lunge', 'thrust', 'upper'], spear: ['thrust', 'sweep', 'lunge'], blade: ['slash', 'slash2', 'chop', 'upper'], quick: ['slash', 'slash2', 'upper', 'spin', 'thrust'], mace: ['chop', 'slash2', 'slash', 'smash'], axe: ['heavy', 'sweep', 'smash'], pole: ['sweep', 'heavy', 'thrust'], hammer: ['smash', 'heavy', 'sweep'], staff: ['heavy', 'thrust', 'sweep', 'smash'] };
-const STYLE = { knife: 'knife', kryss: 'knife', fork: 'fork', spear: 'spear', katana: 'quick', saber: 'quick', pole: 'pole', halberd: 'pole', axe: 'axe', axe2: 'axe', hammer: 'hammer', staff: 'staff' };
+const COMBO = { fist: ['punch', 'punch2', 'hook', 'punch2', 'kick'], claw: ['slash', 'hook', 'slash2', 'upper', 'spin'], knife: ['thrust', 'slash2', 'lunge', 'slash'], fork: ['thrust', 'lunge', 'thrust', 'upper'], spear: ['thrust', 'sweep', 'lunge'], blade: ['slash', 'slash2', 'chop', 'upper'], quick: ['slash', 'slash2', 'upper', 'spin', 'thrust'], mace: ['chop', 'slash2', 'slash', 'smash'], axe: ['heavy', 'sweep', 'smash'], pole: ['sweep', 'heavy', 'thrust'], hammer: ['smash', 'heavy', 'sweep'], staff: ['heavy', 'thrust', 'sweep', 'smash'] };
+const STYLE = { knuckles: 'fist', armblade: 'claw', knife: 'knife', stiletto: 'knife', prod: 'fork', harpoon: 'spear', spear: 'spear', katana: 'quick', mono: 'quick', thermo: 'quick', glaive: 'pole', discsaw: 'axe', breach: 'axe', chainsword: 'axe', axe: 'axe', hammer: 'hammer', staff: 'staff', taserstaff: 'staff' };
 const pickOf = (l, m) => l[floor(hash2(m.id, (m.gn = (m.gn || 0) + 1), 5) * l.length)];
 export function gesture(m, a) {
   if (m.b.r !== 'human') return (a === 'hit' || a === 'atk') && hash2(m.id, (m.gn = (m.gn || 0) + 1), 3) < 0.45 ? (a === 'hit' ? 'hitl' : 'atk2') : a; if (a === 'hit') return pickOf(['hit', 'hitl', 'hitr'], m); if (a !== 'atk' && a !== 'atk2') return a;

@@ -62,7 +62,7 @@ const M = {
     if (t.guardT > this.now) return; t.guardT = this.now + 4000;
     const p = this.freeNear(t.x, t.y, 2) || [t.x, t.y], g = this.spawnMob('guard', p[0], p[1], { npc: 1, temp: 1 }); g.name = `Agente ${g.female ? 'Vega' : 'Rossi'}`; g.d = dirTo(g.x, g.y, t.x, t.y);
     this.fx('tele', { x: g.x, y: g.y }); this.snd(g, 'tele'); this.say(g, 'Sei in arresto. Definitivamente.');
-    this.after(500, () => { if (t.gone || t.dead) return; if (dist(g, t) > 2) this.teleport(g, t.x, t.y); this.anim(g, 'atk'); this.fx('bolt', { x: t.x, y: t.y }); this.snd(t, 'thunder'); if (t.gm) return; this.damage(t, 9999, g, 'guard'); });
+    this.after(500, () => { if (t.gone || t.dead) return; if (dist(g, t) > 2) this.teleport(g, t.x, t.y); this.anim(g, 'shoot'); this.fx('shot', { x: g.x, y: g.y, to: [t.x, t.y], tid: t.id, id: g.id, k2: 'assault' }); this.fx('short', { x: t.x, y: t.y, id: t.id }); this.snd(g, 'g_assault', 20); if (t.gm) return; this.damage(t, 9999, g, 'guard'); });
     this.after(12000, () => this.deleteMob(g));
   },
   callGuards(m) {
@@ -150,7 +150,7 @@ const M = {
     dmg = Math.max(1, Math.round(dmg));
     { const mt = material(t.pl ? 0 : t.tp, this.eq(t, 'torso')?.t); this.snd(t, ranged ? bulletHit(mt) : `h_${strike(w?.t, m.tp)[1]}_${mt}`); }
     // scudo reattivo
-    if (!ranged && t.reactive > 0) { const abs = Math.min(t.reactive, Math.ceil(dmg * 0.6)); t.reactive -= abs; dmg = Math.max(1, dmg - abs); this.fx('spark', { x: t.x, y: t.y }); this.damage(m, Math.max(1, Math.floor(abs / 3)), t, 'reactive'); if (t.reactive <= 0) this.sys(t, 'Lo scudo reattivo si è esaurito.'); }
+    if (!ranged && t.reactive > 0) { const abs = Math.min(t.reactive, Math.ceil(dmg * 0.6)); t.reactive -= abs; dmg = Math.max(1, dmg - abs); this.fx('short', { x: m.x, y: m.y, id: m.id }); this.fx('shield', { x: t.x, y: t.y, id: t.id, q: 1 }); this.damage(m, Math.max(1, Math.floor(abs / 3)), t, 'reactive'); if (t.reactive <= 0) this.sys(t, 'Lo scudo reattivo si è esaurito.'); }
     if (w && w.pt && w.pc > 0) { w.pc--; if (chance(0.5)) this.poisonMob(t, w.pt, m); if (w.pc <= 0) { w.pt = 0; this.sys(m, 'La tossina sulla lama è finita.'); } this.itemChanged(w); }
     const T = MOBS[m.tp]; if (!m.pl && T?.poison && chance(0.35)) this.poisonMob(t, T.poison, m);
     this.damage(t, dmg, m, ranged ? 'ranged' : 'melee');
@@ -182,7 +182,7 @@ const M = {
     const K = this.owner(by); t.hits = 0; t.poison = null; t.casting = null;
     this.near(t.x, t.y, { t: 'an', id: t.id, a: 'die' }); this.snd(t, t.pl || t.human ? (t.female ? 'dieF' : 'dieM') : 'die_' + (MOBS[t.tp]?.snd || 'x'));
     if (t.pl) return this.playerDeath(t, K);
-    if (t.summon) { this.fx('puff', { x: t.x, y: t.y }); return this.deleteMob(t); }
+    if (t.summon) { this.fx('derez', { x: t.x, y: t.y }); return this.deleteMob(t); }
     const T = MOBS[t.tp], c = this.item('corpse', { nm: `resti di ${this.nameOf(t).replace(/^(un[oa']?|uno|il|la) /, '')}`, cb: { b: this.bodyOf(t), q: this.mobPkt(t, t).q }, d: t.d, tp: t.tp, carve: T.carve ? 1 : 0, ns: 1 });
     for (const l in t.equip) { const it = this.items.get(t.equip[l]); if (!it) continue; if (l === 'pack') { for (const id of [...it.items]) this.putIn(this.items.get(id), c); this.del(it); } else if (t.owner || chance(0.35)) { it.bl = 0; this.putIn(it, c); } else this.del(it); }
     if (!t.owner && !t.npc) this.fillLoot(t, c);

@@ -1,5 +1,5 @@
 // Costanti condivise da client, server e modalità solo.
-export const VERSION = '1.3.0';
+export const VERSION = '1.4.0';
 export const GAME_NAME = 'CROMIA ONLINE';
 
 // Mondo: a sinistra la superficie, a destra (x >= OVER_W) i sotterranei.
@@ -30,7 +30,7 @@ export const PACK_MAX = 125;
 // Strati di equipaggiamento (stesso principio dei layer di UO).
 export const LAYERS = ['mount', 'cloak', 'feet', 'pants', 'legs', 'shirt', 'torso', 'arms', 'hands', 'neck', 'waist', 'over', 'head', 'ring', 'lh', 'rh'];
 export const LAYER_NAMES = {
-  mount: 'Cavalcatura', cloak: 'Mantello', feet: 'Piedi', pants: 'Pantaloni', legs: 'Gambe', shirt: 'Maglia', torso: 'Busto',
+  mount: 'Veicolo', cloak: 'Mantella', feet: 'Piedi', pants: 'Pantaloni', legs: 'Gambe', shirt: 'Maglia', torso: 'Busto',
   arms: 'Braccia', hands: 'Mani', neck: 'Collo', waist: 'Cintura', over: 'Sopra', head: 'Testa', ring: 'Anello', lh: 'Mano sinistra', rh: 'Mano destra',
 };
 

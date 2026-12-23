@@ -12,9 +12,11 @@ La mappa non è un file: nasce da un seme fisso in un paio di secondi, uguale su
 
 ## Personaggi e creature
 
-Persone, vestiti, corazze, armi e creature sono modelli 3D low-poly scolpiti dal codice e disegnati in tempo reale con WebGL2 dentro la scena isometrica: scheletro a 32 ossa, pose fuse fra loro, ombre proiettate, luci al neon. Ogni creatura del bestiario ha il suo modello. Piante e oggetti passano dallo stesso motore.
+Persone, vestiti, corazze, armi e creature sono modelli 3D low-poly scolpiti dal codice e disegnati in tempo reale con WebGL2 dentro la scena isometrica: scheletro a 32 ossa, pose fuse fra loro, ombre proiettate, luci al neon. Ogni creatura del bestiario ha il suo modello. Piante, oggetti e icone passano dallo stesso motore: l'icona di un giubbotto è il giubbotto che ti vedi addosso.
 
-I colpi si alternano secondo l'arma impugnata e il danno arriva quando la lama arriva. Si schiva, si para, si estrae e si rinfodera; in guerra si cammina con l'arma alta. Chi lavora ha il suo gesto (piccone, sega, canna, martello, cyberdeck, garze), e così le creature: ruggiscono quando ti vedono, balzano, fiutano, cadono in modi diversi.
+Le regole sono quelle di Ultima Online, l'ambientazione no. Al posto di draghi, demoni e orchi ci sono cannoniere d'assalto, cyberpsicopatici, Razziatori, androidi, sciami di droni e IA impazzite. Al posto degli incantesimi, 53 programmi lanciati dal cyberdeck: scariche EMP, lance al plasma, laser orbitali, virus, naniti. Le armi sono 35: lame monofilari, motoseghe, martelli pneumatici e bastoni taser accanto a revolver, pistole smart, fucili d'assalto, di precisione, tesla e a rotaia. Sopra i vestiti di strada si portano kevlar, fibra, composito ed esoscheletri.
+
+I colpi si alternano secondo l'arma impugnata e il danno arriva quando la lama arriva. Si schiva, si para, si estrae e si rinfodera; in guerra si cammina con l'arma alta. Chi lavora ha il suo gesto (piccone, sega, canna, martello, cyberdeck, bende), e così le creature: urlano quando ti vedono, balzano, fiutano, cadono in modi diversi.
 
 Senza scheda video il gioco parte lo stesso: disegna gli stessi modelli con il processore, a dettaglio ridotto. Il dettaglio si regola in Opzioni; su *Automatico* scende da solo se il computer non tiene il passo.
 
@@ -101,7 +103,8 @@ public/js/stage.js      motore 3D (WebGL2, con ripiego sul processore)
 public/js/mesh.js       costruttore di modelli; bones.js e rig.js: scheletro e pose
 public/js/moves.js      gesti: lavoro, colpi, reazioni, morti, saluti; motion.js: quando usarli
 public/js/people.js     corpi, volti, capelli, vestiti, corazze; arms.js: armi e scudi
-public/js/beasts.js     quadrupedi, draghi, droni e spiriti; biped.js: mutanti, mech, demoni
+public/js/beasts.js     quadrupedi e droni; biped.js: mech; cyborgs.js: gang, androidi, cyborg; machines.js: cannoniere, sciami, IA
+public/js/fx.js         effetti dei programmi, colpi, barriere
 public/js/dsp.js        sintesi del suono; bank.js e bankfx.js: il banco degli effetti
 public/js/tracks.js     i brani; music.js: chi li suona; audio.js: miscelatore e spazio
 public/js/ambience.js   che musica e che suoni ha ogni luogo
@@ -112,7 +115,7 @@ test/                   regole, ricette, programmi, messaggi casuali, server rea
 Il motore è uno solo. Sul server decide tutto lui e il client manda soltanto intenzioni; in solitaria gira dentro la pagina e salva in IndexedDB. La mappa nasce da un seme fisso, quindi client e server la calcolano uguale senza scaricarla.
 
 - **Aggiungere un oggetto:** una riga in `shared/items.js`, ed eventualmente la ricetta in `shared/craft.js`.
-- **Una creatura:** una voce in `shared/mobs.js` e il terreno in cui compare nella tabella `FAUNA` di `shared/terrain.js`. Il campo `v` del corpo sceglie il modello in `js/beasts.js` o `js/biped.js`; se manca si usa `r`.
+- **Una creatura:** una voce in `shared/mobs.js` e il terreno in cui compare nella tabella `FAUNA` di `shared/terrain.js`. Il campo `v` del corpo sceglie il modello in `js/beasts.js`, `js/biped.js`, `js/cyborgs.js` o `js/machines.js`; se manca si usa `r`.
 - **Un vestito o un'arma:** la forma in `js/people.js` o `js/arms.js`.
 - **Una città o un sotterraneo:** `shared/atlas.js`; per la forma del continente, `shared/geo.js`. Se la geografia cambia, aumenta `MAP_VER`: i salvataggi vecchi si convertono da soli.
 - **Un'animazione:** le pose di base sono in `js/rig.js`, i gesti in `js/moves.js`; la scelta di quando usarle è in `js/motion.js`.

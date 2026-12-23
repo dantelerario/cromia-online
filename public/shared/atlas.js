@@ -19,7 +19,7 @@ ds('boulder', { n: 'macerie', mine: 1 }); ds('treedead', { n: 'albero morto', ch
 ds('pylon', { n: 'traliccio', chop: 1, lt: [2, 0xff3a3a, 0.4] }); ds('scrap', { n: 'cumulo di rottami', mine: 1 }); ds('wreck', { n: 'carcassa d’auto', mine: 1 });
 ds('streetlamp', { n: 'lampione', lt: [6, 0xffb868, 0.95] }); ds('holo', { n: 'ologramma pubblicitario', lt: [6, 0x40f0ff, 0.8] }); ds('vending', { n: 'distributore automatico', lt: [3, 0xff4a8a, 0.8], use: 'vending' });
 ds('bench', { n: 'panchina', blk: 0 }); ds('dumpster', { n: 'cassonetto' }); ds('barrel', { n: 'bidone' }); ds('barrier', { n: 'transenna' });
-ds('forge', { n: 'fornace', lt: [5, 0xff7a2a, 1], near: 'forge', heat: 1 }); ds('anvil', { n: 'banco da fabbro', near: 'anvil' }); ds('workbench', { n: 'banco da lavoro' });
+ds('forge', { n: 'forno al plasma', lt: [5, 0xff7a2a, 1], near: 'forge', heat: 1 }); ds('anvil', { n: 'pressa da officina', near: 'anvil' }); ds('workbench', { n: 'banco da lavoro' });
 ds('bankterm', { n: 'terminale bancario', lt: [3, 0xffe14d, 0.7], use: 'bank' }); ds('clinicpod', { n: 'capsula di clonazione', lt: [4, 0x5affc0, 0.9], use: 'res' });
 ds('fountain', { n: 'fontana olografica', lt: [7, 0x5a8aff, 0.9] }); ds('antenna', { n: 'antenna', lt: [2, 0xff3a3a, 0.5] }); ds('crates', { n: 'casse' }); ds('server', { n: 'rack di server', lt: [2, 0x40f0ff, 0.6] });
 ds('table', { n: 'tavolo' }); ds('chair', { n: 'sedia', blk: 0 }); ds('bed', { n: 'capsula letto' }); ds('plant', { n: 'pianta sintetica' }); ds('monitor', { n: 'parete di monitor', lt: [4, 0x5aa8ff, 0.8] });
@@ -28,7 +28,7 @@ ds('stairsdown', { n: 'scala verso il basso', blk: 0 }); ds('stairsup', { n: 'sc
 ds('arcade', { n: 'cabinato arcade', lt: [3, 0xa04aff, 0.8], use: 'arcade' }); ds('jukebox', { n: 'jukebox', lt: [4, 0xff8a3a, 0.8], use: 'jukebox' }); ds('sofa', { n: 'divano' }); ds('bush', { n: 'cespuglio di fibre', blk: 0 });
 ds('crystal', { n: 'cristalli di dati', lt: [4, 0x40f0ff, 0.8] }); ds('pipes', { n: 'tubature' }); ds('vat', { n: 'vasca chimica', lt: [4, 0x7dff3a, 0.8] }); ds('bounty', { n: 'terminale delle taglie', lt: [3, 0xff3a5a, 0.8], use: 'bounty' });
 ds('dummy', { n: 'manichino da allenamento', use: 'dummy' }); ds('cables', { n: 'cavi', blk: 0 }); ds('bones', { n: 'resti', blk: 0 }); ds('cactus', { n: 'cactus fluorescente', lt: [2, 0x7dff5a, 0.5] }); ds('reactor', { n: 'reattore', lt: [7, 0x40ff9a, 1] });
-ds('loom', { n: 'telaio automatico' }); ds('target', { n: 'bersaglio da tiro', use: 'dummy' }); ds('altar', { n: 'nodo profano', lt: [5, 0xff2a4a, 0.9] });
+ds('loom', { n: 'telaio automatico' }); ds('target', { n: 'bersaglio da tiro', use: 'dummy' }); ds('altar', { n: 'terminale corrotto', lt: [5, 0xff2a4a, 0.9] });
 // natura e luoghi del mondo esterno
 ds('pine', { n: 'pino di fibra', chop: 1 }); ds('oak', { n: 'quercia sintetica', chop: 1 }); ds('palm', { n: 'palma al neon', chop: 1, lt: [2, 0xff4ad8, 0.4] }); ds('jungle', { n: 'albero rampicante', chop: 1 }); ds('birch', { n: 'betulla chiara', chop: 1 });
 ds('iceshard', { n: 'lama di ghiaccio', lt: [2, 0x9ae8ff, 0.45] }); ds('snowrock', { n: 'masso innevato', mine: 1 }); ds('redrock', { n: 'roccia arenaria', mine: 1 }); ds('fern', { n: 'felce', blk: 0 }); ds('reed', { n: 'canne', blk: 0 }); ds('mushroom', { n: 'funghi luminosi', blk: 0, lt: [2, 0x5affc0, 0.5] });
@@ -92,7 +92,7 @@ export const DUNGEONS = [
     [['gargoyle', 6], ['orc', 6], ['orcmage', 3], ['drake', 1]], [['gargoyle', 5], ['daemon', 3], ['drake', 4], ['fireele', 4]], [['daemon', 5], ['dragon', 3], ['drake', 3], ['balron', 1]]] },
   { id: 'mine', n: 'Miniera Abissale', ex: 1250, ey: 905, from: 10, fl: G.D_CONC, liq: G.WATER, light: 0.26, music: 'd_mine', lv: [
     [['rat', 6], ['mongbat', 6], ['spider', 5], ['earthele', 2]], [['earthele', 6], ['ettin', 4], ['spider', 6]], [['earthele', 7], ['ogre', 4], ['ettin', 4], ['gargoyle', 3]]] },
-  { id: 'crypt', n: 'Cripta di Ghiaccio', ex: 2170, ey: 250, from: 5, fl: G.D_HEX, liq: G.WATER, light: 0.36, music: 'd_ice', lv: [
+  { id: 'crypt', n: 'Archivio Criogenico', ex: 2170, ey: 250, from: 5, fl: G.D_HEX, liq: G.WATER, light: 0.36, music: 'd_ice', lv: [
     [['skeleton', 9], ['zombie', 6], ['wolf', 4]], [['ghoul', 7], ['waterele', 4], ['skeleton', 5]], [['waterele', 5], ['lich', 5], ['lichlord', 1], ['ghoul', 5]]] },
   { id: 'hive', n: 'Alveare Sintetico', ex: 890, ey: 2080, from: 9, fl: G.D_FLESH, liq: G.COOLANT, light: 0.3, music: 'd_hive', lv: [
     [['spider', 8], ['snake', 6], ['slime', 5]], [['spider', 8], ['lizard', 6], ['orcmage', 3], ['eye', 3]], [['spider', 9], ['gargoyle', 4], ['drake', 2], ['daemon', 2]]] },

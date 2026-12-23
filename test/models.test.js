@@ -7,6 +7,7 @@ import { humanMesh, humanSpec } from '../public/js/people.js';
 import { beastMesh, beastBones, kindOf, BEAST } from '../public/js/beasts.js';
 import { pose, humanBones, KEYS, GESTURES } from '../public/js/rig.js';
 import { DEATHS } from '../public/js/moves.js';
+import { itemSolid } from '../public/js/solid.js';
 
 const finite = (a) => { for (let i = 0; i < a.length; i++) if (!Number.isFinite(a[i])) return false; return true; };
 const valid = (m, n) => { assert.ok(m.n > 0 && m.n % 3 === 0, `${n}: modello vuoto`); assert.ok(m.n / 3 < 14000, `${n}: troppi triangoli (${m.n / 3})`); const f = new Float32Array(m.buf), u = new Uint8Array(m.buf); for (let i = 0; i < m.n; i++) { for (let k = 0; k < 3; k++) assert.ok(Math.abs(f[i * 8 + k]) < 4, `${n}: vertice fuori misura`); assert.ok(u[i * 32 + 24] < 32 && u[i * 32 + 25] < 32, `${n}: osso inesistente`); } };
@@ -18,4 +19,7 @@ test('creature: un modello per ciascuna, tutte le animazioni', () => {
 test('persone: capelli, barbe, ogni oggetto indossabile e ogni posa', () => {
   for (let f = 0; f < 2; f++) { for (let hr = 0; hr < 8; hr++) valid(humanMesh({ ...MAN, f, hr }, humanSpec({}, [])), `capelli ${hr}`); valid(humanMesh({ ...MAN, f, ghost: 1 }, humanSpec({ ghost: 1 }, [])), 'fantasma'); } for (let bd = 1; bd < 4; bd++) valid(humanMesh({ ...MAN, bd }, humanSpec({}, [])), `barba ${bd}`);
   for (const T of Object.values(ITEMS)) { if (!T.ly || T.ly === 'pack') continue; const q = [[T.ly, T.id, T.h || 0x888888, 1, 0]], sp = humanSpec({}, q); for (const f of [0, 1]) valid(humanMesh({ ...MAN, f }, sp), T.id); for (const a of T.ly === 'rh' || T.ly === 'lh' ? ANIMS : ['walk']) for (const t of [0, 0.34, 0.6, 1]) assert.ok(finite(humanBones(pose(a, t, sp.k), sp.k).m), `${T.id} ${a} ${t}`); }
+});
+test('oggetti: icona e modello a terra per ciascuno, vestiti compresi', () => {
+  for (const T of Object.values(ITEMS)) { if (!T.g || ['bankbox', 'corpse', 'door', 'field'].includes(T.id)) continue; for (const ico of [true, false]) valid(itemSolid(T.g, T.h || 0x888888, 3, ico, T.id), `${T.id} ${ico ? 'icona' : 'a terra'}`); }
 });

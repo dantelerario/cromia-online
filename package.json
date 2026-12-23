@@ -1,6 +1,6 @@
 {
   "name": "cromia-online",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "description": "MMO sandbox isometrico cyberpunk con regole ispirate ai grandi MMO del 1997-99. Client web, server Node autoritativo, modalità solo nel browser.",
   "type": "module",
   "scripts": {

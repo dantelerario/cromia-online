@@ -14,7 +14,7 @@ export const HAIRS = [0xff3ad0, 0x40f0ff, 0x2a2030, 0xe8d0a0, 0x8a4a2a, 0x7dff5a
 const CLOTHES = [0xe03a9a, 0x3a6ad8, 0x3ac8a0, 0xd8a03a, 0x8a3ad8, 0x4a4a5a, 0xc84a3a, 0x2a2e4a, 0xd8d8e8];
 
 const NUKES = { arrow: 1, harm: 2, fireball: 3, poison: 3, lightning: 4, curse: 4, manadrain: 4, mindblast: 5, paralyze: 5, ebolt: 6, explosion: 6, flame: 7 };
-const DMG_NAMES = ['', 'di Rovina', 'di Potenza', 'di Forza', 'di Dominio', 'di Annientamento'], AR_NAMES = ['', 'di Difesa', 'di Guardia', 'di Tempra', 'di Fortificazione', 'di Invulnerabilità'];
+export const DMG_NAMES = ['', 'Mk II', 'Mk III', 'di grado militare', 'prototipo', 'Black Ops'], AR_NAMES = ['', 'serie Guardia', 'serie Bastione', 'serie Egida', 'serie Titano', 'serie Omega'];
 const WEAPONS = Object.values(ITEMS).filter((t) => t.wp && t.hp).map((t) => t.id), ARMORS = Object.values(ITEMS).filter((t) => t.ar && t.hp).map((t) => t.id);
 const REGS = ['silic', 'biogel', 'isolante', 'nanofluid', 'radice', 'neurotox', 'fibra', 'litio'], GEMS = ['gem', 'ruby', 'starsap', 'diamond'], POTS = ['p_heal_l', 'p_heal', 'p_cure', 'p_ref', 'p_str', 'p_agi', 'p_exp'];
 
@@ -111,7 +111,7 @@ const M = {
   fight(m, t, T) {
     const n = this.now, d = dist(m, t); m.war = 1;
     const low = m.hits < m.maxHits * 0.18; if (low && (T.ai === 'animal' || (T.human && !T.heals)) && !m.provoked && !m.owner) { if (!m.flee) m.flee = n + 6000; if (n < m.flee) { if (n > (m.nextMove || 0)) { m.nextMove = n + (T.spd || 400); this.away(m, t); } return; } }
-    if (T.heals && m.hits < m.maxHits * 0.5 && n > (m.nextHeal || 0)) { m.nextHeal = n + 11000; this.heal(m, 25); this.over(m, '*si applica una garza*', '#c0c8e0'); }
+    if (T.heals && m.hits < m.maxHits * 0.5 && n > (m.nextHeal || 0)) { m.nextHeal = n + 11000; this.heal(m, 25); this.over(m, '*si applica una benda*', '#c0c8e0'); }
     if (T.breath && d <= 9 && d > 1 && n > (m.nextBreath || 0) && this.sees(m, t)) { m.nextBreath = n + rnd(9000, 15000); m.d = dirTo(m.x, m.y, t.x, t.y); this.anim(m, 'cast', 800); this.fx('proj', { x: m.x, y: m.y, to: [t.x, t.y], tid: t.id, k2: 'breath' }); this.snd(m, 'flame'); this.after(350 + d * 40, () => { if (!t.dead && !m.gone) this.damage(t, clamp(m.hits * 0.08, 5, 42), m, 'magic'); }); }
     if (T.ai === 'mage' && n > (m.nextSpell || 0) && d <= 10 && this.sees(m, t)) { if (this.mobCast(m, t, d)) return; }
     const ranged = T.ai === 'ranged', want = ranged ? T.range - 1 : T.ai === 'mage' && m.mana > 25 ? 5 : 1;
@@ -123,7 +123,7 @@ const M = {
   },
   mobCast(m, t, d) {
     const h = m.skills.hacking || 0; m.nextSpell = this.now + rnd(2200, 4200);
-    const cast = (sp, tid) => { const S = SPELLS[sp]; if (m.mana < S.mana) return false; m.casting = { sp, tid, at: this.now + 500 + 250 * S.c }; m.d = dirTo(m.x, m.y, t.x, t.y); this.say(m, S.w, 'spell'); this.anim(m, 'cast', 500 + 250 * S.c); this.snd(m, castSound(S.c)); return true; };
+    const cast = (sp, tid) => { const S = SPELLS[sp]; if (m.mana < S.mana) return false; m.casting = { sp, tid, at: this.now + 500 + 250 * S.c }; m.d = dirTo(m.x, m.y, t.x, t.y); this.say(m, `> ${S.w}`, 'spell'); this.anim(m, 'cast', 500 + 250 * S.c); this.snd(m, castSound(S.c)); return true; };
     if (m.poison && chance(0.5)) return cast('cure', m.id); if (m.hits < m.maxHits * 0.45 && chance(0.45)) return cast(h > 55 ? 'gheal' : 'heal', m.id);
     if (t.summon && h > 70 && chance(0.5)) return cast('dispel', t.id);
     const l = Object.keys(NUKES).filter((k) => circleMin(NUKES[k]) + 12 <= h && SPELLS[k].mana <= m.mana && !(k === 'poison' && t.poison) && !(k === 'paralyze' && t.para > this.now) && !(k === 'manadrain' && t.mana < 15)); if (!l.length) return false;
