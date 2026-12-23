@@ -8,7 +8,7 @@ import { ITEMS, METALS, itemName, itemHue, itemWeight, stackKey } from '../items
 import { SKILLS, SKILL_IDS, skillTitle, repTitle } from '../skills.js';
 import { SPELLS, SPELL_IDS } from '../spells.js';
 import { MOBS } from '../mobs.js';
-import { genWorld, STATICS, CITIES, G, HOUSE_TYPES } from '../map.js';
+import { genWorld, STATICS, CITIES, G, HOUSE_TYPES, MAP_VER } from '../map.js';
 import installCombat from './combat.js';
 import installMagic from './magic.js';
 import installAI from './ai.js';
@@ -16,6 +16,8 @@ import installActions from './actions.js';
 import installNpc from './npc.js';
 import installHousing from './housing.js';
 import installCommands from './commands.js';
+import installZones from './zones.js';
+import installMigrate from './migrate.js';
 
 const SW = Math.ceil(MAP_W / SECTOR), SH = Math.ceil(MAP_H / SECTOR);
 const key = (x, y) => y * MAP_W + x;
@@ -87,7 +89,7 @@ export class World {
   refreshActive() {
     const act = new Set();
     for (const s of this.sessions) {
-      if (!s.mob) continue;
+      if (!s.mob) continue; this.wakeAt(s.mob.x, s.mob.y);
       const sx = Math.floor(s.mob.x / SECTOR), sy = Math.floor(s.mob.y / SECTOR);
       for (let y = Math.max(0, sy - 2); y <= Math.min(SH - 1, sy + 2); y++) for (let x = Math.max(0, sx - 2); x <= Math.min(SW - 1, sx + 2); x++)
         for (const id of this.mSec[y * SW + x]) { const m = this.mobs.get(id); if (m && !m.pl) act.add(id); }
@@ -452,7 +454,7 @@ export class World {
   teleport(m, x, y) {
     let bx = x, by = y;
     if (this.tileBlocked(x, y)) { const p = this.freeNear(x, y, 4); if (p) [bx, by] = p; }
-    this.place(m, bx, by); const s = this.sess(m);
+    if (m.pl) this.wakeAt(bx, by); this.place(m, bx, by); const s = this.sess(m);
     for (const o of this.sessions) if (o.mob && o !== s) this.showMob(o, m);
     if (s) { this.out(s, { t: 'pos', x: bx, y: by, d: m.d, tp: 1 }); this.refreshView(s); this.closeFar(s); this.regionCheck(m, s); }
     m.dSt = true;
@@ -523,7 +525,7 @@ export class World {
     if (m.lingerT) { m.lingerT.dead = true; m.lingerT = null; }
     s.mob = m; m.s = s; s.known.clear(); s.houses = new Set(); s.dSk = new Set(); m.gm = m.gm && s.admin; m.region = null; m.inGuard = null; m.war = 0; m.combatant = 0; m.mods = m.mods || []; m.aggr = {};
     if (this.map.blocked(m.x, m.y)) { const p = this.freeNear(m.x, m.y, 8); if (p) [m.x, m.y] = p; }
-    if (!this.mobs.has(m.id)) this.addMob(m);
+    if (!this.mobs.has(m.id)) this.addMob(m); this.wakeAt(m.x, m.y);
     this.recalc(m); m.loginAt = this.now;
     this.out(s, { t: 'enter', id: m.id, x: m.x, y: m.y, d: m.d, time: this.now - this.epoch, rain: this.rain, admin: s.admin ? 1 : 0, v: VERSION, pk: m.equip.pack });
     this.out(s, { t: 'sk', k: Object.fromEntries(SKILL_IDS.map((k) => [k, [m.skills[k] || 0, m.locks[k] || 0]])) });
@@ -531,6 +533,7 @@ export class World {
     for (const o of this.mobs.values()) if (o.owner === m.id && !o.pl) this.showMob(s, o);
     const n = [...this.sessions].filter((q) => q.mob).length; this.sys(m, n > 1 ? `Giocatori collegati: ${n}.` : 'Sei l’unico collegato in questo momento.', '#9aa4c8');
     this.playerLogin(m);
+    if (m.moved) { m.moved = 0; this.sys(m, 'Il mondo è cambiato: Cromia ora è un continente intero. Ti sei risvegliato nella piazza della tua città.', '#ffe14d'); if (m.houseMoved) { m.houseMoved = 0; this.sys(m, 'La tua casa è tornata un contratto: lo trovi in banca con tutto il suo contenuto.', '#ffe14d'); } }
   }
   logout(s) {
     const m = s.mob; s.mob = null; if (!m) return; m.s = null; this.cancelTrade(m); m.war = 0; m.combatant = 0; m.casting = null; this.dropHeld(m);
@@ -566,27 +569,28 @@ export class World {
     for (const m of this.players.values()) mobs.push(clean(m));
     for (const m of this.mobs.values()) if (!m.pl && (m.pv || m.tamed) && !m.summon) mobs.push(clean(m));
     for (const m of this.limbo.values()) mobs.push(clean(m));
-    return { v: 1, serial: this.serial, epoch: this.now - this.epoch, items, mobs, houses: [...this.houses.values()].map(clean), guilds: [...this.guilds.values()], bounties: this.bounties };
+    return { v: 1, map: MAP_VER, serial: this.serial, epoch: this.now - this.epoch, items, mobs, houses: [...this.houses.values()].map(clean), guilds: [...this.guilds.values()], bounties: this.bounties };
   }
   load(d) {
     if (!d || !d.items) return;
     const shift = this.now; this.serial = Math.max(this.serial, d.serial) + 100000; this.epoch = this.now - (d.epoch || 0); this.bounties = d.bounties || {};
     for (const g of d.guilds || []) this.guilds.set(g.id, g);
-    for (const h of d.houses || []) { this.houses.set(h.id, h); this.map.addHouse({ ...h }); }
+    const old = (d.map || 1) !== MAP_VER; for (const h of d.houses || []) { this.houses.set(h.id, h); if (!old) this.map.addHouse({ ...h }); }
     // i mostri generati all'avvio usano seriali bassi: li sposto se collidono
-    for (const it of d.items) { if (this.items.has(it.id)) this.reserial(it.id); this.items.set(it.id, it); }
+    for (const { id } of [...d.items, ...d.mobs]) { if (this.items.has(id)) this.reserial(id); if (this.mobs.has(id)) this.reserialMob(id); }
+    for (const it of d.items) this.items.set(it.id, it);
     for (const m of d.mobs) {
-      if (this.mobs.has(m.id)) this.reserialMob(m.id);
       m.mods = []; m.para = 0; m.casting = null; m.equip = m.equip || {}; m.aggr = {};
       if (m.pl) this.players.set(m.id, m); else if (m.limbo) this.limbo.set(m.id, m); else this.addMob(m);
     }
     for (const it of d.items) if (it.gnd) { this.iSec[this.secOf(it.x, it.y)].add(it.id); it.bk = 0; this.block(it); if (it.decay) { it.decay = shift + this.cfg.decayMin * 60000; (this.decays = this.decays || new Set()).add(it.id); } }
+    if (old) this.relocate();
   }
-  reserial(id) { const it = this.items.get(id); this.items.delete(id); const n = this.id(); it.id = n; this.items.set(n, it); if (it.gnd) { const s = this.iSec[this.secOf(it.x, it.y)]; s.delete(id); s.add(n); } if (it.items) for (const c of it.items) this.items.get(c).c = n; if (it.c) { const p = this.items.get(it.c); if (p) p.items[p.items.indexOf(id)] = n; else { const m = this.mobs.get(it.c); if (m) for (const l in m.equip) if (m.equip[l] === id) m.equip[l] = n; } } }
+  reserial(id) { const it = this.items.get(id); this.items.delete(id); const n = this.id(); it.id = n; if (it.t === 'chest') for (const c of this.map.chests) if (c.id === id) c.id = n; this.items.set(n, it); if (it.gnd) { const s = this.iSec[this.secOf(it.x, it.y)]; s.delete(id); s.add(n); } if (it.items) for (const c of it.items) this.items.get(c).c = n; if (it.c) { const p = this.items.get(it.c); if (p) p.items[p.items.indexOf(id)] = n; else { const m = this.mobs.get(it.c); if (m) for (const l in m.equip) if (m.equip[l] === id) m.equip[l] = n; } } }
   reserialMob(id) { const m = this.mobs.get(id); this.mobs.delete(id); const n = this.id(); this.mSec[this.secOf(m.x, m.y)].delete(id); m.id = n; this.mobs.set(n, m); this.mSec[this.secOf(m.x, m.y)].add(n); for (const l in m.equip) { const it = this.items.get(m.equip[l]); if (it) it.c = n; } }
 }
 
-const SKIP = new Set(['s', 'aggr', 'mods', 'casting', 'trade', 'lingerT', 'hold', 'arCache', 'path', 'dSt', 'inner', 'poison', 'pals']);
+const SKIP = new Set(['s', 'aggr', 'mods', 'casting', 'trade', 'lingerT', 'hold', 'arCache', 'path', 'dSt', 'inner', 'poison', 'pals', 'spawn']);
 function clean(o) { const r = {}; for (const k in o) if (!SKIP.has(k) && o[k] !== undefined && typeof o[k] !== 'function') r[k] = o[k]; return r; }
 
 // Ogni messaggio del client passa da qui: il server ricontrolla sempre tutto.
@@ -626,4 +630,4 @@ const HANDLERS = {
   quit(w, m, q, s) { w.logout(s); s.known.clear(); s.open.clear(); s.gumps.clear(); s.tgt = null; w.sendChars(s); },
 };
 
-installCombat(World); installMagic(World); installAI(World); installActions(World); installNpc(World); installHousing(World); installCommands(World);
+installCombat(World); installMagic(World); installAI(World); installActions(World); installNpc(World); installHousing(World); installCommands(World); installZones(World); installMigrate(World);

@@ -1,99 +1,12 @@
 // Generazione deterministica del mondo: client e server ottengono la stessa mappa dallo stesso seme.
 import { MAP_W, MAP_H, OVER_W, WORLD_SEED, mulberry, hash2 } from './const.js';
+import { G, GBLOCK, S, STATICS as st, CITIES, BTYPES, STAFF, DUNGEONS, REGIONS } from './atlas.js';
+import { geography } from './geo.js';
+import { paintLand, paintRivers, buildRoads, plant, places, pads, populate } from './terrain.js';
 
-// --- Terreni ---------------------------------------------------------------------------------------
-export const G = {
-  VOID: 0, ASPHALT: 1, LINE_V: 2, LINE_H: 3, SIDEWALK: 4, CONCRETE: 5, WASTE: 6, GRASS: 7, ASH: 8, SWAMP: 9, WATER: 10, ROCK: 11,
-  FL_METAL: 12, FL_TILE: 13, FL_WOOD: 14, FL_CARPET: 15, D_GRATE: 16, D_CONC: 17, D_HEX: 18, D_FLESH: 19, COOLANT: 20, SAND: 21, PLAZA: 22, BRIDGE: 23, JUNK: 24,
-};
-export const GBLOCK = new Uint8Array(32);
-for (const g of [G.VOID, G.WATER, G.ROCK, G.COOLANT]) GBLOCK[g] = 1;
-
-// --- Elementi fissi ---------------------------------------------------------------------------------
-const st = [null];
-export const S = {};
-const ds = (key, o = {}) => { S[key] = st.length; st.push({ key, g: key, blk: 1, ...o }); };
-ds('wall', { opq: 1 }); ds('tower', { opq: 1 }); ds('dwall', { opq: 1 });
-ds('boulder', { n: 'macerie', mine: 1 }); ds('treedead', { n: 'albero morto', chop: 1 }); ds('treeneon', { n: 'albero sintetico', chop: 1, lt: [3, 0xff4ad8, 0.5] });
-ds('pylon', { n: 'traliccio', chop: 1, lt: [2, 0xff3a3a, 0.4] }); ds('scrap', { n: 'cumulo di rottami', mine: 1 }); ds('wreck', { n: 'carcassa d’auto', mine: 1 });
-ds('streetlamp', { n: 'lampione', lt: [6, 0xffb868, 0.95] }); ds('holo', { n: 'ologramma pubblicitario', lt: [6, 0x40f0ff, 0.8] }); ds('vending', { n: 'distributore automatico', lt: [3, 0xff4a8a, 0.8], use: 'vending' });
-ds('bench', { n: 'panchina', blk: 0 }); ds('dumpster', { n: 'cassonetto' }); ds('barrel', { n: 'bidone' }); ds('barrier', { n: 'transenna' });
-ds('forge', { n: 'fornace', lt: [5, 0xff7a2a, 1], near: 'forge', heat: 1 }); ds('anvil', { n: 'banco da fabbro', near: 'anvil' }); ds('workbench', { n: 'banco da lavoro' });
-ds('bankterm', { n: 'terminale bancario', lt: [3, 0xffe14d, 0.7], use: 'bank' }); ds('clinicpod', { n: 'capsula di clonazione', lt: [4, 0x5affc0, 0.9], use: 'res' });
-ds('fountain', { n: 'fontana olografica', lt: [7, 0x5a8aff, 0.9] }); ds('antenna', { n: 'antenna', lt: [2, 0xff3a3a, 0.5] }); ds('crates', { n: 'casse' }); ds('server', { n: 'rack di server', lt: [2, 0x40f0ff, 0.6] });
-ds('table', { n: 'tavolo' }); ds('chair', { n: 'sedia', blk: 0 }); ds('bed', { n: 'capsula letto' }); ds('plant', { n: 'pianta sintetica' }); ds('monitor', { n: 'parete di monitor', lt: [4, 0x5aa8ff, 0.8] });
-ds('counter', { n: 'bancone' }); ds('shelf', { n: 'scaffale' }); ds('stove', { n: 'piastra da cucina', lt: [3, 0xff6a3a, 0.7], heat: 1 }); ds('gate', { n: 'portale quantico', blk: 0, lt: [6, 0x8a5aff, 1], use: 'gate' });
-ds('stairsdown', { n: 'scala verso il basso', blk: 0 }); ds('stairsup', { n: 'scala verso l’alto', blk: 0, lt: [4, 0xa0d0ff, 0.8] }); ds('neonpole', { n: 'insegna al neon', lt: [5, 0xff3ad0, 0.9] });
-ds('arcade', { n: 'cabinato arcade', lt: [3, 0xa04aff, 0.8], use: 'arcade' }); ds('jukebox', { n: 'jukebox', lt: [4, 0xff8a3a, 0.8], use: 'jukebox' }); ds('sofa', { n: 'divano' }); ds('bush', { n: 'cespuglio di fibre', blk: 0 });
-ds('crystal', { n: 'cristalli di dati', lt: [4, 0x40f0ff, 0.8] }); ds('pipes', { n: 'tubature' }); ds('vat', { n: 'vasca chimica', lt: [4, 0x7dff3a, 0.8] }); ds('bounty', { n: 'terminale delle taglie', lt: [3, 0xff3a5a, 0.8], use: 'bounty' });
-ds('dummy', { n: 'manichino da allenamento', use: 'dummy' }); ds('cables', { n: 'cavi', blk: 0 }); ds('bones', { n: 'resti', blk: 0 }); ds('cactus', { n: 'cactus fluorescente', lt: [2, 0x7dff5a, 0.5] }); ds('reactor', { n: 'reattore', lt: [7, 0x40ff9a, 1] });
-ds('loom', { n: 'telaio automatico' }); ds('target', { n: 'bersaglio da tiro', use: 'dummy' }); ds('altar', { n: 'nodo profano', lt: [5, 0xff2a4a, 0.9] });
-export const STATICS = st;
-
-export const CITIES = [
-  { id: 0, n: 'Cromia', x: 258, y: 270, kx: 5, ky: 4, guard: 1, music: 'city', floor: G.CONCRETE,
-    needs: ['bank:w', 'clinic:w', 'smith:w', 'arms:s', 'armor:s', 'tailor:s', 'chem:s', 'hacker:w', 'provision:s', 'tinker:s', 'estate:w', 'bar:w', 'garage:w', 'carpenter:s', 'jeweler:s', 'noodle:s', 'music:s', 'guild:w', 'hotel:l', 'police:w', 'gym:l', 'arcade:w', 'home:s', 'home:s', 'home:s', 'home:s', 'home:s', 'home:s'] },
-  { id: 1, n: 'Porto Ruggine', x: 72, y: 455, kx: 3, ky: 2, guard: 1, music: 'port', floor: G.CONCRETE,
-    needs: ['bank:w', 'clinic:s', 'fisher:s', 'provision:s', 'smith:w', 'bar:w', 'tailor:s', 'carpenter:s', 'garage:w', 'home:s', 'home:s', 'home:s'] },
-  { id: 2, n: 'Nodo Zero', x: 455, y: 80, kx: 3, ky: 2, guard: 1, music: 'node', floor: G.CONCRETE,
-    needs: ['bank:w', 'clinic:s', 'hacker:w', 'chem:s', 'tinker:s', 'provision:s', 'library:l', 'jeweler:s', 'noodle:s', 'tailor:s', 'home:s', 'home:s'] },
-  { id: 3, n: 'Altoforno', x: 505, y: 455, kx: 3, ky: 2, guard: 1, music: 'port', floor: G.CONCRETE,
-    needs: ['bank:w', 'clinic:s', 'smith:w', 'arms:s', 'armor:s', 'tinker:s', 'bar:w', 'provision:s', 'gym:l', 'garage:w', 'home:s', 'home:s'] },
-  { id: 4, n: 'Covo dei Senza Nome', x: 95, y: 95, kx: 2, ky: 2, guard: 0, music: 'den', floor: G.WASTE,
-    needs: ['bank:w', 'clinic:s', 'fence:s', 'bar:w', 'arms:s', 'chem:s', 'provision:s', 'hacker:s', 'home:s'] },
-];
-for (const c of CITIES) { c.w = c.kx * 24 + 5; c.h = c.ky * 24 + 5; c.cx = c.x + (c.w >> 1); c.cy = c.y + (c.h >> 1); }
-
-export const BTYPES = {
-  bank: { n: 'Banca Cromia', fl: G.FL_TILE, sign: 0xffe14d, st: 'glass' }, clinic: { n: 'Clinica Reboot', fl: G.FL_TILE, sign: 0x5affc0, st: 'clean' }, smith: { n: 'Officina Metallurgica', fl: G.FL_METAL, sign: 0xff7a2a, st: 'brick' },
-  arms: { n: 'Armeria', fl: G.FL_METAL, sign: 0xff3a5a, st: 'panel' }, armor: { n: 'Corazze e Scudi', fl: G.FL_METAL, sign: 0x7ac8ff, st: 'panel' }, tailor: { n: 'Sartoria Trama', fl: G.FL_WOOD, sign: 0xff4ad8, st: 'panel' },
-  chem: { n: 'Laboratorio Chimico', fl: G.FL_TILE, sign: 0x7dff3a, st: 'clean' }, hacker: { n: 'Emporio del Netrunner', fl: G.FL_CARPET, sign: 0x40f0ff, st: 'glass' }, provision: { n: 'Forniture Generali', fl: G.FL_WOOD, sign: 0xffb03a, st: 'brick' },
-  tinker: { n: 'Riparazioni Elettroniche', fl: G.FL_METAL, sign: 0x3ac8e0, st: 'panel' }, estate: { n: 'Agenzia Immobiliare Orizzonte', fl: G.FL_CARPET, sign: 0x40f0ff, st: 'glass' }, bar: { n: 'Bar Frequenza', fl: G.FL_WOOD, sign: 0xff3ad0, st: 'brick' },
-  garage: { n: 'Garage Droni', fl: G.FL_METAL, sign: 0xffb03a, st: 'panel' }, carpenter: { n: 'Assemblaggi e Arredi', fl: G.FL_WOOD, sign: 0xe0a03a, st: 'brick' }, jeweler: { n: 'Cristalli e Gioielli', fl: G.FL_CARPET, sign: 0x8a7aff, st: 'glass' },
-  noodle: { n: 'Noodles 24 Ore', fl: G.FL_TILE, sign: 0xff5a3a, st: 'brick' }, music: { n: 'Negozio di Sintetizzatori', fl: G.FL_WOOD, sign: 0xff4ad8, st: 'panel' }, guild: { n: 'Registro delle Gilde', fl: G.FL_CARPET, sign: 0xff4ad8, st: 'glass' },
-  hotel: { n: 'Capsule Hotel', fl: G.FL_CARPET, sign: 0xa04aff, st: 'panel' }, police: { n: 'Comando CromiaSec', fl: G.FL_TILE, sign: 0x3a7aff, st: 'clean' }, gym: { n: 'Palestra Pugno di Ferro', fl: G.FL_METAL, sign: 0xff3a3a, st: 'brick' },
-  arcade: { n: 'Sala Giochi Pixel', fl: G.FL_CARPET, sign: 0xa04aff, st: 'panel' }, home: { n: 'Appartamento', fl: G.FL_WOOD, sign: 0, st: 'brick' }, fisher: { n: 'Pescheria del Molo', fl: G.FL_WOOD, sign: 0x3aa0ff, st: 'panel' },
-  library: { n: 'Archivio Centrale', fl: G.FL_CARPET, sign: 0x40f0ff, st: 'glass' }, fence: { n: 'Ricettatore', fl: G.FL_METAL, sign: 0xb04aff, st: 'brick' }, tower: { n: 'Torre', fl: 0, sign: 0, st: 'tower' },
-};
-// Chi sta dietro al bancone, per tipo di edificio.
-export const STAFF = {
-  bank: ['banker', 'banker'], clinic: ['healer'], smith: ['smith', 'smith'], arms: ['arms'], armor: ['armor'], tailor: ['tailor'], chem: ['chem'], hacker: ['hacker'], provision: ['provision'], tinker: ['tinker'],
-  estate: ['estate'], bar: ['bar'], garage: ['garage'], carpenter: ['carpenter'], jeweler: ['jeweler'], noodle: ['noodle'], music: ['music'], guild: ['guild'], hotel: ['hotel'], gym: ['trainer'], fisher: ['fisher'], library: ['hacker'], fence: ['fence'],
-};
-
-export const DUNGEONS = [
-  { id: 'sewer', n: 'Fogne di Cromia', ex: 345, ey: 392, fl: G.D_CONC, liq: G.WATER, light: 0.30, music: 'dungeon', lv: [
-    [['rat', 6], ['slime', 5], ['zombie', 5], ['headless', 4], ['snake', 3]], [['ratman', 8], ['lizard', 5], ['zombie', 5], ['spider', 3]], [['ratman', 6], ['lizard', 8], ['eye', 2], ['waterele', 3]]] },
-  { id: 'factory', n: 'Fabbrica Omega', ex: 590, ey: 425, fl: G.D_GRATE, liq: G.COOLANT, light: 0.38, music: 'dungeon2', lv: [
-    [['skeleton', 10], ['mongbat', 6], ['spider', 4]], [['skeleton', 6], ['ettin', 5], ['turretbot', 4], ['earthele', 3]], [['ogre', 5], ['troll', 5], ['sentinel', 3], ['fireele', 3]]] },
-  { id: 'deadnet', n: 'Rete Morta', ex: 548, ey: 60, fl: G.D_HEX, liq: G.VOID, light: 0.34, music: 'dungeon', lv: [
-    [['skeleton', 8], ['ghoul', 6], ['zombie', 5]], [['ghoul', 7], ['eye', 4], ['runner', 4], ['lich', 2]], [['lich', 7], ['lichlord', 2], ['ghoul', 5], ['wisp', 1]]] },
-  { id: 'silo', n: 'Silo Nove', ex: 182, ey: 212, fl: G.D_FLESH, liq: G.COOLANT, light: 0.28, music: 'dungeon2', lv: [
-    [['gargoyle', 6], ['orc', 6], ['orcmage', 3], ['drake', 1]], [['gargoyle', 5], ['daemon', 3], ['drake', 4], ['fireele', 4]], [['daemon', 5], ['dragon', 3], ['drake', 3], ['balron', 1]]] },
-];
+export * from './atlas.js';
 
 const idx = (x, y) => y * MAP_W + x;
-
-// Rumore su griglia grossa con interpolazione: veloce e identico ovunque.
-function noiseField(seed, scale, oct) {
-  const f = new Float32Array(OVER_W * MAP_H);
-  let amp = 1, tot = 0, sc = scale;
-  for (let o = 0; o < oct; o++) {
-    for (let y = 0; y < MAP_H; y++) {
-      const gy = y / sc, y0 = Math.floor(gy); let ty = gy - y0; ty = ty * ty * (3 - 2 * ty);
-      let px = -1, a = 0, b = 0, c = 0, d = 0;
-      for (let x = 0; x < OVER_W; x++) {
-        const gx = x / sc, x0 = Math.floor(gx); let tx = gx - x0; tx = tx * tx * (3 - 2 * tx);
-        if (x0 !== px) { px = x0; a = hash2(x0, y0, seed + o); b = hash2(x0 + 1, y0, seed + o); c = hash2(x0, y0 + 1, seed + o); d = hash2(x0 + 1, y0 + 1, seed + o); }
-        const t = a + (b - a) * tx, u = c + (d - c) * tx;
-        f[y * OVER_W + x] += amp * (t + (u - t) * ty);
-      }
-    }
-    tot += amp; amp *= 0.5; sc /= 2;
-  }
-  for (let i = 0; i < f.length; i++) f[i] /= tot;
-  return f;
-}
 
 export class GameMap {
   constructor() {
@@ -102,7 +15,7 @@ export class GameMap {
     this.bld = new Uint16Array(MAP_W * MAP_H);
     this.buildings = [null];
     this.tele = new Map();
-    this.gates = []; this.npcs = []; this.spawns = []; this.itemSpawns = []; this.doors = []; this.chests = []; this.levels = [];
+    this.gates = []; this.npcs = []; this.zones = []; this.doors = []; this.chests = []; this.levels = [];
     this.houses = new Map(); this.hmap = new Map();
   }
   g(x, y) { return x < 0 || y < 0 || x >= MAP_W || y >= MAP_H ? 0 : this.ground[idx(x, y)]; }
@@ -156,11 +69,10 @@ export class GameMap {
   regionName(x, y) {
     const c = this.cityAt(x, y); if (c) return c.n;
     const l = this.levelAt(x, y); if (l) return `${l.d.n}, liv. ${l.lv + 1}`;
-    if (y < 200) return x < 320 ? 'Terre Senza Segnale' : 'Altopiano delle Antenne';
-    if (x < 230) return 'Costa Acida';
-    if (x > 440) return 'Distretto delle Scorie';
-    return 'Periferia';
+    let n = REGIONS[0][2], bd = 1e9; for (const r of REGIONS) { const dx = x - r[0], dy = y - r[1], d2 = dx * dx + dy * dy; if (d2 < bd) { bd = d2; n = r[2]; } } return n;
   }
+  // Vista con gli stessi terreni ma case proprie: in solitaria client e motore condividono la memoria.
+  view() { const v = Object.create(GameMap.prototype); Object.assign(v, this); v.houses = new Map(); v.hmap = new Map(); return v; }
   near(x, y, key, r = 2) {
     for (let yy = y - r; yy <= y + r; yy++) for (let xx = x - r; xx <= x + r; xx++) {
       const s = this.s(xx, yy); if (s && (st[s].near === key || st[s][key])) return true;
@@ -184,7 +96,7 @@ export class GameMap {
     for (let yy = y - 1; yy < y + t.h + 3; yy++) for (let xx = x - 1; xx < x + t.w + 1; xx++) {
       const g = this.g(xx, yy);
       if (this.cityAt(xx, yy)) return 'Non puoi costruire in città.';
-      if (GBLOCK[g] || g === G.ASPHALT || g === G.LINE_H || g === G.LINE_V || g === G.BRIDGE || g === G.SWAMP) return 'Il terreno non è adatto.';
+      if (GBLOCK[g] || g === G.ASPHALT || g === G.LINE_H || g === G.LINE_V || g === G.BRIDGE || g === G.SWAMP || g === G.SHALLOW) return 'Il terreno non è adatto.';
       if (this.s(xx, yy) || this.b(xx, yy)) return 'Qualcosa ostruisce il terreno.';
       if (this.hmap.has(idx(xx, yy))) return 'C’è già una casa.';
     }
@@ -205,41 +117,9 @@ export const HOUSE_TYPES = {
 // ================================================================================================
 export function genWorld(seed = WORLD_SEED) {
   const m = new GameMap(), R = mulberry(seed), ri = (a, b) => a + Math.floor(R() * (b - a + 1));
-  const el = noiseField(seed + 11, 90, 4), bi = noiseField(seed + 57, 70, 3), de = noiseField(seed + 91, 14, 2);
 
-  // 1. Terreno naturale
-  for (let y = 0; y < MAP_H; y++) for (let x = 0; x < OVER_W; x++) {
-    const i = y * OVER_W + x, edge = Math.min(x, y, OVER_W - 1 - x, MAP_H - 1 - y);
-    let e = el[i] + (edge < 40 ? (edge - 40) / 110 : 0) - (x < 90 && y > 330 ? (90 - x) / 260 : 0);
-    let d = 9; for (const c of CITIES) { const dx = Math.max(c.x - x, 0, x - c.x - c.w), dy = Math.max(c.y - y, 0, y - c.y - c.h); d = Math.min(d, Math.max(dx, dy) / 8); }
-    if (d < 2.5) e = 0.5 + (e - 0.5) * Math.max(0, d - 1) / 1.5;
-    let g;
-    if (e < 0.34) g = G.WATER; else if (e < 0.365) g = G.SAND; else if (e > 0.655) g = G.ROCK;
-    else {
-      const b = bi[i], k = de[i];
-      g = b < 0.36 ? (k > 0.62 && e < 0.46 ? G.SWAMP : G.GRASS) : b < 0.5 ? (k > 0.66 ? G.ASH : G.WASTE) : b < 0.62 ? (k > 0.6 ? G.JUNK : G.WASTE) : k > 0.55 ? G.ASH : G.JUNK;
-    }
-    m.ground[idx(x, y)] = edge < 2 ? G.WATER : g;
-  }
-
-  // 2. Strade fra le città
-  const road = (x0, y0, x1, y1) => {
-    let x = x0, y = y0, n = 0, bias = 0;
-    while ((Math.abs(x - x1) > 1 || Math.abs(y - y1) > 1) && n++ < 3000) {
-      if (n % 14 === 0) bias = R() - 0.5;
-      const dx = x1 - x, dy = y1 - y, horiz = Math.abs(dx) / (Math.abs(dx) + Math.abs(dy) + 0.01) + bias * 0.7 > R();
-      if ((horiz && dx) || !dy) x += Math.sign(dx); else y += Math.sign(dy);
-      for (let yy = -1; yy <= 1; yy++) for (let xx = -1; xx <= 1; xx++) {
-        const g = m.g(x + xx, y + yy);
-        if (g === G.WATER || g === G.BRIDGE || g === G.SWAMP) m.setG(x + xx, y + yy, G.BRIDGE); else m.setG(x + xx, y + yy, G.ASPHALT);
-      }
-    }
-  };
-  const [C0, C1, C2, C3, C4] = CITIES;
-  road(C0.x, C0.cy, C1.x + C1.w, C1.y + 2); road(C0.cx, C0.y, C2.x, C2.cy); road(C0.x + C0.w, C0.cy, C3.x, C3.cy); road(C0.x, C0.y + 10, C4.x + C4.w, C4.cy);
-  road(C2.cx, C2.y + C2.h, C3.cx, C3.y); road(C1.cx, C1.y, C4.cx, C4.y + C4.h);
-  const cityEdge = { sewer: [C0.x + 87, C0.y + C0.h], factory: [C3.x + C3.w, C3.y + 10], deadnet: [C2.x + C2.w, C2.y + 10], silo: [C0.x, C0.y + 10] };
-  for (const d of DUNGEONS) road(cityEdge[d.id][0], cityEdge[d.id][1], d.ex, d.ey);
+  // 1. Terreno naturale, fiumi, strade
+  const geo = (m.geo = geography(seed, CITIES, DUNGEONS)); paintLand(m, geo, seed); paintRivers(m, geo, seed); buildRoads(m, geo, seed);
 
   // 3. Città
   const placeBuilding = (city, type, x, y, w, h, floors) => {
@@ -278,7 +158,7 @@ export function genWorld(seed = WORLD_SEED) {
     const need = { s: [], w: [], l: [] };
     for (const n of c.needs) { const [t, s] = n.split(':'); need[s].push(t); }
     bl.forEach((b, i) => {
-      const deco = [];
+      const deco = []; let lit = 'p';
       if (need.l.length && i % 3 === 1) {
         placeBuilding(c, need.l.shift(), b.x, b.y, 19, 13, ri(1, 3)); deco.push([b.x + 1, b.y + 15], [b.x + 17, b.y + 15], [b.x + 5, b.y + 17], [b.x + 13, b.y + 17]);
       } else if (need.w.length && (i % 2 === 0 || !need.s.length)) {
@@ -289,12 +169,12 @@ export function genWorld(seed = WORLD_SEED) {
         for (const [ox, oy] of [[0, 11], [11, 11], [0, 0], [11, 0]]) {
           if (need.s.length) placeBuilding(c, need.s.shift(), b.x + ox, b.y + oy, 8, 8, ri(1, 3)); else placeBuilding(c, 'tower', b.x + ox, b.y + oy, 8, 8, ri(3, 6));
         }
-      } else if (c.id === 0 && R() < 0.75) {
-        const k = ri(0, 2);
+      } else if ((lit = c.lit[ri(0, c.lit.length - 1)]) === 't') {
+        const k = c.id === 0 ? ri(0, 2) : ri(1, 2);
         if (k === 0) placeBuilding(c, 'tower', b.x + 2, b.y + 2, 15, 15, ri(8, 11));
-        else if (k === 1) for (const [ox, oy] of [[0, 0], [11, 0], [0, 11], [11, 11]]) placeBuilding(c, 'tower', b.x + ox, b.y + oy, 8, 8, ri(4, 8));
-        else { placeBuilding(c, 'tower', b.x, b.y, 19, 9, ri(6, 9)); placeBuilding(c, 'tower', b.x, b.y + 12, 10, 7, ri(3, 5)); deco.push([b.x + 13, b.y + 14], [b.x + 16, b.y + 16]); }
-      } else makePark(m, b, R, ri);
+        else if (k === 1) for (const [ox, oy] of [[0, 0], [11, 0], [0, 11], [11, 11]]) placeBuilding(c, 'tower', b.x + ox, b.y + oy, 8, 8, c.id === 0 ? ri(4, 8) : ri(2, 5));
+        else { placeBuilding(c, 'tower', b.x, b.y, 19, 9, c.id === 0 ? ri(6, 9) : ri(3, 5)); placeBuilding(c, 'tower', b.x, b.y + 12, 10, 7, ri(3, 5)); deco.push([b.x + 13, b.y + 14], [b.x + 16, b.y + 16]); }
+      } else if (lit === 'h') { for (const [ox, oy] of [[0, 0], [11, 0], [0, 11], [11, 11]]) placeBuilding(c, 'home', b.x + ox, b.y + oy, 8, 8, ri(1, 2)); } else makePark(m, b, R, ri);
       for (const [x, y] of deco) if (!m.s(x, y)) m.setS(x, y, [S.vending, S.plant, S.holo, S.crates, S.bench][ri(0, 4)]);
       // vicoli: qualche ingombro lungo i muri, mai davanti alle porte
       for (let k = 0; k < 5; k++) {
@@ -323,26 +203,11 @@ export function genWorld(seed = WORLD_SEED) {
     m.gates.push({ x, y, n: c.n, city: c.id });
   });
 
-  // 5. Vegetazione sintetica, rottami, carcasse
-  for (let y = 4; y < MAP_H - 4; y++) for (let x = 4; x < OVER_W - 4; x++) {
-    const i = idx(x, y), g = m.ground[i]; if (m.stat[i] || m.bld[i] || m.cityAt(x, y)) continue;
-    const h = hash2(x, y, 77), k = bi[y * OVER_W + x]; let s = 0;
-    if (g === G.GRASS) s = h < 0.055 ? S.treeneon : h < 0.085 ? S.treedead : h < 0.1 ? S.bush : 0;
-    else if (g === G.WASTE) s = h < 0.012 ? S.treedead : h < 0.02 ? S.cactus : h < 0.026 ? S.boulder : h < 0.029 ? S.bones : 0;
-    else if (g === G.ASH) s = h < 0.012 ? S.boulder : h < 0.022 ? S.crystal : h < 0.03 ? S.bones : 0;
-    else if (g === G.JUNK) s = h < 0.03 ? S.scrap : h < 0.042 ? S.wreck : h < 0.05 ? S.barrel : h < 0.056 ? S.crates : 0;
-    else if (g === G.SWAMP) s = h < 0.05 ? S.treedead : h < 0.08 ? S.bush : 0;
-    else if (g === G.ASPHALT && hash2(x >> 3, y >> 3, 5) < 0.04 && h < 0.03) s = S.wreck;
-    if (!s && k > 0.4 && h > 0.9992 && g !== G.ASPHALT && g !== G.ROCK && g !== G.WATER) s = S.pylon;
-    if (s) m.stat[i] = s;
-  }
-  // corridoio libero intorno agli incroci e ai bordi delle strade
-  for (let y = 2; y < MAP_H - 2; y++) for (let x = 2; x < OVER_W - 2; x++) if (m.ground[idx(x, y)] === G.ROCK) {
-    let n = 0; for (let d = -1; d <= 1; d++) for (let e = -1; e <= 1; e++) if (m.g(x + d, y + e) === G.ROCK) n++;
-    if (n < 3) m.ground[idx(x, y)] = G.WASTE;
-  }
+  // 5. Vegetazione e luoghi d'interesse
+  for (const d of DUNGEONS) for (let y = -4; y <= 4; y++) for (let x = -4; x <= 4; x++) m.setG(d.ex + x, d.ey + y, G.CONCRETE);
+  plant(m); places(m, seed); pads(m);
 
-  // 6. Sotterranei: 4 per 3 livelli, collegati da scale
+  // 6. Sotterranei: 8 per 3 livelli, collegati da scale
   DUNGEONS.forEach((d, di) => {
     const exits = []; d.lv.forEach((mobs, li) => {
       const L = { x: OVER_W + 6 + li * 83, y: 8 + di * 158, w: 78, h: 148, d, lv: li, light: d.light - li * 0.05 };
@@ -359,18 +224,8 @@ export function genWorld(seed = WORLD_SEED) {
   });
 
   // 7. Popolazione della superficie
-  const zone = (x, y, w, h, list) => { for (const [t, n] of list) m.spawns.push({ x, y, w, h, t, n, sec: 90 }); };
-  zone(230, 240, 190, 170, [['rat', 14], ['cat', 10], ['dog', 12], ['pigeon', 10], ['mongbat', 14], ['strider', 8]]);
-  zone(200, 200, 260, 230, [['headless', 12], ['zombie', 10], ['slime', 8], ['snake', 8], ['boar', 10]]);
-  zone(20, 330, 200, 280, [['strider', 10], ['wolf', 10], ['snake', 8], ['mongbat', 10], ['boar', 10], ['orc', 10], ['lizard', 8], ['slime', 8], ['mule', 6]]);
-  zone(30, 20, 230, 220, [['thug', 14], ['gunner', 7], ['predator', 4], ['wolf', 10], ['skeleton', 10], ['panther', 6], ['strider2', 5], ['runner', 4]]);
-  zone(270, 20, 340, 210, [['orc', 14], ['orcmage', 4], ['orccap', 4], ['eye', 4], ['gargoyle', 4], ['strider', 8], ['bear', 6], ['wisp', 2], ['pigeon', 10], ['mongbat', 10], ['spider', 7]]);
-  zone(420, 220, 210, 200, [['ettin', 6], ['orc', 10], ['skeleton', 10], ['earthele', 5], ['strider', 8], ['wolf', 8], ['spider', 8], ['turretbot', 4]]);
-  zone(400, 420, 230, 210, [['ogre', 5], ['troll', 4], ['thug', 10], ['gunner', 5], ['strider2', 5], ['bear', 6], ['earthele', 6], ['mule', 6], ['zombie', 8]]);
-  zone(230, 400, 180, 210, [['ratman', 10], ['lizard', 8], ['snake', 8], ['strider', 8], ['headless', 8], ['panther', 5], ['cat', 6], ['troll', 2]]);
-  const regs = ['silic', 'biogel', 'isolante', 'nanofluid', 'radice', 'neurotox', 'fibra', 'litio'];
-  regs.forEach((r) => m.itemSpawns.push({ x: 30, y: 30, w: 580, h: 580, t: r, n: 45, amt: 3 }));
-  for (let k = 0; k < 9; k++) m.npcs.push({ v: 'wanderhealer', x: ri(60, 580), y: ri(60, 580), city: -1, w: 20, free: 1 });
+  m.chests = m.chests.filter((c) => !m.blocked(c.x, c.y)); populate(m, seed); m.nz = null;
+  const roadPts = m.roads.flatMap((r) => r.p.slice(6, -6)); for (let k = 0; k < 34; k++) { const [x, y] = roadPts[ri(0, roadPts.length - 1)]; m.npcs.push({ v: 'wanderhealer', x: Math.floor(x), y: Math.floor(y), city: -1, w: 20, free: 1 }); }
   return m;
 }
 
@@ -453,17 +308,17 @@ function genLevel(m, L, mobs, R, ri, last) {
   for (const r of rooms) {
     if (r === first || r === end) continue;
     if (R() < 0.35 && r.w > 9 && r.h > 9) for (let y = r.y + 2; y < r.y + r.h - 2; y++) for (let x = r.x + 2; x < r.x + r.w - 2; x++) if (Math.abs(x - r.cx) > 1 && Math.abs(y - r.cy) > 1 && hash2(x >> 1, y >> 1, X) < 0.6) m.setG(X + x, Y + y, d.liq);
-    const deco = { sewer: ['pipes', 'barrel', 'cables', 'bones'], factory: ['crates', 'vat', 'pipes', 'workbench', 'server'], deadnet: ['server', 'monitor', 'crystal', 'cables'], silo: ['altar', 'bones', 'reactor', 'crystal'] }[d.id];
+    const deco = { sewer: ['pipes', 'barrel', 'cables', 'bones'], factory: ['crates', 'vat', 'pipes', 'workbench', 'server'], deadnet: ['server', 'monitor', 'crystal', 'cables'], silo: ['altar', 'bones', 'reactor', 'crystal'], mine: ['scrap', 'crates', 'crystal', 'boulder'], crypt: ['iceshard', 'tomb', 'server', 'crystal'], hive: ['mushroom', 'vat', 'bones', 'cables'], bunker: ['crates', 'barrel', 'workbench', 'campfire'] }[d.id];
     for (let k = 0; k < 6; k++) {
       const side = ri(0, 3), x = side === 0 ? r.x : side === 1 ? r.x + r.w - 1 : ri(r.x, r.x + r.w - 1), y = side === 2 ? r.y : side === 3 ? r.y + r.h - 1 : ri(r.y, r.y + r.h - 1);
       const nearDoor = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => { const xx = x + a, yy = y + b; return (xx < r.x || yy < r.y || xx >= r.x + r.w || yy >= r.y + r.h) && !m.s(X + xx, Y + yy); });
       if (!nearDoor && !m.s(X + x, Y + y)) m.setS(X + x, Y + y, S[deco[ri(0, deco.length - 1)]]);
     }
-    if (R() < 0.28) m.chests.push({ x: X + r.cx, y: Y + r.cy, lv: L.lv + (d.id === 'sewer' ? 0 : 1) });
+    if (R() < 0.28 && !m.s(X + r.cx, Y + r.cy)) m.chests.push({ x: X + r.cx, y: Y + r.cy, lv: L.lv + (d.id === 'sewer' ? 0 : 1) });
   }
   m.setS(X + first.cx, Y + first.cy, S.stairsup); let down = null;
   if (!last) { m.setS(X + end.cx, Y + end.cy, S.stairsdown); down = [X + end.cx, Y + end.cy]; }
-  for (const [t, n] of mobs) m.spawns.push({ x: X, y: Y + first.y + first.h, w: W, h: H - first.y - first.h, t, n, sec: 120, dungeon: 1 });
+  m.zones.push({ x: X, y: Y, w: W, h: H, dungeon: 1, sy: Y + first.y + first.h, mobs: mobs.map(([t, n]) => [t, n]), items: [], sec: 120 });
   L.up = [X + first.cx, Y + first.cy]; L.down = down;
   return { up: L.up, down };
 }

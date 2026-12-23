@@ -4,6 +4,12 @@ MMO sandbox isometrico in stile cyberpunk, con le regole di Ultima Online del pe
 
 Nomi, mappa, grafica, musica ed effetti sono originali e generati dal codice: nel repository non ci sono immagini né file audio.
 
+## Il mondo
+
+Un continente di 3456 × 2448 caselle, con circa 3,4 milioni di caselle di terraferma: scudo artico, dorsali montuose con valichi, foreste, deserto, giungla, uno stivale, un arco di isole. Fiumi e laghi seguono i rilievi, il clima dipende da latitudine, quota e umidità. Ci sono 12 città unite da strade, 8 sotterranei da 3 livelli e quasi 300 luoghi d'interesse fra accampamenti, rovine, oasi, torri radio e capsule di clonazione.
+
+La mappa non è un file: nasce da un seme fisso in un paio di secondi, uguale su server e browser. Creature e materiali esistono solo nelle zone vicine ai giocatori, quindi la grandezza del mondo non pesa sul server.
+
 ## Avviarlo sul tuo PC
 
 Serve [Node.js](https://nodejs.org) 20 o più recente.
@@ -69,6 +75,8 @@ I dati stanno in `data/`: `mondo.json` con le copie numerate e `accounts.json`, 
 
 ```
 public/shared/          dati e regole, usati da server e browser
+public/shared/atlas.js  città, sotterranei, strade, regioni, tipi di terreno
+public/shared/geo.js    forma del continente, rilievi, fiumi, clima
 public/shared/engine/   il motore: combattimento, hacking, IA, artigianato, case, gilde
 public/js/              client: renderer, interfaccia, audio
 server/                 HTTP, WebSocket, account, salvataggi
@@ -78,11 +86,13 @@ test/                   regole, ricette, programmi, messaggi casuali, server rea
 Il motore è uno solo. Sul server decide tutto lui e il client manda soltanto intenzioni; in solitaria gira dentro la pagina e salva in IndexedDB. La mappa nasce da un seme fisso, quindi client e server la calcolano uguale senza scaricarla.
 
 - **Aggiungere un oggetto:** una riga in `shared/items.js`, ed eventualmente la ricetta in `shared/craft.js`.
-- **Una creatura:** una voce in `shared/mobs.js` e la zona di comparsa in `shared/map.js`.
+- **Una creatura:** una voce in `shared/mobs.js` e il terreno in cui compare nella tabella `FAUNA` di `shared/terrain.js`.
+- **Una città o un sotterraneo:** `shared/atlas.js`; per la forma del continente, `shared/geo.js`. Se la geografia cambia, aumenta `MAP_VER`: i salvataggi vecchi si convertono da soli.
+- **Un'animazione:** le pose sono fotogrammi chiave in `js/actor.js`; la scelta di quando usarle è in `js/motion.js`.
 - **Un brano:** accordi e melodia in `TRACKS`, dentro `js/audio.js`.
 
 `npm test` esegue tutti i test.
 
 ## Differenze da UO
 
-Non ci sono barche, mappe del tesoro e cartografia, e il terreno è piatto. In più ci sono la barra rapida, le barre vita sopra le creature e i numeri del danno; barre e numeri si spengono dalle opzioni.
+Non ci sono barche, mappe del tesoro e cartografia, e non si può camminare in quota: le montagne si attraversano dai valichi. In più ci sono la barra rapida, le barre vita sopra le creature e i numeri del danno; barre e numeri si spengono dalle opzioni.

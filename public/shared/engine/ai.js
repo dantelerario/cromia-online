@@ -1,9 +1,9 @@
 // Creature: generazione, bottino, comportamento, droni domati.
-import { MAP_W, DX, DY, dist, cheb, rnd, chance, pick, clamp, dirTo, OVER_W } from '../const.js';
+import { MAP_W, DX, DY, dist, cheb, rnd, chance, pick, clamp, dirTo } from '../const.js';
 import { ITEMS, METALS } from '../items.js';
 import { MOBS } from '../mobs.js';
 import { SPELLS, SPELL_IDS, circleMin } from '../spells.js';
-import { G, GBLOCK, CITIES } from '../map.js';
+import { CITIES } from '../map.js';
 
 const key = (x, y) => y * MAP_W + x;
 export const NAMES_M = ['Rocco', 'Dario', 'Ivan', 'Kenji', 'Marco', 'Nico', 'Sasha', 'Teo', 'Bruno', 'Zeno', 'Luca', 'Milo', 'Orso', 'Vasco', 'Elia', 'Tito', 'Ciro', 'Remo', 'Yuri', 'Hiro', 'Dante', 'Sirio', 'Axel', 'Leon'];
@@ -33,28 +33,7 @@ const M = {
   },
   dress(m, t, h) { const l = ITEMS[t].ly; if (!l || m.equip[l]) return null; const it = this.item(t, { h: h == null ? undefined : h }); it.c = m.id; m.equip[l] = it.id; m.arCache = null; return it; },
 
-  initSpawns() {
-    this.defs = this.map.spawns.map((s) => ({ ...s, alive: new Set(), next: 0 }));
-    for (const s of this.defs) for (let i = 0; i < s.n; i++) this.spawnOne(s);
-    this.idefs = this.map.itemSpawns.map((s) => ({ ...s, ids: new Set() })); for (const s of this.idefs) for (let i = 0; i < s.n; i++) this.spawnItem(s);
-    for (const c of this.map.chests) this.spawnChest(c);
-  },
-  spawnOne(s) {
-    const animal = MOBS[s.t].ai === 'animal';
-    for (let k = 0; k < 24; k++) {
-      const x = rnd(s.x, s.x + s.w - 1), y = rnd(s.y, s.y + s.h - 1); if (this.tileBlocked(x, y)) continue;
-      if (this.map.b(x, y) || this.map.houseAt(x, y)) continue; const c = this.map.cityAt(x, y); if (c && c.guard && (!animal || MOBS[s.t].aggro)) continue; if (!s.dungeon && (!animal || MOBS[s.t].aggro) && MOBS[s.t].fame >= 400 && this.nearTown(x, y, 14)) continue; if (this.occupied({}, x, y)) continue;
-      let close = false; for (const q of this.sessions) if (q.mob && cheb(q.mob.x, q.mob.y, x, y) < 13) close = true; if (close) continue;
-      const m = this.spawnMob(s.t, x, y, { spawn: s }); s.alive.add(m.id); return m;
-    }
-    return null;
-  },
   nearTown(x, y, r) { return CITIES.some((c) => c.guard && x > c.x - r && y > c.y - r && x < c.x + c.w + r && y < c.y + c.h + r); },
-  spawnItem(s) { for (let k = 0; k < 12; k++) { const x = rnd(s.x, s.x + s.w), y = rnd(s.y, s.y + s.h), g = this.map.g(x, y); if (this.tileBlocked(x, y) || this.map.s(x, y) || GBLOCK[g] || (g !== G.GRASS && g !== G.WASTE && g !== G.ASH && g !== G.SWAMP)) continue; const it = this.item(s.t, { n: rnd(1, s.amt), ns: 1, nd: 1 }); this.ground(it, x, y); s.ids.add(it.id); return; } },
-  spawnTick() {
-    for (const s of this.defs) if (s.alive.size < s.n && this.now >= s.next) { s.next = this.now + (s.sec * 1000) / Math.max(1, s.n / 3); if (s.primed) this.spawnOne(s); s.primed = 1; }
-    for (const s of this.idefs) { for (const id of s.ids) { const it = this.items.get(id); if (!it || it.c) { s.ids.delete(id); if (it) { it.nd = 0; it.ns = 0; } } } if (s.ids.size < s.n && chance(0.3)) this.spawnItem(s); }
-  },
   spawnChest(c) {
     const it = this.item('chest', { ns: 1, nd: 1, lk: 30 + c.lv * 20, trap: chance(0.5) ? 1 + c.lv : 0, fix: 1, nm: 'cassa blindata' }); this.ground(it, c.x, c.y);
     this.putIn(this.item('credit', { n: rnd(80, 180) * (c.lv + 1) }), it); for (let i = 0; i < 2 + c.lv * 2; i++) this.putIn(this.randomLoot(c.lv + 2), it);

@@ -1,13 +1,20 @@
 // Scena isometrica: terreno a blocchi, ordinamento in profondità, luci moltiplicative, bagliore, pioggia.
 import { MAP_W, MAP_H, OVER_W, clamp, hash2, cheb } from '../shared/const.js';
+import { CELL, GW } from '../shared/geo.js';
 import { G, GBLOCK, S, STATICS, HOUSE_TYPES, DUNGEONS } from '../shared/map.js';
 import { ITEMS } from '../shared/items.js';
 import { newCanvas, rgb, ZPX } from './raster.js';
-import { human, creature, itemModel, FRAMES } from './models.js';
-import { Model } from './raster.js';
-import { CH, paintChunk, buildingSprite, rockSprite, wallSprite, dwallSprite, doorSprite, HW, HH } from './tiles.js';
+import { creature, itemModel } from './models.js';
+import { human } from './actor.js';
+import { Model, shadowOf } from './raster.js';
+import { FLORA, FLORA_INFO, TALL, LEAFY } from './flora.js';
+import { animation } from './motion.js';
+import { CH, paintChunk, buildingSprite, rockSprite, wallSprite, dwallSprite, doorSprite, waveSprite, tuftSprite, vn, HW, HH } from './tiles.js';
 import { FX } from './fx.js';
 
+// quanto e quale ciuffo cresce su ogni terreno
+const TUFT = { [G.GRASS]: [0.34, 'grass'], [G.JUNGLE]: [0.42, 'jungle'], [G.FOREST]: [0.18, 'jungle'], [G.WASTE]: [0.12, 'dry'], [G.TUNDRA]: [0.14, 'dry'], [G.SNOW]: [0.035, 'snow'], [G.SWAMP]: [0.32, 'swamp'], [G.DESERT]: [0.06, 'red'], [G.SALT]: [0.04, 'bone'], [G.ASH]: [0.07, 'stone'], [G.JUNK]: [0.07, 'stone'], [G.SAND]: [0.05, 'stone'] };
+const SEA = new Set([G.WATER, G.DEEP, G.SHALLOW]);
 const HUES = { chair: 0x9a5ad8, table: 0x5a6a88, shelf: 0x7a6a8a, bed: 0x4a8ad8, sofa: 0xc83a7a, arcade: 0x8a3aff, jukebox: 0xff8a3a, monitor: 0x40f0ff, plant: 0x3ad87a };
 class LRU { constructor(n) { this.n = n; this.m = new Map(); } get(k) { const v = this.m.get(k); if (v !== undefined) { this.m.delete(k); this.m.set(k, v); } return v; } set(k, v) { this.m.set(k, v); if (this.m.size > this.n) this.m.delete(this.m.keys().next().value); return v; } }
 
@@ -15,7 +22,7 @@ export class Renderer {
   constructor(game, view, overlay) {
     this.g = game; this.view = view; this.ov = overlay; this.vc = view.getContext('2d', { alpha: false }); this.oc = overlay.getContext('2d');
     this.world = newCanvas(8, 8); this.em = newCanvas(8, 8); this.b1 = newCanvas(4, 4); this.b2 = newCanvas(2, 2); this.lm = newCanvas(2, 2); this.lmc = this.lm.getContext('2d', { alpha: false }); this.w = this.world.getContext('2d', { alpha: false }); this.e = this.em.getContext('2d', { alpha: false });
-    this.chunks = new LRU(170); this.blds = new LRU(46); this.mobC = new LRU(3600); this.itC = new LRU(900); this.stC = new Map(); this.glows = new Map(); this.fx = new FX(this); this.zoom = 2; this.list = []; this.picks = []; this.amb = [90, 80, 120]; this.shake = 0; this.frame = 0; this.opt = game.opt; this.resize();
+    this.chunks = new LRU(170); this.blds = new LRU(46); this.mobC = new LRU(4200); this.itC = new LRU(900); this.stC = new Map(); this.rockH = new Map(); this.shadows = []; this.glows = new Map(); this.fx = new FX(this); this.zoom = 2; this.list = []; this.picks = []; this.amb = [90, 80, 120]; this.shake = 0; this.frame = 0; this.opt = game.opt; this.resize();
   }
   resize() {
     const dpr = window.devicePixelRatio || 1, W = window.innerWidth, H = window.innerHeight; const auto = Math.max(W >= 900 ? 2 : 1, Math.min(5, Math.round(W / 780))); this.zoom = this.opt.zoom || auto; this.cw = W; this.chh = H;
@@ -33,12 +40,18 @@ export class Renderer {
   dirtyChunks() { this.chunks = new LRU(170); }
   glow(col) { let c = this.glows.get(col); if (c) return c; c = newCanvas(128, 128); const g = c.getContext('2d'), r = g.createRadialGradient(64, 64, 0, 64, 64, 64), k = rgb(col); const s = (a) => `rgba(${k.join()},${a})`; r.addColorStop(0, s(1)); r.addColorStop(0.18, s(0.72)); r.addColorStop(0.45, s(0.3)); r.addColorStop(0.75, s(0.08)); r.addColorStop(1, s(0)); g.fillStyle = r; g.fillRect(0, 0, 128, 128); this.glows.set(col, c); return c; }
   itemSprite(g, h, dir = 4, zoom = 1) { const k = `${g}|${h}|${dir}|${zoom}`; return this.itC.get(k) || this.itC.set(k, itemModel(g, h, dir).render({ zoom })); }
-  staticSprite(s, x, y) { const T = STATICS[s]; let v = 0; if (T.key === 'treeneon' || T.key === 'wreck' || T.key === 'neonpole') v = Math.floor(hash2(x, y, 61) * 4); const dir = T.key === 'wreck' ? [2, 4, 3, 5][v] : T.key === 'treedead' || T.key === 'boulder' || T.key === 'scrap' ? Math.floor(hash2(x, y, 62) * 8) : T.key === 'streetlamp' && (this.g.map.g(x + 1, y) === G.ASPHALT || this.g.map.g(x + 1, y) === G.LINE_V) ? 2 : 4; const k = s * 64 + v * 8 + dir; let q = this.stC.get(k); if (!q) { const hue = T.key === 'treeneon' ? [0xff4ad8, 0x40d8ff, 0xa04aff, 0x5affa0][v] : T.key === 'wreck' ? [0x7a3a3a, 0x3a5a7a, 0x6a6a5a, 0x4a3a6a][v] : HUES[T.key]; q = itemModel(T.g, hue, dir).render(); this.stC.set(k, q); } return q; }
+  // piante e strutture del mondo esterno: varianti, vento, e un ripiego se il tempo del fotogramma è finito
+  floraSprite(key, x, y, now) {
+    const [nv, nf, ms = 190] = FLORA_INFO[key], h = hash2(x, y, 61); let v = Math.floor(h * nv); if (key === 'pine') { const g = this.g.map.g(x, y); v = g === G.SNOW ? (h < 0.8 ? 0 : 1) : h < 0.5 ? 1 : 2; } const f = nf > 1 ? Math.floor(now / ms + h * 40 + x * 0.6) % nf : 0, k = `${key}${v}|${f}`; let q = this.stC.get(k); if (q) return q;
+    if (this.budget < 0) { q = this.stC.get(`${key}${v}|0`) || this.stC.get(`${key}0|0`); if (q || this.frame > 3) return q || null; } const t = performance.now(), M = new Model(4); FLORA[key](M, null, v, nf === 4 ? Math.sin((f / 4) * 6.283) : 0, f); q = M.render({ ss: M.p.length > 44 ? 1 : 2, crease: LEAFY.has(key) ? 0.3 : 0.12 }); this.stC.set(k, q); this.budget -= performance.now() - t; return q;
+  }
+  staticSprite(s, x, y, now = 0) { const T = STATICS[s]; if (FLORA[T.key]) return this.floraSprite(T.key, x, y, now); let v = 0; if (T.key === 'treeneon' || T.key === 'wreck' || T.key === 'neonpole') v = Math.floor(hash2(x, y, 61) * 4); const dir = T.key === 'wreck' ? [2, 4, 3, 5][v] : T.key === 'treedead' || T.key === 'boulder' || T.key === 'scrap' ? Math.floor(hash2(x, y, 62) * 8) : T.key === 'streetlamp' && (this.g.map.g(x + 1, y) === G.ASPHALT || this.g.map.g(x + 1, y) === G.LINE_V) ? 2 : 4; const k = s * 64 + v * 8 + dir; let q = this.stC.get(k); if (!q) { const hue = T.key === 'treeneon' ? [0xff4ad8, 0x40d8ff, 0xa04aff, 0x5affa0][v] : T.key === 'wreck' ? [0x7a3a3a, 0x3a5a7a, 0x6a6a5a, 0x4a3a6a][v] : HUES[T.key]; q = itemModel(T.g, hue, dir).render(); this.stC.set(k, q); } return q; }
   building(b, key) { const k = key || 'b' + b.id; return this.blds.get(k) || (this.budget > 0 ? (() => { const t = performance.now(), s = this.blds.set(k, buildingSprite(b)); this.budget -= performance.now() - t; return s; })() : null); }
   small(k, fn) { let q = this.stC.get(k); if (!q) { q = fn(); this.stC.set(k, q); } return q; }
-  mobSprite(m, anim, f) {
-    const F = FRAMES[anim] || 1; f = f % F; const mt = m.f & 8, a = mt && anim !== 'die' && anim !== 'cast' && anim !== 'atk' && anim !== 'shoot' && anim !== 'atk2' ? 'ride' : anim; const k = `${m.lk}|${m.d}|${a}|${a === 'ride' ? 0 : f}`; let s = this.mobC.get(k); if (s) { m.ls = s; return s; } if (this.budget < 0 && m.ls) return m.ls; const t = performance.now();
-    const M = m.b.r === 'human' ? human(m.b, m.q, m.d, a, a === 'ride' ? 0 : f, a === 'ride' ? 1 : F, { castHue: m.castHue }) : creature(m.b, m.d, a, f, F); if (mt && m.mt && a === 'ride') { const B = creature(m.mt, m.d, 'stand', 0, 2); M.p.push(...B.p); } s = this.mobC.set(k, M.render({ alpha: m.b.ghost ? 0.75 : 1 })); this.budget -= performance.now() - t; m.ls = s; return s;
+  mobSprite(m, now, first) {
+    let [an, f, n] = animation(m, now); const man = m.b.r === 'human', mt = m.f & 8 && m.mt, d16 = Math.round(m.vd ?? m.d * 2) & 15, k = `${m.lk}|${d16}|${an}|${f}`; let s = this.mobC.get(k); if (s) { m.ls = s; return s; } if (this.budget < 0 && m.ls && !first) return m.ls; const t = performance.now();
+    const d = d16 / 2, M = man ? human(m.b, m.q, d, an, f, n, { castHue: m.castHue }) : creature(m.b, d, an, f, n); if (mt && an !== 'die') { M.pre = null; const B = creature(m.mt, d, 'stand', (f * 8) / n, 8); M.p.push(...B.p); }
+    s = this.mobC.set(k, M.render({ alpha: m.b.ghost ? 0.78 : 1 })); this.budget -= performance.now() - t; m.ls = s; return s;
   }
 
   get gateId() { return S.gate; }
@@ -52,7 +65,7 @@ export class Renderer {
     // terreno
     const x0 = (this.cx - vw / 2) / HW, x1 = (this.cx + vw / 2) / HW, y0 = (this.cy - vh / 2) / HH, y1 = (this.cy + vh / 2) / HH; const tx0 = Math.floor((x0 + y0) / 2 / CH), tx1 = Math.floor((x1 + y1) / 2 / CH), ty0 = Math.floor((y0 - x1) / 2 / CH), ty1 = Math.floor((y1 - x0) / 2 / CH);
     for (let cy = Math.max(0, ty0); cy <= Math.min(MAP_H / CH - 1, ty1); cy++) for (let cx = Math.max(0, tx0); cx <= Math.min(MAP_W / CH - 1, tx1); cx++) { const px = this.sx(cx * CH, cy * CH) - CH * HW, py = this.sy(cx * CH, cy * CH); if (px > vw || py > vh || px + CH * 44 < 0 || py + CH * 22 < 0) continue; const c = this.chunk(cx, cy); if (c) { W.drawImage(c.c, px, py); if (c.e) E.drawImage(c.e, px, py); } }
-    this.collect(now, x0, x1, y0, y1); const L = this.list; L.sort((a, b) => a[0] - b[0]); let ga = 1;
+    this.collect(now, x0, x1, y0, y1); { W.globalAlpha = this.inside ? 0.16 : this.level ? 0.24 : 0.17 + 0.25 * Math.min(1, g.daylight() * 1.7); for (const [q, X, Y] of this.shadows) { const sh = shadowOf(q); W.drawImage(sh.c, X - sh.ox, Y - sh.oy); } W.globalAlpha = 1; } const L = this.list; L.sort((a, b) => a[0] - b[0]); let ga = 1;
     for (let i = 0; i < L.length; i++) { const q = L[i], a = q[4]; if (a !== ga) { W.globalAlpha = E.globalAlpha = a; ga = a; } if (q[5] !== undefined) { W.drawImage(q[1], q[5], 0, 22, q[6], q[2], q[3], 22, q[6]); E.drawImage(q[7], q[5], 0, 22, q[6], q[2], q[3], 22, q[6]); } else { W.drawImage(q[1].c, q[2], q[3]); E.drawImage(q[1].e, q[2], q[3]); } } W.globalAlpha = E.globalAlpha = 1;
     // bagliore: copia rimpicciolita della mappa emissiva
     const B1 = this.b1.getContext('2d'), B2 = this.b2.getContext('2d'); if (this.opt.bloom) { B1.imageSmoothingEnabled = B2.imageSmoothingEnabled = true; B1.drawImage(this.em, 0, 0, this.b1.width, this.b1.height); B2.drawImage(this.b1, 0, 0, this.b2.width, this.b2.height); }
@@ -62,24 +75,25 @@ export class Renderer {
       E.imageSmoothingEnabled = true; E.drawImage(this.lm, 0, 0, this.lm.width * 3, this.lm.height * 3); E.imageSmoothingEnabled = false; }
     W.globalCompositeOperation = 'multiply'; W.drawImage(this.em, 0, 0); W.globalCompositeOperation = 'lighter';
     if (this.opt.bloom) { W.imageSmoothingEnabled = true; W.globalAlpha = 0.34; W.drawImage(this.b1, 0, 0, vw, vh); W.globalAlpha = 0.42; W.drawImage(this.b2, 0, 0, vw, vh); W.globalAlpha = 1; W.imageSmoothingEnabled = false; }
-    this.fx.draw(W, now); if (g.rain && !this.inside && !this.level && this.opt.rain) this.drawRain(W, now); W.globalCompositeOperation = 'source-over'; if (g.st?.dead) { W.globalCompositeOperation = 'saturation'; W.fillStyle = '#777'; W.fillRect(0, 0, vw, vh); W.globalCompositeOperation = 'source-over'; }
+    this.fx.draw(W, now); if (!this.inside && !this.level) this.drawAir(W, now); W.globalCompositeOperation = 'source-over'; if (g.st?.dead) { W.globalCompositeOperation = 'saturation'; W.fillStyle = '#777'; W.fillRect(0, 0, vw, vh); W.globalCompositeOperation = 'source-over'; }
     this.drawCursor(W, now); this.vc.drawImage(this.world, 0, 0); this.overlay(now);
   }
   ambient() {
-    const g = this.g, me = g.me, l = g.map.levelAt(me.x, me.y); this.level = l; let t; const d = g.daylight(); if (l) { const k = (l.light + 0.13) * 255; t = l.d.id === 'silo' ? [k * 1.15, k * 0.72, k * 0.8] : l.d.id === 'deadnet' ? [k * 0.75, k * 0.8, k * 1.2] : [k * 0.85, k * 0.9, k]; } else if (this.inside) t = [128, 118, 138]; else t = [70 + 92 * d, 62 + 86 * d, 112 + 62 * d]; if (g.rain && !l && !this.inside) t = t.map((v) => v * 0.88); if (g.st?.night) t = t.map((v) => Math.min(215, v + 78)); if (g.st?.dead) t = [150, 150, 165]; const k = clamp(this.opt.gamma || 1, 0.6, 1.8); for (let i = 0; i < 3; i++) this.amb[i] += (Math.min(235, t[i] * k) - this.amb[i]) * 0.06;
+    const g = this.g, me = g.me, l = g.map.levelAt(me.x, me.y); this.level = l; let t; const d = Math.min(1, g.daylight() * 1.7); if (l) { const k = (l.light + 0.13) * 255; t = l.d.id === 'silo' ? [k * 1.15, k * 0.72, k * 0.8] : l.d.id === 'deadnet' ? [k * 0.75, k * 0.8, k * 1.2] : l.d.id === 'crypt' ? [k * 0.8, k * 0.95, k * 1.25] : l.d.id === 'hive' ? [k * 0.85, k * 1.1, k * 0.75] : l.d.id === 'bunker' || l.d.id === 'mine' ? [k * 1.1, k * 0.95, k * 0.8] : [k * 0.85, k * 0.9, k]; } else if (this.inside) t = [128, 118, 138]; else t = [86 + 124 * d, 82 + 122 * d, 142 + 78 * d]; if (g.rain && !l && !this.inside) t = t.map((v) => v * 0.88); if (g.st?.night) t = t.map((v) => Math.min(215, v + 78)); if (g.st?.dead) t = [150, 150, 165]; const k = clamp(this.opt.gamma || 1, 0.6, 1.8); for (let i = 0; i < 3; i++) this.amb[i] += (Math.min(250, t[i] * k) - this.amb[i]) * 0.06;
   }
   push(d, s, x, y, a = 1) { this.list.push([d, s, x - s.ox, y - s.oy, a]); }
   light(x, y, r, c, i, z = 0) { const px = this.sx(x + 0.5, y + 0.5), py = this.sy(x + 0.5, y + 0.5) - z, R = r * 44; if (px > -R && px < this.vw + R && py > -R && py < this.vh + R) this.lights.push([px, py, r, c, i]); }
 
   collect(now, x0, x1, y0, y1) {
-    const g = this.g, map = g.map, me = g.me, L = (this.list = []); this.lights = []; this.picks = []; const px = Math.round(me.rx), py = Math.round(me.ry), bi = map.b(px, py), b0 = bi && !map.buildings[bi].tower ? bi : 0, h0 = map.houseAt(px, py); this.inside = b0 || h0 ? 1 : 0; this.inB = b0; this.inH = h0?.id || 0; const lv = map.levelAt(px, py), pd = me.rx + me.ry + 1;
+    const g = this.g, map = g.map, me = g.me; this.list = []; this.lights = []; this.picks = []; this.shadows = []; const W = this.w; const px = Math.round(me.rx), py = Math.round(me.ry), bi = map.b(px, py), b0 = bi && !map.buildings[bi].tower ? bi : 0, h0 = map.houseAt(px, py); this.inside = b0 || h0 ? 1 : 0; this.inB = b0; this.inH = h0?.id || 0; const lv = map.levelAt(px, py), pd = me.rx + me.ry + 1;
     const s0 = Math.floor(y0) - 1, s1 = Math.ceil(y1) + 9, d0 = Math.floor(x0) - 2, d1 = Math.ceil(x1) + 2;
     for (let s = s0; s <= s1; s++) for (let d = d0 + ((d0 + s) & 1); d <= d1; d += 2) {
       const x = (s + d) / 2, y = (s - d) / 2; if (x < 0 || y < 0 || x >= MAP_W || y >= MAP_H) continue; const i = y * MAP_W + x, gr = map.ground[i], st = map.stat[i];
-      if (gr === G.ROCK) { const back = map.g(x - 1, y - 1) !== G.ROCK || map.g(x - 1, y) !== G.ROCK || map.g(x, y - 1) !== G.ROCK, h = hash2(x >> 1, y >> 1, 71), H = back ? 7 + Math.floor(h * 6) : 16 + Math.floor(h * 3) * 9, v = Math.floor(hash2(x, y, 72) * 3), q = this.small(`r${v}${H}`, () => rockSprite(v, H)); this.push(s + 0.9, q, this.sx(x, y), this.sy(x, y)); continue; }
+      if (gr === G.ROCK) { const [q, H] = this.rock(x, y, i), X = this.sx(x, y), Y = this.sy(x, y); if (q) this.push(s + 0.9, q, X, Y, H > 40 && this.covers(q, X, Y, s, pd) ? 0.4 : 1); continue; }
+      if (!lv && !map.bld[i]) this.dress(W, x, y, gr, st, now);
       if (!st) continue; if (st === S.tower || st === S.wall) continue;
       if (st === S.dwall) { let near = false; for (let b = -1; b <= 1 && !near; b++) for (let a = -1; a <= 1; a++) { const z = map.s(x + a, y + b); if (z !== S.dwall && map.g(x + a, y + b)) { near = true; break; } } if (!near) continue; const fl = (a, b) => map.s(x + a, y + b) !== S.dwall && map.g(x + a, y + b), back = fl(-1, -1) || fl(-1, 0) || fl(0, -1), id = lv ? lv.d.id : 'sewer', v = Math.floor(hash2(x, y, 73) * 3), H = back ? 8 : 44, q = this.small(`d${id}${v}${H}`, () => dwallSprite(id, v, H)); this.push(s + 0.9, q, this.sx(x, y), this.sy(x, y)); continue; }
-      const bb = map.bld[i]; if (bb && bb !== b0) continue; const T = STATICS[st], q = this.staticSprite(st, x, y), X = this.sx(x, y), Y = this.sy(x, y) + 11; const flat = T.key === 'stairsdown' || T.key === 'cables' || T.key === 'bones'; this.push(s + (flat ? 0.4 : 1), q, X, Y); if (T.use || T.mine || T.chop) this.picks.push({ q, x: X - q.ox, y: Y - q.oy, st, tx: x, ty: y, d: s + 1 }); if (T.lt) { let k = T.lt[2]; if (T.key === 'neonpole' && hash2(x, y, 74) > 0.6) k *= Math.sin(now * 0.02 + x) > -0.6 ? 1 : 0.25; if (T.key === 'forge') k *= 0.85 + 0.15 * Math.sin(now * 0.013 + x); this.light(x, y, T.lt[0], T.key === 'treeneon' ? [0xff4ad8, 0x40d8ff, 0xa04aff, 0x5affa0][Math.floor(hash2(x, y, 61) * 4)] : T.lt[1], k * (T.key === 'streetlamp' ? 0.85 : 0.8), T.key === 'streetlamp' ? 6 : 10); }
+      const bb = map.bld[i]; if (bb && bb !== b0) continue; const T = STATICS[st], q = this.staticSprite(st, x, y, now), X = this.sx(x, y), Y = this.sy(x, y) + 11; if (!q) continue; const flat = T.key === 'stairsdown' || T.key === 'cables' || T.key === 'bones' || T.key === 'pad'; this.push(s + (flat ? 0.4 : 1), q, X, Y, TALL.has(T.key) && this.covers(q, X, Y, s, pd) ? 0.38 : 1); if (!flat && !bb) this.shadows.push([q, X, Y]); if (T.use || T.mine || T.chop) this.picks.push({ q, x: X - q.ox, y: Y - q.oy, st, tx: x, ty: y, d: s + 1 }); if (T.lt) { let k = T.lt[2]; if (T.key === 'neonpole' && hash2(x, y, 74) > 0.6) k *= Math.sin(now * 0.02 + x) > -0.6 ? 1 : 0.25; if (T.key === 'forge' || T.key === 'campfire') k *= 0.85 + 0.15 * Math.sin(now * 0.013 + x) * Math.sin(now * 0.021 + y); this.light(x, y, T.lt[0], T.key === 'treeneon' ? [0xff4ad8, 0x40d8ff, 0xa04aff, 0x5affa0][Math.floor(hash2(x, y, 61) * 4)] : T.key === 'palm' || T.key === 'billboard' ? [[0xff4ad8, 0x40e8ff, 0xffb84a], [0xff4ad8, 0x40f0ff, 0xffb84a]][T.key === 'palm' ? 0 : 1][Math.floor(hash2(x, y, 61) * 3)] : T.key === 'mushroom' ? [0x5affc0, 0xff6ad8, 0x6ab8ff][Math.floor(hash2(x, y, 61) * 3)] : T.lt[1], k * (T.key === 'streetlamp' ? 0.85 : 0.8), T.key === 'streetlamp' ? 6 : 10); }
     }
     // edifici e case: a fette verticali, così si ordinano bene con i personaggi
     if (!lv) { for (let i = 1; i < map.buildings.length; i++) this.drawBuilding(map.buildings[i], 'b' + i, i === b0, pd); for (const h of map.houses.values()) { const T = HOUSE_TYPES[h.type]; this.drawBuilding({ x: h.x, y: h.y, w: h.w, h: h.h, floors: T.floors, st: T.st, sign: h.sign, seed: h.seed, dx: h.dx, n: '', id: h.id }, `h${h.id}|${h.sign}`, h.id === this.inH, pd, h); } }
@@ -87,7 +101,7 @@ export class Renderer {
     for (const it of g.items.values()) { if (it.c) continue; const s = it.x + it.y; if (s < s0 || s > s1 || it.x - it.y < d0 || it.x - it.y > d1) continue; if (it.i === 'door') { this.drawDoor(it, s); continue; } const b = map.b(it.x, it.y); if (b && b !== b0) continue; const hh = map.houseAt(it.x, it.y); if (hh && hh.id !== this.inH) continue; this.drawItem(it, s, now); }
     // creature e giocatori
     for (const m of g.mobs.values()) { if (m.hideM) continue; const s = m.rx + m.ry; if (s < s0 || s > s1 || m.rx - m.ry < d0 - 1 || m.rx - m.ry > d1 + 1) continue; const rx = Math.round(m.rx), ry = Math.round(m.ry), b = map.b(rx, ry), hh = map.houseAt(rx, ry); m.vis = !((b && b !== b0) || (hh && hh.id !== this.inH)); if (!m.vis && m !== me) continue; this.drawMob(m, s, now); }
-    const T = g.eqLight ? 6.5 : lv ? 5 : 2.6; this.light(me.rx, me.ry, T, g.eqLight ? 0xffffff : 0xb0a8d8, g.eqLight ? 0.75 : lv ? 0.55 : 0.4); if (g.eqLight) this.light(me.rx, me.ry, 4, g.eqLight, 0.5); this.fx.collect(this, now);
+    const T = g.eqLight ? 6.5 : lv ? 5 : 3.4; this.light(me.rx, me.ry, T, g.eqLight ? 0xffffff : 0xb0a8d8, g.eqLight ? 0.75 : lv ? 0.55 : 0.4); if (g.eqLight) this.light(me.rx, me.ry, 4, g.eqLight, 0.5); this.fx.collect(this, now);
   }
   drawBuilding(b, key, inside, pd, house) {
     const X = this.sx(b.x, b.y) - b.h * HW, Yg = this.sy(b.x, b.y), W = (b.w + b.h) * HW; if (X > this.vw || X + W < 0 || Yg - 560 > this.vh || Yg + (b.w + b.h) * HH < -20) return;
@@ -104,18 +118,51 @@ export class Renderer {
   drawDoor(it, s) { const h = it.h, q = this.small(`door${it.o ? 1 : 0}${h}`, () => doorSprite(it.o, h)); const X = this.sx(it.x, it.y), Y = this.sy(it.x, it.y) + 11; this.push(s + 0.95, q, X, Y); q.hit = q.hit || new Uint8Array(q.w * q.h).fill(1); this.picks.push({ q, x: X - q.ox, y: Y - q.oy, it, d: s + 0.95 }); }
   drawItem(it, s, now) {
     const T = ITEMS[it.i]; if (!T) return; const X = this.sx(it.x, it.y), Y = this.sy(it.x, it.y) + 11; let q;
-    if (it.i === 'field') return this.fx.field(it, X, Y, s, now, this); if (it.i === 'corpse') { q = this.corpse(it); this.push(s + 0.7, q, X, Y); this.picks.push({ q, x: X - q.ox, y: Y - q.oy, it, d: s + 0.7 }); return; }
+    if (it.i === 'field') return this.fx.field(it, X, Y, s, now, this); if (it.i === 'corpse') { q = this.corpse(it, now); this.push(it.fellT ? s + 1 : s + 0.7, q, X, Y); this.shadows.push([q, X, Y]); this.picks.push({ q, x: X - q.ox, y: Y - q.oy, it, d: s + 0.7 }); return; }
     q = this.itemSprite(T.g, it.h, 4); const big = T.furn || T.blk || T.cont, off = big ? 0 : ((it.id * 7) % 5) - 2; this.push(s + (T.flat ? 0.2 : 0.98), q, X + off * 2, Y + (big ? 0 : (it.id % 3) - 1)); this.picks.push({ q, x: X + off * 2 - q.ox, y: Y - q.oy, it, d: s + 0.98 }); if (T.lt) this.light(it.x, it.y, T.lt, it.h, 0.75, 12);
   }
-  corpse(it) { const k = `c${it.id}`; return this.itC.get(k) || this.itC.set(k, (it.cb.b.r === 'human' ? human({ ...it.cb.b, ghost: 0 }, it.cb.q, it.d, 'die', 4, 5) : creature(it.cb.b, it.d, 'die', 4, 5)).render()); }
+corpse(it, now = 0) {
+    const man = it.cb.b.r === 'human', n = man ? 10 : 8, t = it.fellT ? (now - it.fellT) / (man ? 720 : 520) : 1, f = t < 1 ? Math.max(0, Math.floor(t * n)) : n - 1, k = `c${it.id}|${f}`; let q = this.itC.get(k); if (q) return q;
+    if (t >= 1) it.fellT = 0; return this.itC.set(k, (man ? human({ ...it.cb.b, ghost: 0 }, it.cb.q, it.d, 'die', f, n) : creature(it.cb.b, it.d, 'die', f, n)).render());
+  }
   drawMob(m, s, now) {
-    const X = this.sx(m.rx, m.ry), Y = this.sy(m.rx, m.ry) + 11; let an = 'stand', f = Math.floor(now / 700 + m.id) & 1; if (m.an && now < m.anT + m.anD) { an = m.an; f = Math.min((FRAMES[an] || 1) - 1, Math.floor(((now - m.anT) / m.anD) * (FRAMES[an] || 1))); if (an === 'cast') f = Math.floor((now - m.anT) / 120) % 4; } else if (m.moving) { an = m.run ? 'run' : 'walk'; f = Math.floor((m.dist || 0) * (m.run ? 1.6 : 2.2)) % 6; } else if (m.f & 1 && m.b.r === 'human' && !m.b.ghost) an = 'war'; else if (/drone|eye|bike|ghost|wisp|blades|vortex|slime|lich|winged/.test(m.b.r)) f = Math.floor(now / 180 + m.id) % 6; if (an === 'stand' && f > 1) an = 'walk';
-    if (/drone|eye|ghost|wisp|blades|vortex|slime/.test(m.b.r) && (an === 'stand' || an === 'walk')) { an = 'walk'; f = Math.floor(now / 110 + m.id) % 6; } const q = this.mobSprite(m, an, f), hid = m.f & 2, a = hid ? 0.35 : m.b.ghost ? 0.7 : 1; this.push(s + 1.02, q, X, Y + (m.f & 8 ? Math.round(Math.sin(now * 0.006) * 1.2) : 0), a);
-    if (m !== this.g.me || true) this.picks.push({ q, x: X - q.ox, y: Y - q.oy, m, d: s + 1.02 }); if (m.lt) this.light(m.rx, m.ry, m.lt, m.b.c?.[2] || 0xffa040, 0.7, 14); if (m.f & 8) this.light(m.rx, m.ry, 2, m.mt?.c?.[2] || 0x40f0ff, 0.5); m.topY = q.oy; if (m.f & 16) this.fx.poison(X, Y, now, m);
+    const X = this.sx(m.rx, m.ry), Y = this.sy(m.rx, m.ry) + 11, me = m === this.g.me, q = this.mobSprite(m, now, me), hid = m.f & 2, a = hid ? 0.35 : m.b.ghost ? 0.75 : 1, wade = !m.b.ghost && this.g.map.g(Math.round(m.rx), Math.round(m.ry)) === G.SHALLOW ? 5 : 0, y = Y + wade + (m.f & 8 ? Math.round(Math.sin(now * 0.006 + m.id) * 1.2) : 0);
+    if (!hid && !m.b.ghost) this.shadows.push([q, X, Y + wade]); this.push(s + 1.02, wade ? this.cut(q, wade) : q, X, y, a); this.picks.push({ q, x: X - q.ox, y: y - q.oy, m, d: s + 1.02 });
+    if (m.lt) this.light(m.rx, m.ry, m.lt, m.b.c?.[2] || 0xffa040, 0.7, 14); if (m.f & 8) this.light(m.rx, m.ry, 2, m.mt?.c?.[2] || 0x40f0ff, 0.5); m.topY = q.oy; if (m.f & 16) this.fx.poison(X, Y, now, m); this.steps(m, now, wade);
+  }
+  // chi cammina nell'acqua bassa ha i piedi sommersi
+  cut(q, n) { if (q.cut) return q.cut; const h = Math.max(1, q.oy - n + 3), c = newCanvas(q.w, h), e = newCanvas(q.w, h); c.getContext('2d').drawImage(q.c, 0, 0); e.getContext('2d').drawImage(q.e, 0, 0); return (q.cut = { ...q, c, e, h }); }
+  // polvere, neve, schizzi e scia: uno sbuffo a ogni appoggio
+  steps(m, now, wade) {
+    if (!m.moving || m.f & 2 || m.b.ghost) return; const F = this.fx, x = m.rx + 0.5, y = m.ry + 0.5, R = Math.random; if (m.f & 8 || m.b.r === 'bike') { if (now > (m.pufT || 0)) { m.pufT = now + 45; const a = ((m.vd ?? m.d * 2) * Math.PI) / 8; F.part(x - Math.sin(a) * 0.5, y + Math.cos(a) * 0.5, 7, -Math.sin(a) * 0.8, Math.cos(a) * 0.8, 3, 260, m.mt?.c?.[2] || m.b.c?.[2] || 0x40f0ff, 1); } return; }
+    const h = Math.floor(m.ph * 2); if (h === m.stepH) return; m.stepH = h; const g = this.g.map.g(Math.round(m.rx), Math.round(m.ry)); if (wade) { for (let i = 0; i < 5; i++) F.part(x + (R() - 0.5) * 0.4, y + (R() - 0.5) * 0.4, 2, (R() - 0.5) * 1.6, (R() - 0.5) * 1.6, 22 + R() * 20, 320, 0xb8f0ec, 1, 90); return; }
+    const c = { [G.SNOW]: 0xe8f2ff, [G.DESERT]: 0xd8b27c, [G.SAND]: 0xc8ae84, [G.SALT]: 0xe8e0dc, [G.WASTE]: 0x8a6e56, [G.ASH]: 0x6a6272, [G.JUNK]: 0x7a6a60, [G.TUNDRA]: 0x8a8478 }[g]; if (c && (m.gait === 'run' || g === G.SNOW)) for (let i = 0; i < 3; i++) F.part(x + (R() - 0.5) * 0.3, y + (R() - 0.5) * 0.3, 1, (R() - 0.5) * 0.7, (R() - 0.5) * 0.7, 5 + R() * 9, 420, c, 1, 12);
+  }
+  // un elemento alto davanti al giocatore diventa trasparente
+  covers(q, X, Y, s, pd) { if (s + 1 <= pd) return false; const me = this.g.me, mx = this.sx(me.rx, me.ry) - X + q.ox, my = this.sy(me.rx, me.ry) - 10 - Y + q.oy; return mx > 5 && mx < q.w - 5 && my > 0 && my < q.h - 8; }
+  // altezza di una roccia: cresce allontanandosi dal bordo, così i monti hanno pendii veri e non nascondono chi ci passa dietro
+  peak(x, y) {
+    const i = y * MAP_W + x; let r = this.rockH.get(i); if (r !== undefined) return r; const m = this.g.map, R = (a, b) => m.g(a, b) === G.ROCK; if (!R(x, y)) r = 0; else { let b = 0, f = 0; if (R(x - 1, y) && R(x, y - 1)) while (b < 8 && R(x - b - 1, y - b - 1)) b++; while (f < 7 && R(x + f + 1, y + f + 1)) f++;
+      const n1 = 1 - Math.abs(vn(x * 0.13, y * 0.13, 71) * 2 - 1), n2 = 1 - Math.abs(vn(x * 0.31, y * 0.31, 72) * 2 - 1), n3 = hash2(x, y, 71); r = Math.max(7, Math.min(9 + b * 15 + n3 * 8, 28 + f * 20 + n3 * 8, 10 + n1 * n1 * 74 + n2 * 34 + n3 * 9)); } if (this.rockH.size > 60000) this.rockH.clear(); this.rockH.set(i, r); return r;
+  }
+  rock(x, y) {
+    const m = this.g.map, h = this.peak(x, y), l = (this.peak(x - 1, y + 1) + this.peak(x - 1, y)) / 2, k = Math.floor(y / CELL) * GW + Math.floor(x / CELL), T = m.geo.tmp[k], w = m.geo.wet[k], H = Math.max(8, Math.min(112, Math.round(h / 8) * 8)), n = hash2(x >> 2, y >> 2, 73), bio = T < 0.28 ? 1 : T > 0.63 ? 2 : w > 0.62 && n > 0.5 ? 3 : 0, cap = bio === 1 || (H > 88 && T < 0.47) ? 1 : bio !== 2 && w > 0.5 && H < 56 ? 2 : 0, sl = h - l > 9 ? 1 : h - l < -9 ? -1 : 0, r = [hash2(x, y, 72) < 0.5 ? 0 : 1, H, bio, cap, sl];
+    return [this.small(`r${r.join()}`, () => rockSprite(...r)), H];
+  }
+  // onde e ciuffi, disegnati subito sopra il terreno
+  dress(W, x, y, g, st, now) {
+    if (SEA.has(g)) { const h = hash2(x, y, 82), sh = g === G.SHALLOW; if (h > (sh ? 0.75 : g === G.DEEP ? 0.4 : 0.6)) return; const v = Math.floor(h * 90) & 3, f = Math.floor(now / 160 + (x + y * 0.7) * 1.3) & 7; W.drawImage(this.small(`wv${v}${f}${sh ? 1 : 0}`, () => waveSprite(v, f, sh)), this.sx(x, y) - HW, this.sy(x, y)); return; }
+    const T = TUFT[g]; if (!T || st) return; const h = hash2(x, y, 83); if (h > T[0]) return; const v = Math.floor((h / T[0]) * 3), f = Math.floor(now / 280 + x * 0.7 + y * 0.3) & 3; W.drawImage(this.small(`tf${T[1]}${v}${f}`, () => tuftSprite(T[1], v, f)), this.sx(x, y) - 8 + Math.floor(hash2(x, y, 84) * 16) - 8, this.sy(x, y) - 3 + Math.floor(hash2(x, y, 85) * 8));
   }
   drawCursor(W, now) {
     const g = this.g; if (g.placing && g.tgt) { const T = HOUSE_TYPES[g.tgt.ht], [tx, ty] = this.toTile(g.mx, g.my), x = tx - T.dx, y = ty - T.h + 1, ok = !g.map.canPlaceHouse(g.tgt.ht, x, y); W.globalAlpha = 0.4; for (let b = 0; b < T.h; b++) for (let a = 0; a < T.w; a++) { const X = this.sx(x + a, y + b), Y = this.sy(x + a, y + b), wall = a === 0 || b === 0 || a === T.w - 1 || b === T.h - 1; W.fillStyle = ok ? (a === T.dx && b === T.h - 1 ? '#ffe14d' : wall ? '#40f0ff' : '#1a6a8a') : '#ff3a5a'; W.beginPath(); W.moveTo(X, Y); W.lineTo(X + 22, Y + 11); W.lineTo(X, Y + 22); W.lineTo(X - 22, Y + 11); W.fill(); } W.globalAlpha = 1; return; }
     const t = g.mobs.get(g.combat); if (t && t.vis !== false) { const X = this.sx(t.rx, t.ry), Y = this.sy(t.rx, t.ry) + 11, r = 13 + Math.sin(now * 0.008) * 1.5; W.strokeStyle = '#ff3a5a'; W.lineWidth = 1; W.globalAlpha = 0.8; W.beginPath(); W.ellipse(X + 0.5, Y + 0.5, r, r / 2, 0, 0, 7); W.stroke(); W.globalAlpha = 1; }
+  }
+  drawAir(W, now) {
+    const g = this.g, me = g.me, k = Math.floor(me.ry / CELL) * GW + Math.floor(me.rx / CELL), geo = g.map.geo, T = geo.tmp[k] ?? 0.4, gr = g.map.g(Math.round(me.rx), Math.round(me.ry)), t = now * 0.001, vw = this.vw, vh = this.vh, wrap = (v, m) => ((v % m) + m) % m; if (!this.opt.rain) return;
+    if (T < 0.25) { const n = Math.floor((vw * vh) / (g.rain ? 1500 : 5200)); W.fillStyle = '#eef6ff'; for (let i = 0; i < n; i++) { const s = hash2(i, 1, 5), z = 0.5 + s, x = wrap(hash2(i, 4, 5) * 4000 + Math.sin(t * 0.9 + i) * 14 - t * 16 * z - this.cx * 0.95, vw + 20) - 10, y = wrap(hash2(i, 3, 5) * 4000 + t * 38 * z - this.cy * 0.95, vh + 20) - 10; W.globalAlpha = 0.35 + s * 0.4; W.fillRect(x | 0, y | 0, s > 0.8 ? 2 : 1, s > 0.8 ? 2 : 1); } W.globalAlpha = 1; return; }
+    if (T > 0.6 && (gr === G.DESERT || gr === G.SALT)) { const n = Math.floor((vw * vh) / (g.rain ? 1400 : 5200)); W.fillStyle = '#e8c48c'; for (let i = 0; i < n; i++) { const s = hash2(i, 1, 6), x = wrap(hash2(i, 4, 6) * 4000 + t * (90 + s * 120) - this.cx, vw + 30) - 15, y = wrap(hash2(i, 3, 6) * 4000 + Math.sin(t * 1.4 + i) * 6 + t * 9 - this.cy, vh + 20) - 10; W.globalAlpha = 0.16 + s * 0.2; W.fillRect(x | 0, y | 0, 4 + ((s * 7) | 0), 1); } W.globalAlpha = 1; return; }
+    if (g.rain) this.drawRain(W, now); if ((gr === G.FOREST || gr === G.JUNGLE || gr === G.SWAMP || gr === G.GRASS) && !g.rain) { const nt = 1 - g.daylight(); if (nt > 0.35) for (let i = 0; i < 34; i++) { const x = wrap(hash2(i, 1, 7) * 4000 + Math.sin(t * 0.5 + i * 1.7) * 30 - this.cx, vw), y = wrap(hash2(i, 2, 7) * 4000 + Math.cos(t * 0.6 + i) * 18 - this.cy, vh), a = Math.max(0, Math.sin(t * 1.6 + i * 2.1)) * (nt - 0.3); W.globalAlpha = a; W.fillStyle = i % 5 ? '#c8ff7a' : '#7af0ff'; W.fillRect(x | 0, y | 0, 2, 2); W.globalAlpha = a * 0.25; W.fillRect((x | 0) - 1, (y | 0) - 1, 4, 4); } W.globalAlpha = 1; }
   }
   drawRain(W, now) { W.globalAlpha = 0.3; W.fillStyle = '#8ab0ff'; const n = Math.floor((this.vw * this.vh) / 2600), t = now * 0.001; for (let i = 0; i < n; i++) { const s = hash2(i, 1, 5), sp = 330 + hash2(i, 2, 5) * 260, x = (((s * 4000 + t * -46 - this.cx * 0.9) % (this.vw + 40)) + this.vw + 40) % (this.vw + 40) - 20, y = (((hash2(i, 3, 5) * 4000 + t * sp - this.cy) % (this.vh + 40)) + this.vh + 40) % (this.vh + 40) - 20; W.fillRect(x | 0, y | 0, 1, 7); if (i % 3 === 0) { const p = (t * 2.4 + s) % 1, X = (hash2(i, Math.floor(t * 2.4 + s), 6) * this.vw) | 0, Y = (hash2(i, Math.floor(t * 2.4 + s), 7) * this.vh) | 0; W.fillRect(X - p * 3, Y, 1, 1); W.fillRect(X + p * 3, Y, 1, 1); } } W.globalAlpha = 1; }
 

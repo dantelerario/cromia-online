@@ -1,11 +1,11 @@
 // Costanti condivise da client, server e modalità solo.
-export const VERSION = '1.0.0';
+export const VERSION = '1.1.0';
 export const GAME_NAME = 'CROMIA ONLINE';
 
 // Mondo: a sinistra la superficie, a destra (x >= OVER_W) i sotterranei.
-export const MAP_W = 896;
-export const MAP_H = 640;
-export const OVER_W = 640;
+export const MAP_W = 3712;
+export const MAP_H = 2448;
+export const OVER_W = 3456;
 export const WORLD_SEED = 1987;
 
 // Direzioni come in UO: 0 = nord, poi in senso orario.

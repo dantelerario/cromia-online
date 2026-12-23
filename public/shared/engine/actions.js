@@ -5,7 +5,7 @@ import { SKILLS, SKILL_IDS, repTitle, skillTitle } from '../skills.js';
 import { SPELLS } from '../spells.js';
 import { MOBS, bardDiff } from '../mobs.js';
 import { CRAFTS, RECIPES, craftChance, recipeName } from '../craft.js';
-import { STATICS, S, G, CITIES } from '../map.js';
+import { STATICS, S, G, CITIES, isWater } from '../map.js';
 
 const key = (x, y) => y * MAP_W + x;
 const FIXED = new Set(['door', 'housesign', 'field', 'corpse', 'guildstone', 'bankbox']);
@@ -153,7 +153,7 @@ const M = {
   fish(m, it) {
     if (it.c !== m.id && !this.equip(m, it)) return;
     this.target(m, { k: 'loc' }, (r) => {
-      if (!r) return; if (r.g !== G.WATER && r.g !== G.BRIDGE) return this.sys(m, 'Qui non c’è acqua.'); if (!this.map.los(m.x, m.y, r.x, r.y)) return; this.fx('splash', { x: r.x, y: r.y });
+      if (!r) return; if (!isWater(r.g) && r.g !== G.BRIDGE) return this.sys(m, 'Qui non c’è acqua.'); if (!this.map.los(m.x, m.y, r.x, r.y)) return; this.fx('splash', { x: r.x, y: r.y });
       this.gather(m, it, r, { kind: 'f', range: 5, ms: 7000, anim: 'cast', snd: 'splash', rep: 1, max: 20, empty: 'I pesci non abboccano più qui.', done: (b) => { const sk = this.skill(m, 'fishing'); if (this.check(m, 'fishing', 0, 100) || chance(0.3)) { b.n--; if (sk > 40 && chance(0.06)) { const c = this.item('box', { lk: 0, nm: 'cassa ripescata' }); this.giveItem(m, c); this.putIn(this.item('credit', { n: rnd(60, 300) }), c); this.putIn(this.randomLoot(3), c); this.sys(m, 'Hai ripescato una cassa!', '#40f0ff'); } else if (chance(0.08)) { this.give(m, pick(['boots', 'bottle' in ITEMS ? 'bottle' : 'vial', 'circuit']), 1); this.sys(m, 'Hai pescato... spazzatura.'); } else { this.give(m, 'fish', 1); this.sys(m, 'Hai preso un pesce mutante.'); } if (sk > 60 && chance(0.03)) { const p = this.freeNear(m.x, m.y, 2); if (p) { const e = this.spawnMob('waterele', p[0], p[1]); e.combatant = m.id; this.sys(m, 'Qualcosa di grosso emerge dall’acqua!', '#ff5a7a'); } } } else this.sys(m, 'Non abbocca niente.'); } });
     });
   },
@@ -229,7 +229,7 @@ const M = {
     if (c) { const w = /^(tutti|all)$/.test(c[1]) ? 'tutti' : c[1], v = c[2], cmd = /uccid|attacc|kill/.test(v) ? 'attack' : /segui|follow/.test(v) ? 'follow' : /guard|protegg/.test(v) ? 'guard' : /rest|ferm|stay/.test(v) ? 'stay' : v === 'stop' ? 'stop' : /ven|vien|come/.test(v) ? 'come' : 'free'; if (this.petCommand(m, w, cmd)) return; }
     if (this.houseSpeech(m, l)) return; this.npcHear(m, l, text);
   },
-  helpStuck(m) { this.gump(m, { key: 'stuck', ti: 'Assistenza', w: 340, el: [{ k: 'p', x: 'Sei incastrato? Il sistema può spostarti nella piazza della città più vicina. Servono 20 secondi fuori dal combattimento.' }, { k: 'btns', l: [['go', 'Spostami'], ['no', 'Annulla']] }] }, (b) => { if (b !== 'go') return; if (this.now - (m.lastFight || 0) < 20000 || this.isCrim(m)) return this.sys(m, 'Non puoi farlo mentre combatti o sei ricercato.'); this.sys(m, 'Trasferimento fra 20 secondi: resta fermo.'); const X = m.x, Y = m.y; this.after(20000, () => { if (!this.sess(m) || m.x !== X || m.y !== Y) return; let c = CITIES[0], d = 1e9; if (!this.map.levelAt(m.x, m.y)) for (const q of CITIES) { if (this.isRed(m) ? q.guard : !q.guard) continue; const e = cheb(m.x, m.y, q.cx, q.cy); if (e < d) { d = e; c = q; } } this.teleport(m, c.plaza.x + 9, c.plaza.y + 14); }); }); },
+  helpStuck(m) { this.gump(m, { key: 'stuck', ti: 'Assistenza', w: 340, el: [{ k: 'p', x: 'Sei incastrato? Il sistema può spostarti nella piazza della città più vicina. Servono 20 secondi fuori dal combattimento.' }, { k: 'btns', l: [['go', 'Spostami'], ['no', 'Annulla']] }] }, (b) => { if (b !== 'go') return; if (this.now - (m.lastFight || 0) < 20000 || this.isCrim(m)) return this.sys(m, 'Non puoi farlo mentre combatti o sei ricercato.'); this.sys(m, 'Trasferimento fra 20 secondi: resta fermo.'); const X = m.x, Y = m.y; this.after(20000, () => { if (!this.sess(m) || m.x !== X || m.y !== Y) return; let c = CITIES[0], d = 1e9; const lv = this.map.levelAt(m.x, m.y), px = lv ? lv.d.ex : m.x, py = lv ? lv.d.ey : m.y; for (const q of CITIES) { if (this.isRed(m) ? q.guard : !q.guard) continue; const e = cheb(px, py, q.cx, q.cy); if (e < d) { d = e; c = q; } } this.teleport(m, c.plaza.x + 9, c.plaza.y + 14); }); }); },
   sendDeck(m, it) { const s = this.sess(m); if (s) this.out(s, { t: 'deck', id: it.id, sp: it.sp }); },
 };
 
@@ -263,7 +263,7 @@ const USE = {
   dummy: (w, m, it) => w.dummy(m, it.x, it.y, false), arcade(w, m) { if (!w.pay(m, 1, false)) return w.sys(m, 'Serve un credito.'); w.snd(m, 'arcade'); const n = rnd(1, 9999) * 10; w.say(m, `*gioca al cabinato: ${n} punti*`, 'emote'); if (n > (w.hiscore?.n || 60000)) { w.hiscore = { n, who: m.name }; w.cast({ t: 'sys', x: `Nuovo record in sala giochi: ${m.name}, ${n} punti!`, c: '#ffe14d' }); } },
   jukebox(w, m, it) { const L = [['city', 'Luci di Cromia'], ['port', 'Ruggine e Sale'], ['node', 'Segnale Zero'], ['wild', 'Autostrada Magenta'], ['den', 'Senza Nome'], ['combat', 'Sovraccarico'], ['title', 'Alba al Neon'], ['off', 'Musica della zona']]; w.gump(m, { key: 'juke', ti: 'Jukebox', w: 280, el: [{ k: 'list', l: L.map(([k, n]) => ({ x: n, b: [[k, 'Suona']] })) }] }, (b) => { if (L.some((q) => q[0] === b)) w.near(it.x || m.x, it.y || m.y, { t: 'music', k: b }, 14); }); },
 };
-M.near4Water = function near4Water(m) { for (let y = -3; y <= 3; y++) for (let x = -3; x <= 3; x++) if (this.map.g(m.x + x, m.y + y) === G.WATER || this.map.s(m.x + x, m.y + y) === S.fountain) return true; return false; };
+M.near4Water = function near4Water(m) { for (let y = -3; y <= 3; y++) for (let x = -3; x <= 3; x++) if (isWater(this.map.g(m.x + x, m.y + y)) || this.map.s(m.x + x, m.y + y) === S.fountain) return true; return false; };
 
 // ================================================================================================ abilità attive
 const SKILL_USE = {

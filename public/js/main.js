@@ -6,7 +6,7 @@ import { Game } from './game.js';
 import { RemoteNet, LocalNet, saveLocal } from './net.js';
 import { Sound } from './audio.js';
 import { options, store } from './store.js';
-import { human } from './models.js';
+import { human } from './actor.js';
 import { newCanvas, hex } from './raster.js';
 import { h } from './ui.js';
 import { Sky } from './sky.js';
@@ -25,7 +25,9 @@ function home(msg = '') {
   const go = async (e) => { e?.preventDefault(); click(); err.textContent = 'Connessione in corso…'; store.set('server', srv.value.trim()); store.set('user', u.value.trim()); let url = srv.value.trim(); if (!/^wss?:\/\//.test(url)) url = (location.protocol === 'https:' ? 'wss://' : 'ws://') + url; try { const n = new RemoteNet(url, onMsg, () => { leave(); home('Collegamento con il server perso.'); }); net = n; await n.connect(u.value.trim(), p.value); err.textContent = ''; } catch (x) { net = null; err.textContent = x.message; } };
   show(logo(), h('div', { class: `cols${window.CROMIA_SOLO ? ' one' : ''}` }, h('section', {}, h('h2', {}, 'Gioca da solo'), h('p', {}, 'Il mondo gira nel tuo browser e si salva qui. Stesse regole del server, senza altri giocatori.'), h('button', { class: 'big', onclick: solo }, 'Entra a Cromia')), window.CROMIA_SOLO ? '' : h('section', {}, h('h2', {}, 'Entra nel server'), h('form', { onsubmit: go }, h('label', { class: 'fld' }, h('span', {}, 'Indirizzo'), srv), h('div', { class: 'two' }, h('label', { class: 'fld' }, h('span', {}, 'Account'), u), h('label', { class: 'fld' }, h('span', {}, 'Password'), p)), h('button', { class: 'big alt' }, 'Collegati'), h('p', { class: 'hint' }, 'Il primo accesso crea l’account con questa password.')))), err, h('footer', {}, `Versione ${VERSION}. Musica, suoni e grafica generati dal codice.`));
 }
-async function solo() { click(); err.textContent = 'Genero il mondo…'; await new Promise((r) => setTimeout(r, 30)); try { net = new LocalNet(onMsg, { gm: store.get('gm', false) }); await net.connect(); err.textContent = ''; } catch (e) { console.error(e); err.textContent = 'Non riesco ad avviare il mondo: ' + e.message; } }
+// il continente si calcola una volta sola e lo usano sia il motore sia il disegno
+const world = () => (map = map || genWorld());
+async function solo() { click(); err.textContent = 'Genero il continente: qualche secondo…'; await new Promise((r) => setTimeout(r, 60)); try { net = new LocalNet(onMsg, { gm: store.get('gm', false) }); await net.connect(world().view()); err.textContent = ''; } catch (e) { console.error(e); err.textContent = 'Non riesco ad avviare il mondo: ' + e.message; } }
 
 function onMsg(m) { if (m.t === 'chars') return charScreen(m); if (m.t === 'enter') return enter(m); if (m.t === 'err') { err.textContent = m.x; sound.fx('locked'); return; } if (game) game.on(m); else (onMsg.q = onMsg.q || []).push(m); }
 function doll(b, q, z = 3) { const s = human(b, q, 3, 'stand', 0, 2, { q: 3 }).render({ zoom: z }), c = newCanvas(s.w, s.h); c.getContext('2d').drawImage(s.c, 0, 0); c.style.width = s.w * 2 + 'px'; c.className = 'doll'; return c; }
@@ -50,7 +52,7 @@ function create() {
 }
 
 function enter(m) {
-  if (!map) map = genWorld(); for (const id of [...map.houses.keys()]) map.removeHouse(id); front.classList.add('off'); sky.stop(); document.body.classList.add('playing'); game = new Game({ net, map, sound, opt: options, dom, onLeave }); game.on(m); const q = onMsg.q; onMsg.q = null; if (q) for (const x of q) game.on(x); window.__game = game; if (!store.get('seen', false)) { store.set('seen', true); setTimeout(() => game?.ui.help(), 900); }
+  world(); for (const id of [...map.houses.keys()]) map.removeHouse(id); front.classList.add('off'); sky.stop(); document.body.classList.add('playing'); game = new Game({ net, map, sound, opt: options, dom, onLeave }); game.on(m); const q = onMsg.q; onMsg.q = null; if (q) for (const x of q) game.on(x); window.__game = game; if (!store.get('seen', false)) { store.set('seen', true); setTimeout(() => game?.ui.help(), 900); }
 }
 function leave() { if (game) { game.destroy(); game = null; window.__game = null; } document.body.classList.remove('playing'); sound.play('title'); }
 function onLeave(k, m) {
