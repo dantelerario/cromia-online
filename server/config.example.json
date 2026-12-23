@@ -1,0 +1,25 @@
+{
+  "name": "Cromia Online",
+  "host": "0.0.0.0",
+  "port": 8787,
+  "maxPlayers": 100,
+  "maxPerIp": 8,
+  "autoAccounts": true,
+  "saveMinutes": 5,
+  "backups": 5,
+  "world": {
+    "skillGain": 1,
+    "statGain": 1.5,
+    "loot": 1,
+    "startCredits": 1000,
+    "housePrice": 1,
+    "houseDecayDays": 14,
+    "murderLimit": 5,
+    "statLoss": true,
+    "decayMin": 10,
+    "lingerSec": 60,
+    "maxCharsPerAccount": 5,
+    "motd": "Benvenuto a Cromia. Occhio ai vicoli.",
+    "admins": []
+  }
+}

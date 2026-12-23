@@ -1,0 +1,88 @@
+# Cromia Online
+
+MMO sandbox isometrico in stile cyberpunk, con le regole di Ultima Online del periodo 1997-99: abilità che crescono usandole, PvP aperto fuori città, saccheggio totale, artigianato, case nel mondo, gilde in guerra. Si gioca nel browser.
+
+Nomi, mappa, grafica, musica ed effetti sono originali e generati dal codice: nel repository non ci sono immagini né file audio.
+
+## Avviarlo sul tuo PC
+
+Serve [Node.js](https://nodejs.org) 20 o più recente.
+
+- **Windows:** doppio clic su `avvia-server.bat`
+- **macOS e Linux:** `./avvia-server.sh`
+- **A mano:** `npm install` e poi `npm start`
+
+Apri `http://localhost:8787`. Il primo accesso crea l'account, e **il primo account in assoluto diventa amministratore**: registra il tuo prima di invitare qualcuno.
+
+## Far entrare gli amici
+
+**Stessa rete di casa.** All'avvio il server stampa l'indirizzo da dare agli altri, per esempio `http://192.168.1.20:8787`. Windows può chiedere di autorizzare Node.js nel firewall.
+
+**Da internet.** Il modo più semplice, senza toccare il router, è un tunnel Cloudflare:
+
+```
+cloudflared tunnel --url http://localhost:8787
+```
+
+Il comando stampa un indirizzo `https://….trycloudflare.com`: chi lo apre trova client e server insieme. L'indirizzo cambia a ogni avvio del tunnel; per averne uno fisso serve un tunnel con nome e un dominio.
+
+## GitHub Pages
+
+1. Crea il repository e carica il progetto sul ramo `main`.
+2. In **Settings > Pages** scegli **GitHub Actions** come sorgente.
+3. A ogni push il workflow esegue i test e pubblica `public/`.
+
+Dalla pagina pubblicata la modalità solitaria funziona subito. Per collegarsi al tuo PC, scrivi l'indirizzo del server nella schermata di accesso, oppure mettilo in `public/config.js` così è già compilato per tutti. Una pagina `https` accetta solo indirizzi `wss://`, quindi da fuori serve il tunnel: `wss://….trycloudflare.com/ws`.
+
+## Comandi
+
+| Tasto | Azione |
+|---|---|
+| destro tenuto, WASD, frecce | movimento (lontano dal personaggio = corsa) |
+| clic / doppio clic | guarda / usa, apri, parla, attacca se in guerra |
+| trascina | sposta oggetti, stacca le barre vita |
+| Tab, Spazio | guerra o pace, attacca il più vicino |
+| 1–0 | barra rapida: ci trascini programmi, abilità e oggetti |
+| Q, T | bersaglio: te stesso, ultimo |
+| P I K L M J O H | personaggio, zaino, abilità, cyberdeck, mappa, registro, opzioni, guida |
+
+Parole che funzionano parlando: `compra`, `vendi`, `insegna`, `banca`, `ritira 500`, `guardie`, `tutti seguitemi`, `tutti attaccate`, `blocca questo`, `proteggi questo`.
+
+## Configurazione
+
+`server/config.json` nasce al primo avvio come copia di `config.example.json`.
+
+| Chiave | Significato |
+|---|---|
+| `port`, `maxPlayers` | porta e numero massimo di giocatori |
+| `autoAccounts` | `false` blocca la registrazione di nuovi account |
+| `saveMinutes`, `backups` | frequenza dei salvataggi e copie conservate |
+| `world.skillGain` | ritmo delle abilità: 1 è quello classico, 3 è rapido |
+| `world.loot`, `world.housePrice` | moltiplicatori di crediti e prezzo delle case |
+| `world.statLoss`, `world.murderLimit` | penalità e soglia per gli assassini |
+
+Nella console del server: `chi`, `annuncia <testo>`, `admin <account>`, `salva`, `esci`. In gioco gli amministratori scrivono `[aiuto` in chat per i comandi da Game Master.
+
+I dati stanno in `data/`: `mondo.json` con le copie numerate e `accounts.json`, dove le password sono derivate con scrypt. La cartella è esclusa da git: non pubblicarla.
+
+## Com'è fatto
+
+```
+public/shared/          dati e regole, usati da server e browser
+public/shared/engine/   il motore: combattimento, hacking, IA, artigianato, case, gilde
+public/js/              client: renderer, interfaccia, audio
+server/                 HTTP, WebSocket, account, salvataggi
+test/                   regole, ricette, programmi, messaggi casuali, server reale
+```
+
+Il motore è uno solo. Sul server decide tutto lui e il client manda soltanto intenzioni; in solitaria gira dentro la pagina e salva in IndexedDB. La mappa nasce da un seme fisso, quindi client e server la calcolano uguale senza scaricarla.
+
+- **Aggiungere un oggetto:** una riga in `shared/items.js`, ed eventualmente la ricetta in `shared/craft.js`.
+- **Una creatura:** una voce in `shared/mobs.js` e la zona di comparsa in `shared/map.js`.
+- **Un brano:** accordi e melodia in `TRACKS`, dentro `js/audio.js`.
+
+`npm test` esegue tutti i test.
+
+## Differenze da UO
+
+Non ci sono barche, mappe del tesoro e cartografia, e il terreno è piatto. In più ci sono la barra rapida, le barre vita sopra le creature e i numeri del danno; barre e numeri si spengono dalle opzioni.
