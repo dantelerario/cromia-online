@@ -6,6 +6,7 @@ import { STATICS } from '../shared/map.js';
 import { Renderer } from './render.js';
 import { UI } from './ui.js';
 import { move, place, slide, gesture } from './motion.js';
+import { keyOf } from './figure.js';
 
 const key = (x, y) => y * MAP_W + x;
 const COL = { say: '#f4f0ff', yell: '#ffb03a', whisper: '#9a94c0', emote: '#c8a0ff', spell: '#40f0ff', over: '#c0c8e0' };
@@ -24,7 +25,7 @@ export class Game {
   // ============================================================ messaggi dal server
   on(m) { const h = this['m_' + m.t]; if (h) h.call(this, m); }
   m_enter(m) { this.meId = m.id; this.t0 = m.time; this.time0 = performance.now(); this.rain = m.rain; this.admin = m.admin; this.mobs.clear(); this.items.clear(); this.pos = { x: m.x, y: m.y, d: m.d }; this.ui.enter(m); }
-  look(m) { m.lk = JSON.stringify([m.b, m.q.map((q) => [q[0], q[1], q[2]]), m.f & 8, m.mt?.c]); }
+  look(m) { m.lk = keyOf(m.b, m.q); }
   m_mob(m) {
     let o = this.mobs.get(m.id); if (!o) { o = { id: m.id, rx: m.x, ry: m.y, fx: m.x, fy: m.y, mt0: 0, dur: 1, dist: 0, say: [] }; this.mobs.set(m.id, o); } const self = m.id === this.meId; const px = o.x, py = o.y, pd = o.d; Object.assign(o, m); if (self && this.me) { o.x = px; o.y = py; o.d = pd; } else if (px !== undefined && (px !== m.x || py !== m.y)) { if (cheb(px, py, m.x, m.y) > 2) { place(o, m.x, m.y); } else this.slide(o, 200); }
     this.look(o); if (self) { this.me = o; this.eqLight = 0; for (const q of o.q) if (ITEMS[q[1]].lt) this.eqLight = q[2]; } this.ui.mobUpdate(o);
@@ -32,7 +33,7 @@ export class Game {
   slide(o, dur) { slide(o, performance.now(), dur); }
   m_mv(m) { const o = this.mobs.get(m.id); if (!o) return; if (o.id === this.meId) { o.d = m.d; return; } const moved = o.x !== m.x || o.y !== m.y; o.d = m.d; if (!moved) return; const far = cheb(o.rx, o.ry, m.x, m.y) > 3, now = performance.now(), gap = now - (o.lastMv || 0); o.lastMv = now; o.x = m.x; o.y = m.y; o.run = m.r; if (far) { place(o, m.x, m.y); return; } this.slide(o, Math.max(90, Math.min(440, gap < 520 ? gap * 1.04 : m.r ? 210 : 400))); if (cheb(this.me.x, this.me.y, m.x, m.y) < 9 && o.b.r === 'human' && !(o.f & 12)) this.sfx('step', m.x, m.y); }
   m_rm(m) { if (this.mobs.delete(m.id)) this.ui.mobGone(m.id); this.items.delete(m.id); }
-  m_it(m) { if (m.c) return; const o = this.items.get(m.id) || {}; if (m.i === 'corpse' && !o.id) { const q = this.fell?.find((f) => f[0] === m.x && f[1] === m.y); if (q) o.fellT = q[2]; } this.items.set(m.id, Object.assign(o, { o: undefined, ...m })); }
+  m_it(m) { if (m.c) return; const o = this.items.get(m.id) || {}; if (m.i === 'corpse' && !o.id) { const q = this.fell?.find((f) => f[0] === m.x && f[1] === m.y); if (q) { o.fellT = q[2]; o.vd = q[3]; } } this.items.set(m.id, Object.assign(o, { o: undefined, ...m })); }
   m_ci(m) { this.ui.contItem(m.c, m.it); } m_ir(m) { this.ui.contRemove(m.id); } m_open(m) { this.ui.openCont(m); } m_close(m) { this.ui.closeCont(m.id); }
   m_hp(m) { const o = this.mobs.get(m.id); if (o) { o.h = m.h; this.ui.mobUpdate(o); } }
   m_st(m) { const p = this.st; this.st = m; if (this.me) this.me.poi = m.poi; this.ui.stat(m, p); this.music(); }

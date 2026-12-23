@@ -10,6 +10,12 @@ Un continente di 3456 × 2448 caselle, con circa 3,4 milioni di caselle di terra
 
 La mappa non è un file: nasce da un seme fisso in un paio di secondi, uguale su server e browser. Creature e materiali esistono solo nelle zone vicine ai giocatori, quindi la grandezza del mondo non pesa sul server.
 
+## Personaggi e creature
+
+Persone, vestiti, corazze, armi e creature sono modelli 3D low-poly scolpiti dal codice e disegnati in tempo reale con WebGL2 dentro la scena isometrica: scheletro a 32 ossa, pose fuse fra loro, ombre proiettate, luci al neon. Ogni creatura del bestiario ha il suo modello. Piante e oggetti passano dallo stesso motore.
+
+Senza scheda video il gioco parte lo stesso: disegna gli stessi modelli con il processore, a dettaglio ridotto. Il dettaglio si regola in Opzioni; su *Automatico* scende da solo se il computer non tiene il passo.
+
 ## Avviarlo sul tuo PC
 
 Serve [Node.js](https://nodejs.org) 20 o più recente.
@@ -81,16 +87,21 @@ public/shared/atlas.js  città, sotterranei, strade, regioni, tipi di terreno
 public/shared/geo.js    forma del continente, rilievi, fiumi, clima
 public/shared/engine/   il motore: combattimento, hacking, IA, artigianato, case, gilde
 public/js/              client: renderer, interfaccia, audio
+public/js/stage.js      motore 3D (WebGL2, con ripiego sul processore)
+public/js/mesh.js       costruttore di modelli; bones.js e rig.js: scheletro e pose
+public/js/people.js     corpi, volti, capelli, vestiti, corazze; arms.js: armi e scudi
+public/js/beasts.js     quadrupedi, draghi, droni e spiriti; biped.js: mutanti, mech, demoni
 server/                 HTTP, WebSocket, account, salvataggi
-test/                   regole, ricette, programmi, messaggi casuali, server reale
+test/                   regole, ricette, programmi, messaggi casuali, server reale, modelli
 ```
 
 Il motore è uno solo. Sul server decide tutto lui e il client manda soltanto intenzioni; in solitaria gira dentro la pagina e salva in IndexedDB. La mappa nasce da un seme fisso, quindi client e server la calcolano uguale senza scaricarla.
 
 - **Aggiungere un oggetto:** una riga in `shared/items.js`, ed eventualmente la ricetta in `shared/craft.js`.
-- **Una creatura:** una voce in `shared/mobs.js` e il terreno in cui compare nella tabella `FAUNA` di `shared/terrain.js`.
+- **Una creatura:** una voce in `shared/mobs.js` e il terreno in cui compare nella tabella `FAUNA` di `shared/terrain.js`. Il campo `v` del corpo sceglie il modello in `js/beasts.js` o `js/biped.js`; se manca si usa `r`.
+- **Un vestito o un'arma:** la forma in `js/people.js` o `js/arms.js`.
 - **Una città o un sotterraneo:** `shared/atlas.js`; per la forma del continente, `shared/geo.js`. Se la geografia cambia, aumenta `MAP_VER`: i salvataggi vecchi si convertono da soli.
-- **Un'animazione:** le pose sono fotogrammi chiave in `js/actor.js`; la scelta di quando usarle è in `js/motion.js`.
+- **Un'animazione:** le pose sono fotogrammi chiave in `js/rig.js`; la scelta di quando usarle è in `js/motion.js`.
 - **Un brano:** accordi e melodia in `TRACKS`, dentro `js/audio.js`.
 
 `npm test` esegue tutti i test.

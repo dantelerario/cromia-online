@@ -6,8 +6,8 @@ import { Game } from './game.js';
 import { RemoteNet, LocalNet, saveLocal } from './net.js';
 import { Sound } from './audio.js';
 import { options, store } from './store.js';
-import { human } from './actor.js';
-import { newCanvas, hex } from './raster.js';
+import { portrait } from './figure.js';
+import { hex } from './raster.js';
 import { h } from './ui.js';
 import { Sky } from './sky.js';
 
@@ -30,7 +30,7 @@ const world = () => (map = map || genWorld());
 async function solo() { click(); err.textContent = 'Genero il continente: qualche secondo…'; await new Promise((r) => setTimeout(r, 60)); try { net = new LocalNet(onMsg, { gm: store.get('gm', false) }); await net.connect(world().view()); err.textContent = ''; } catch (e) { console.error(e); err.textContent = 'Non riesco ad avviare il mondo: ' + e.message; } }
 
 function onMsg(m) { if (m.t === 'chars') return charScreen(m); if (m.t === 'enter') return enter(m); if (m.t === 'err') { err.textContent = m.x; sound.fx('locked'); return; } if (game) game.on(m); else (onMsg.q = onMsg.q || []).push(m); }
-function doll(b, q, z = 3) { const s = human(b, q, 3, 'stand', 0, 2, { q: 3 }).render({ zoom: z }), c = newCanvas(s.w, s.h); c.getContext('2d').drawImage(s.c, 0, 0); c.style.width = s.w * 2 + 'px'; c.className = 'doll'; return c; }
+let look0 = 7.3; function doll(b, q) { const c = portrait(b, q, { w: innerWidth < 820 ? 190 : 214, h: 350, dir: look0, onturn: (a) => { look0 = a; } }); return c; }
 
 function charScreen(m) {
   chars = m; if (game) leave(); const err2 = err; if (sel >= m.l.length) sel = 0; if (!m.l.length) return create(); const c = m.l[sel]; let sure = false;
@@ -52,7 +52,7 @@ function create() {
 }
 
 function enter(m) {
-  world(); for (const id of [...map.houses.keys()]) map.removeHouse(id); front.classList.add('off'); sky.stop(); document.body.classList.add('playing'); game = new Game({ net, map, sound, opt: options, dom, onLeave }); game.on(m); const q = onMsg.q; onMsg.q = null; if (q) for (const x of q) game.on(x); window.__game = game; if (!store.get('seen', false)) { store.set('seen', true); setTimeout(() => game?.ui.help(), 900); }
+  world(); for (const id of [...map.houses.keys()]) map.removeHouse(id); front.classList.add('off'); panel.replaceChildren(); sky.stop(); document.body.classList.add('playing'); game = new Game({ net, map, sound, opt: options, dom, onLeave }); game.on(m); const q = onMsg.q; onMsg.q = null; if (q) for (const x of q) game.on(x); window.__game = game; if (!store.get('seen', false)) { store.set('seen', true); setTimeout(() => game?.ui.help(), 900); }
 }
 function leave() { if (game) { game.destroy(); game = null; window.__game = null; } document.body.classList.remove('playing'); sound.play('title'); }
 function onLeave(k, m) {

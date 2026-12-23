@@ -3,7 +3,7 @@
 import { hash2 } from '../shared/const.js';
 
 export const TW = 44, TH = 22;            // tile a rombo
-const UNIT = 22 * Math.SQRT2;              // pixel per unità di mondo (1 unità = 1 tile)
+export const UNIT = 22 * Math.SQRT2;              // pixel per unità di mondo (1 unità = 1 tile)
 const R2 = Math.SQRT1_2, C30 = Math.sqrt(3) / 2;
 export const ZPX = UNIT * C30;             // pixel per unità di altezza
 

@@ -3,13 +3,14 @@ import { MAP_W, MAP_H, OVER_W, clamp, hash2, cheb } from '../shared/const.js';
 import { CELL, GW } from '../shared/geo.js';
 import { G, GBLOCK, S, STATICS, HOUSE_TYPES, DUNGEONS } from '../shared/map.js';
 import { ITEMS } from '../shared/items.js';
-import { newCanvas, rgb, ZPX } from './raster.js';
-import { creature, itemModel } from './models.js';
-import { human } from './actor.js';
+import { newCanvas, rgb, hex, ZPX } from './raster.js';
+import { itemModel } from './models.js';
+import { Figures } from './figure.js';
+import { solid, itemSolid } from './solid.js';
+import { stage } from './stage.js';
 import { Model, shadowOf } from './raster.js';
 import { FLORA, FLORA_INFO, TALL, LEAFY } from './flora.js';
-import { animation } from './motion.js';
-import { CH, paintChunk, buildingSprite, rockSprite, wallSprite, dwallSprite, doorSprite, waveSprite, tuftSprite, vn, HW, HH } from './tiles.js';
+import { CH, paint, paintChunk, buildingSprite, rockSprite, wallSprite, dwallSprite, doorSprite, waveSprite, tuftSprite, vn, HW, HH } from './tiles.js';
 import { FX } from './fx.js';
 
 // quanto e quale ciuffo cresce su ogni terreno
@@ -21,17 +22,18 @@ class LRU { constructor(n) { this.n = n; this.m = new Map(); } get(k) { const v 
 export class Renderer {
   constructor(game, view, overlay) {
     this.g = game; this.view = view; this.ov = overlay; this.vc = view.getContext('2d', { alpha: false }); this.oc = overlay.getContext('2d');
-    this.world = newCanvas(8, 8); this.em = newCanvas(8, 8); this.b1 = newCanvas(4, 4); this.b2 = newCanvas(2, 2); this.lm = newCanvas(2, 2); this.lmc = this.lm.getContext('2d', { alpha: false }); this.w = this.world.getContext('2d', { alpha: false }); this.e = this.em.getContext('2d', { alpha: false });
-    this.chunks = new LRU(170); this.blds = new LRU(46); this.mobC = new LRU(4200); this.itC = new LRU(900); this.stC = new Map(); this.rockH = new Map(); this.shadows = []; this.glows = new Map(); this.fx = new FX(this); this.zoom = 2; this.list = []; this.picks = []; this.amb = [90, 80, 120]; this.shake = 0; this.frame = 0; this.opt = game.opt; this.resize();
+    this.em = newCanvas(8, 8); this.b1 = newCanvas(4, 4); this.b2 = newCanvas(2, 2); this.lm = newCanvas(2, 2); this.lmc = this.lm.getContext('2d', { alpha: false }); this.w = this.vc; this.e = this.em.getContext('2d', { alpha: false });
+    this.chunks = new LRU(170); this.blds = new LRU(46); this.itC = new LRU(900); this.stC = new Map(); this.rockH = new Map(); this.shadows = []; this.glows = new Map(); this.fx = new FX(this); this.zoom = 2; this.list = []; this.picks = []; this.amb = [90, 80, 120]; this.shake = 0; this.frame = 0; this.opt = game.opt; this.D = 1; this.auto = 1; this.slow = 0; this.stage = stage(); this.figs = new Figures(this); this.hdL = []; this.hdN = 0; this.resize();
   }
   resize() {
     const dpr = window.devicePixelRatio || 1, W = window.innerWidth, H = window.innerHeight; const auto = Math.max(W >= 900 ? 2 : 1, Math.min(5, Math.round(W / 780))); this.zoom = this.opt.zoom || auto; this.cw = W; this.chh = H;
-    this.vw = Math.ceil(W / this.zoom); this.vh = Math.ceil(H / this.zoom); for (const c of [this.view, this.world, this.em]) { c.width = this.vw; c.height = this.vh; } this.view.style.width = this.vw * this.zoom + 'px'; this.view.style.height = this.vh * this.zoom + 'px'; this.b1.width = Math.ceil(this.vw / 4); this.b1.height = Math.ceil(this.vh / 4); this.b2.width = Math.ceil(this.vw / 12); this.b2.height = Math.ceil(this.vh / 12); this.lm.width = Math.ceil(this.vw / 3); this.lm.height = Math.ceil(this.vh / 3);
-    this.ov.width = W * dpr; this.ov.height = H * dpr; this.ov.style.width = W + 'px'; this.ov.style.height = H + 'px'; this.oc.setTransform(dpr, 0, 0, dpr, 0, 0); for (const c of [this.w, this.e, this.vc]) c.imageSmoothingEnabled = false;
+    this.vw = Math.ceil(W / this.zoom / 2) * 2; this.vh = Math.ceil(H / this.zoom / 2) * 2; const vw = this.vw, vh = this.vh, q = [this.auto, 1, 0.5, 0][this.opt.hd || 0]; let D = Math.max(1, Math.round(this.zoom * dpr * q)); while (D > 1 && vw * D * vh * D > 5.6e6) D--; this.D = D; const sm = D > 1 && !!this.stage.gl; if (paint.smooth !== sm) { paint.smooth = sm; this.chunks = new LRU(170); this.blds = new LRU(46); this.stC = new Map(); }
+    this.view.width = vw * D; this.view.height = vh * D; this.view.style.width = vw * this.zoom + 'px'; this.view.style.height = vh * this.zoom + 'px'; this.view.style.imageRendering = D < 2 ? 'pixelated' : 'auto'; this.em.width = vw + 2; this.em.height = vh + 2; this.b1.width = Math.ceil(vw / 4); this.b1.height = Math.ceil(vh / 4); this.b2.width = Math.ceil(vw / 12); this.b2.height = Math.ceil(vh / 12); this.lm.width = Math.ceil(vw / 3) + 1; this.lm.height = Math.ceil(vh / 3) + 1;
+    this.ov.width = W * dpr; this.ov.height = H * dpr; this.ov.style.width = W + 'px'; this.ov.style.height = H + 'px'; this.oc.setTransform(dpr, 0, 0, dpr, 0, 0); for (const c of [this.w, this.e]) c.imageSmoothingEnabled = false; this.w.setTransform(D, 0, 0, D, 0, 0);
   }
   reset() { this.chunks = new LRU(170); this.fx.clear(); }
   // --- coordinate ---
-  sx(x, y) { return Math.round((x - y) * HW - this.cx + this.vw / 2); } sy(x, y) { return Math.round((x + y) * HH - this.cy + this.vh / 2); }
+  sx(x, y) { return Math.round(((x - y) * HW - this.cx) * this.D) / this.D + this.vw / 2; } sy(x, y) { return Math.round(((x + y) * HH - this.cy) * this.D) / this.D + this.vh / 2; }
   toTile(mx, my) { const a = (mx / this.zoom - this.vw / 2 + this.cx) / HW, b = (my / this.zoom - this.vh / 2 + this.cy) / HH; return [Math.floor((a + b) / 2), Math.floor((b - a) / 2)]; }
   toScreen(x, y, z = 0) { return [((x - y) * HW - this.cx + this.vw / 2) * this.zoom, ((x + y) * HH - this.cy + this.vh / 2 - z) * this.zoom]; }
 
@@ -39,49 +41,52 @@ export class Renderer {
   chunk(cx, cy, force) { const k = cx * 1000 + cy; let c = this.chunks.get(k); if (!c && (force || this.budget > 0)) { const t = performance.now(); c = this.chunks.set(k, paintChunk(this.g.map, cx, cy)); this.budget -= performance.now() - t; } return c; }
   dirtyChunks() { this.chunks = new LRU(170); }
   glow(col) { let c = this.glows.get(col); if (c) return c; c = newCanvas(128, 128); const g = c.getContext('2d'), r = g.createRadialGradient(64, 64, 0, 64, 64, 64), k = rgb(col); const s = (a) => `rgba(${k.join()},${a})`; r.addColorStop(0, s(1)); r.addColorStop(0.18, s(0.72)); r.addColorStop(0.45, s(0.3)); r.addColorStop(0.75, s(0.08)); r.addColorStop(1, s(0)); g.fillStyle = r; g.fillRect(0, 0, 128, 128); this.glows.set(col, c); return c; }
-  itemSprite(g, h, dir = 4, zoom = 1) { const k = `${g}|${h}|${dir}|${zoom}`; return this.itC.get(k) || this.itC.set(k, itemModel(g, h, dir).render({ zoom })); }
+  itemSprite(g, h, dir = 4, zoom = 1) { const k = `${g}|${h}|${dir}|${zoom}`; let q = this.itC.get(k); if (!q) { q = this.itC.set(k, itemModel(g, h, dir).render({ zoom })); q.mk = () => itemSolid(g, h, dir); } return q; }
+  // versione ad alta definizione di un oggetto: poche per fotogramma, intanto si vede quella piccola
+  hd(q) { const D = this.D; if (D < 2 || !this.stage.gl) return; const H = q.hd; if (H) H.f = this.frame; if ((H && H.z === D) || q.wait || this.hdN <= 0) return; this.hdN--; const m = q.mk(); if (!m) { q.mk = null; return; } q.wait = 1; const put = (c, k) => { q.wait = 0; q.hd = { c, ox: k.ox, oy: k.oy, w: k.w, h: k.h, z: D, f: this.frame }; this.hdL.push(q); if (this.hdL.length > 620) { this.hdL.sort((a, b) => (b.hd?.f || 0) - (a.hd?.f || 0)); for (const o of this.hdL.splice(480)) o.hd = null; } }; const k = this.stage.still(m, D, put); k.q = q; }
   // piante e strutture del mondo esterno: varianti, vento, e un ripiego se il tempo del fotogramma è finito
   floraSprite(key, x, y, now) {
     const [nv, nf, ms = 190] = FLORA_INFO[key], h = hash2(x, y, 61); let v = Math.floor(h * nv); if (key === 'pine') { const g = this.g.map.g(x, y); v = g === G.SNOW ? (h < 0.8 ? 0 : 1) : h < 0.5 ? 1 : 2; } const f = nf > 1 ? Math.floor(now / ms + h * 40 + x * 0.6) % nf : 0, k = `${key}${v}|${f}`; let q = this.stC.get(k); if (q) return q;
-    if (this.budget < 0) { q = this.stC.get(`${key}${v}|0`) || this.stC.get(`${key}0|0`); if (q || this.frame > 3) return q || null; } const t = performance.now(), M = new Model(4); FLORA[key](M, null, v, nf === 4 ? Math.sin((f / 4) * 6.283) : 0, f); q = M.render({ ss: M.p.length > 44 ? 1 : 2, crease: LEAFY.has(key) ? 0.3 : 0.12 }); this.stC.set(k, q); this.budget -= performance.now() - t; return q;
+    if (this.budget < 0) { q = this.stC.get(`${key}${v}|0`) || this.stC.get(`${key}0|0`); if (q || this.frame > 3) return q || null; } const t = performance.now(), M = new Model(4); FLORA[key](M, null, v, nf === 4 ? Math.sin((f / 4) * 6.283) : 0, f); q = M.render({ ss: M.p.length > 44 ? 1 : 2, crease: LEAFY.has(key) ? 0.3 : 0.12 }); q.mk = () => solid(M, LEAFY.has(key)); this.stC.set(k, q); this.budget -= performance.now() - t; return q;
   }
-  staticSprite(s, x, y, now = 0) { const T = STATICS[s]; if (FLORA[T.key]) return this.floraSprite(T.key, x, y, now); let v = 0; if (T.key === 'treeneon' || T.key === 'wreck' || T.key === 'neonpole') v = Math.floor(hash2(x, y, 61) * 4); const dir = T.key === 'wreck' ? [2, 4, 3, 5][v] : T.key === 'treedead' || T.key === 'boulder' || T.key === 'scrap' ? Math.floor(hash2(x, y, 62) * 8) : T.key === 'streetlamp' && (this.g.map.g(x + 1, y) === G.ASPHALT || this.g.map.g(x + 1, y) === G.LINE_V) ? 2 : 4; const k = s * 64 + v * 8 + dir; let q = this.stC.get(k); if (!q) { const hue = T.key === 'treeneon' ? [0xff4ad8, 0x40d8ff, 0xa04aff, 0x5affa0][v] : T.key === 'wreck' ? [0x7a3a3a, 0x3a5a7a, 0x6a6a5a, 0x4a3a6a][v] : HUES[T.key]; q = itemModel(T.g, hue, dir).render(); this.stC.set(k, q); } return q; }
+  staticSprite(s, x, y, now = 0) { const T = STATICS[s]; if (FLORA[T.key]) return this.floraSprite(T.key, x, y, now); let v = 0; if (T.key === 'treeneon' || T.key === 'wreck' || T.key === 'neonpole') v = Math.floor(hash2(x, y, 61) * 4); const dir = T.key === 'wreck' ? [2, 4, 3, 5][v] : T.key === 'treedead' || T.key === 'boulder' || T.key === 'scrap' ? Math.floor(hash2(x, y, 62) * 8) : T.key === 'streetlamp' && (this.g.map.g(x + 1, y) === G.ASPHALT || this.g.map.g(x + 1, y) === G.LINE_V) ? 2 : 4; const k = s * 64 + v * 8 + dir; let q = this.stC.get(k); if (!q) { const hue = T.key === 'treeneon' ? [0xff4ad8, 0x40d8ff, 0xa04aff, 0x5affa0][v] : T.key === 'wreck' ? [0x7a3a3a, 0x3a5a7a, 0x6a6a5a, 0x4a3a6a][v] : HUES[T.key]; q = itemModel(T.g, hue, dir).render(); q.mk = () => solid(itemModel(T.g, hue, dir)); this.stC.set(k, q); } return q; }
   building(b, key) { const k = key || 'b' + b.id; return this.blds.get(k) || (this.budget > 0 ? (() => { const t = performance.now(), s = this.blds.set(k, buildingSprite(b)); this.budget -= performance.now() - t; return s; })() : null); }
   small(k, fn) { let q = this.stC.get(k); if (!q) { q = fn(); this.stC.set(k, q); } return q; }
-  mobSprite(m, now, first) {
-    let [an, f, n] = animation(m, now); const man = m.b.r === 'human', mt = m.f & 8 && m.mt, d16 = Math.round(m.vd ?? m.d * 2) & 15, k = `${m.lk}|${d16}|${an}|${f}`; let s = this.mobC.get(k); if (s) { m.ls = s; return s; } if (this.budget < 0 && m.ls && !first) return m.ls; const t = performance.now();
-    const d = d16 / 2, M = man ? human(m.b, m.q, d, an, f, n, { castHue: m.castHue }) : creature(m.b, d, an, f, n); if (mt && an !== 'die') { M.pre = null; const B = creature(m.mt, d, 'stand', (f * 8) / n, 8); M.p.push(...B.p); }
-    s = this.mobC.set(k, M.render({ alpha: m.b.ghost ? 0.78 : 1 })); this.budget -= performance.now() - t; m.ls = s; return s;
-  }
-
   get gateId() { return S.gate; }
   fieldWall(k, c) { const M = new Model(4); if (k === 'energy') M.box(0, 0, 0.7, 0.48, 0.48, 0.7, c, { em: 1, a: 0.5 }); else { M.box(0, 0, 0.6, 0.48, 0.3, 0.6, 0x6a6488); M.box(0, 0.3, 0.6, 0.3, 0.01, 0.03, 0x40f0ff, { em: 1 }); } return M.render(); }
 
   // --- fotogramma ---
   draw(now) {
-    const g = this.g, me = g.me; if (!me) return; this.frame++; this.now = now; const map = g.map, W = this.w, E = this.e, vw = this.vw, vh = this.vh; this.budget = this.frame < 3 ? 400 : 7;
-    let kx = 0, ky = 0; if (this.shake > 0.3) { kx = (Math.random() - 0.5) * this.shake; ky = (Math.random() - 0.5) * this.shake; this.shake *= 0.9; } this.cx = Math.round((me.rx - me.ry) * HW + kx); this.cy = Math.round((me.rx + me.ry + 1) * HH - 20 + ky);
-    W.globalCompositeOperation = E.globalCompositeOperation = 'source-over'; W.globalAlpha = E.globalAlpha = 1; W.fillStyle = '#05030a'; W.fillRect(0, 0, vw, vh); E.fillStyle = '#000'; E.fillRect(0, 0, vw, vh);
+    const g = this.g, me = g.me; if (!me) return; this.frame++; this.now = now; const W = this.w, E = this.e, vw = this.vw, vh = this.vh; this.budget = this.frame < 3 ? 400 : 7;
+    let kx = 0, ky = 0; if (this.shake > 0.3) { kx = (Math.random() - 0.5) * this.shake; ky = (Math.random() - 0.5) * this.shake; this.shake *= 0.9; } const D = this.D; this.adapt(now); this.cx = Math.round(((me.rx - me.ry) * HW + kx) * D) / D; this.cy = Math.round(((me.rx + me.ry + 1) * HH - 20 + ky) * D) / D; const ex = this.cx - Math.round(this.cx), ey = this.cy - Math.round(this.cy); // la mappa delle luci resta a bassa risoluzione, allineata ai pixel interi
+    W.globalCompositeOperation = E.globalCompositeOperation = 'source-over'; W.globalAlpha = E.globalAlpha = 1; W.fillStyle = '#05030a'; W.fillRect(0, 0, vw, vh); E.setTransform(1, 0, 0, 1, 0, 0); E.fillStyle = '#000'; E.fillRect(0, 0, vw + 2, vh + 2); E.setTransform(1, 0, 0, 1, 1 + ex, 1 + ey);
     // terreno
     const x0 = (this.cx - vw / 2) / HW, x1 = (this.cx + vw / 2) / HW, y0 = (this.cy - vh / 2) / HH, y1 = (this.cy + vh / 2) / HH; const tx0 = Math.floor((x0 + y0) / 2 / CH), tx1 = Math.floor((x1 + y1) / 2 / CH), ty0 = Math.floor((y0 - x1) / 2 / CH), ty1 = Math.floor((y1 - x0) / 2 / CH);
-    for (let cy = Math.max(0, ty0); cy <= Math.min(MAP_H / CH - 1, ty1); cy++) for (let cx = Math.max(0, tx0); cx <= Math.min(MAP_W / CH - 1, tx1); cx++) { const px = this.sx(cx * CH, cy * CH) - CH * HW, py = this.sy(cx * CH, cy * CH); if (px > vw || py > vh || px + CH * 44 < 0 || py + CH * 22 < 0) continue; const c = this.chunk(cx, cy); if (c) { W.drawImage(c.c, px, py); if (c.e) E.drawImage(c.e, px, py); } }
-    this.collect(now, x0, x1, y0, y1); { W.globalAlpha = this.inside ? 0.16 : this.level ? 0.24 : 0.17 + 0.25 * Math.min(1, g.daylight() * 1.7); for (const [q, X, Y] of this.shadows) { const sh = shadowOf(q); W.drawImage(sh.c, X - sh.ox, Y - sh.oy); } W.globalAlpha = 1; } const L = this.list; L.sort((a, b) => a[0] - b[0]); let ga = 1;
-    for (let i = 0; i < L.length; i++) { const q = L[i], a = q[4]; if (a !== ga) { W.globalAlpha = E.globalAlpha = a; ga = a; } if (q[5] !== undefined) { W.drawImage(q[1], q[5], 0, 22, q[6], q[2], q[3], 22, q[6]); E.drawImage(q[7], q[5], 0, 22, q[6], q[2], q[3], 22, q[6]); } else { W.drawImage(q[1].c, q[2], q[3]); E.drawImage(q[1].e, q[2], q[3]); } } W.globalAlpha = E.globalAlpha = 1;
+    const soft = D > 1 && this.stage.gl, CK = []; for (let cy = Math.max(0, ty0); cy <= Math.min(MAP_H / CH - 1, ty1); cy++) for (let cx = Math.max(0, tx0); cx <= Math.min(MAP_W / CH - 1, tx1); cx++) { const px = this.sx(cx * CH, cy * CH) - CH * HW, py = this.sy(cx * CH, cy * CH); if (px > vw || py > vh || px + CH * 44 < 0 || py + CH * 22 < 0) continue; const c = this.chunk(cx, cy); if (c) { W.drawImage(c.c, px, py); if (c.e) E.drawImage(c.e, px, py); if (soft) CK.push(c.c, px, py); } } if (soft) { W.imageSmoothingEnabled = true; W.imageSmoothingQuality = 'high'; for (let i = 0; i < CK.length; i += 3) W.drawImage(CK[i], CK[i + 1], CK[i + 2]); }
+    this.hdN = this.frame < 6 ? 40 : 3; this.stage.begin(D); this.collect(now, x0, x1, y0, y1); const SH = this.stage.flush({ line: D > 3 ? 2 : D > 1 ? 1 : 0 }), eH = this.stage.eH, GL = !!this.stage.gl; { W.globalAlpha = this.inside ? 0.16 : this.level ? 0.24 : 0.17 + 0.25 * Math.min(1, g.daylight() * 1.7); W.imageSmoothingEnabled = true; for (const [q, X, Y] of this.shadows) if (q.sh && !q.off) { const c = q.sh; if (!c.off) W.drawImage(c.src || SH, c.x, c.y, c.w, c.h, X - c.ox / c.D, Y - c.oy / c.D, c.w / c.D, c.h / c.D); } W.imageSmoothingEnabled = !!soft; for (const [q, X, Y] of this.shadows) if (!q.parts && !q.V) { const sh = shadowOf(q); W.drawImage(sh.c, X - sh.ox, Y - sh.oy); } W.globalAlpha = 1; } const L = this.list; L.sort((a, b) => a[0] - b[0]); let ga = 1;
+    for (let i = 0; i < L.length; i++) { const q = L[i], a = q[4]; if (a !== ga) { W.globalAlpha = E.globalAlpha = a; ga = a; } if (q[5] !== undefined) { W.drawImage(q[1], q[5], 0, 22, q[6], q[2], q[3], 22, q[6]); E.drawImage(q[7], q[5], 0, 22, q[6], q[2], q[3], 22, q[6]); } else if (q[1].V) { const c = q[1], h = c.wade ? Math.min(c.h, Math.max(1, Math.round(c.oy + (3 - c.wade) * c.D))) : c.h; if (c.off) continue; W.drawImage(c.src || SH, c.x, c.y, c.w, h, q[2], q[3], c.w / c.D, h / c.D); E.imageSmoothingEnabled = true; E.drawImage(c.src || SH, c.x, c.y + (GL ? eH : c.h), c.w, h, q[2], q[3], c.w / c.D, h / c.D); E.imageSmoothingEnabled = false; } else { const s = q[1], H = s.hd; if (H) W.drawImage(H.c, q[2] + s.ox - H.ox / H.z, q[3] + s.oy - H.oy / H.z, H.w / H.z, H.h / H.z); else W.drawImage(s.c, q[2], q[3]); E.drawImage(s.e, q[2], q[3]); } } W.globalAlpha = E.globalAlpha = 1;
     // bagliore: copia rimpicciolita della mappa emissiva
     const B1 = this.b1.getContext('2d'), B2 = this.b2.getContext('2d'); if (this.opt.bloom) { B1.imageSmoothingEnabled = B2.imageSmoothingEnabled = true; B1.drawImage(this.em, 0, 0, this.b1.width, this.b1.height); B2.drawImage(this.b1, 0, 0, this.b2.width, this.b2.height); }
     // luce ambiente e lampade
-    this.ambient(); E.globalCompositeOperation = 'lighter'; E.fillStyle = `rgb(${this.amb.map(Math.round).join()})`; E.fillRect(0, 0, vw, vh); { // le lampade si sommano su una mappa a un terzo della risoluzione: stesso aspetto, un nono dei pixel
+    this.ambient(); E.globalCompositeOperation = 'lighter'; E.fillStyle = `rgb(${this.amb.map(Math.round).join()})`; E.fillRect(-2, -2, vw + 4, vh + 4); { // le lampade si sommano su una mappa a un terzo della risoluzione: stesso aspetto, un nono dei pixel
       const M = this.lmc, k = 1 / 3; M.globalCompositeOperation = 'source-over'; M.globalAlpha = 1; M.fillStyle = '#000'; M.fillRect(0, 0, this.lm.width, this.lm.height); M.globalCompositeOperation = 'lighter'; for (const l of this.lights) { const r = l[2] * 44 * k; M.globalAlpha = Math.min(1, l[4]); M.drawImage(this.glow(l[3]), l[0] * k - r, l[1] * k - r * 0.62, r * 2, r * 1.24); }
       E.imageSmoothingEnabled = true; E.drawImage(this.lm, 0, 0, this.lm.width * 3, this.lm.height * 3); E.imageSmoothingEnabled = false; }
-    W.globalCompositeOperation = 'multiply'; W.drawImage(this.em, 0, 0); W.globalCompositeOperation = 'lighter';
+    W.globalCompositeOperation = 'multiply'; W.imageSmoothingEnabled = D > 1; W.drawImage(this.em, -1 - ex, -1 - ey); W.globalCompositeOperation = 'lighter';
     if (this.opt.bloom) { W.imageSmoothingEnabled = true; W.globalAlpha = 0.34; W.drawImage(this.b1, 0, 0, vw, vh); W.globalAlpha = 0.42; W.drawImage(this.b2, 0, 0, vw, vh); W.globalAlpha = 1; W.imageSmoothingEnabled = false; }
-    this.fx.draw(W, now); if (!this.inside && !this.level) this.drawAir(W, now); W.globalCompositeOperation = 'source-over'; if (g.st?.dead) { W.globalCompositeOperation = 'saturation'; W.fillStyle = '#777'; W.fillRect(0, 0, vw, vh); W.globalCompositeOperation = 'source-over'; }
-    this.drawCursor(W, now); this.vc.drawImage(this.world, 0, 0); this.overlay(now);
+    this.trails(W, now); this.fx.draw(W, now); if (!this.inside && !this.level) this.drawAir(W, now); W.globalCompositeOperation = 'source-over'; if (g.st?.dead) { W.globalCompositeOperation = 'saturation'; W.fillStyle = '#777'; W.fillRect(0, 0, vw, vh); W.globalCompositeOperation = 'source-over'; }
+    this.drawCursor(W, now); this.overlay(now);
   }
+  // se il computer non sta dietro, la scena scende di dettaglio da sola (e risale quando torna fluida)
+  adapt(now) { const dt = now - (this.lastD || now); this.lastD = now; if (this.opt.hd || dt > 400 || !dt) return; this.slow = Math.max(0, this.slow + (dt > 40 ? dt : -dt * 1.5)); if (this.slow > 3500 && this.auto > 0) { this.auto = this.auto > 0.8 ? 0.6 : 0; this.slow = 0; this.resize(); } }
+  // scia luminosa dell'arma durante il colpo
+  trails(W, now) {
+    for (const m of this.g.mobs.values()) { const T = m.tr; if (!T?.length) continue; while (T.length && now - T[0].t > 130) T.shift(); if (T.length < 2 || m.vis === false) continue; const X = this.sx(m.rx, m.ry), Y = this.sy(m.rx, m.ry) + 11; W.fillStyle = T[0].c; for (let i = 1; i < T.length; i++) { const a = T[i - 1], b = T[i], k = 1 - (now - b.t) / 130; W.globalAlpha = Math.max(0, k) * 0.5; W.beginPath(); W.moveTo(X + a.p[0], Y + a.p[1]); W.lineTo(X + b.p[0], Y + b.p[1]); W.lineTo(X + b.q[0], Y + b.q[1]); W.lineTo(X + a.q[0], Y + a.q[1]); W.fill(); } } W.globalAlpha = 1;
+  }
+
   ambient() {
     const g = this.g, me = g.me, l = g.map.levelAt(me.x, me.y); this.level = l; let t; const d = Math.min(1, g.daylight() * 1.7); if (l) { const k = (l.light + 0.13) * 255; t = l.d.id === 'silo' ? [k * 1.15, k * 0.72, k * 0.8] : l.d.id === 'deadnet' ? [k * 0.75, k * 0.8, k * 1.2] : l.d.id === 'crypt' ? [k * 0.8, k * 0.95, k * 1.25] : l.d.id === 'hive' ? [k * 0.85, k * 1.1, k * 0.75] : l.d.id === 'bunker' || l.d.id === 'mine' ? [k * 1.1, k * 0.95, k * 0.8] : [k * 0.85, k * 0.9, k]; } else if (this.inside) t = [128, 118, 138]; else t = [86 + 124 * d, 82 + 122 * d, 142 + 78 * d]; if (g.rain && !l && !this.inside) t = t.map((v) => v * 0.88); if (g.st?.night) t = t.map((v) => Math.min(215, v + 78)); if (g.st?.dead) t = [150, 150, 165]; const k = clamp(this.opt.gamma || 1, 0.6, 1.8); for (let i = 0; i < 3; i++) this.amb[i] += (Math.min(250, t[i] * k) - this.amb[i]) * 0.06;
   }
-  push(d, s, x, y, a = 1) { this.list.push([d, s, x - s.ox, y - s.oy, a]); }
+  push(d, s, x, y, a = 1) { if (s.mk) this.hd(s); this.list.push([d, s, x - s.ox, y - s.oy, a]); } pushFig(d, c, x, y, a = 1) { this.list.push([d, c, x - c.ox / c.D, y - c.oy / c.D, a]); }
   light(x, y, r, c, i, z = 0) { const px = this.sx(x + 0.5, y + 0.5), py = this.sy(x + 0.5, y + 0.5) - z, R = r * 44; if (px > -R && px < this.vw + R && py > -R && py < this.vh + R) this.lights.push([px, py, r, c, i]); }
 
   collect(now, x0, x1, y0, y1) {
@@ -118,20 +123,15 @@ export class Renderer {
   drawDoor(it, s) { const h = it.h, q = this.small(`door${it.o ? 1 : 0}${h}`, () => doorSprite(it.o, h)); const X = this.sx(it.x, it.y), Y = this.sy(it.x, it.y) + 11; this.push(s + 0.95, q, X, Y); q.hit = q.hit || new Uint8Array(q.w * q.h).fill(1); this.picks.push({ q, x: X - q.ox, y: Y - q.oy, it, d: s + 0.95 }); }
   drawItem(it, s, now) {
     const T = ITEMS[it.i]; if (!T) return; const X = this.sx(it.x, it.y), Y = this.sy(it.x, it.y) + 11; let q;
-    if (it.i === 'field') return this.fx.field(it, X, Y, s, now, this); if (it.i === 'corpse') { q = this.corpse(it, now); this.push(it.fellT ? s + 1 : s + 0.7, q, X, Y); this.shadows.push([q, X, Y]); this.picks.push({ q, x: X - q.ox, y: Y - q.oy, it, d: s + 0.7 }); return; }
+    if (it.i === 'field') return this.fx.field(it, X, Y, s, now, this); if (it.i === 'corpse') { q = this.figs.corpse(it, now); if (!q) return; this.pushFig(it.fellT ? s + 1 : s + 0.7, q, X, Y); this.shadows.push([q, X, Y]); this.picks.push({ c: q, x: X, y: Y, it, d: s + 0.7 }); return; }
     q = this.itemSprite(T.g, it.h, 4); const big = T.furn || T.blk || T.cont, off = big ? 0 : ((it.id * 7) % 5) - 2; this.push(s + (T.flat ? 0.2 : 0.98), q, X + off * 2, Y + (big ? 0 : (it.id % 3) - 1)); this.picks.push({ q, x: X + off * 2 - q.ox, y: Y - q.oy, it, d: s + 0.98 }); if (T.lt) this.light(it.x, it.y, T.lt, it.h, 0.75, 12);
   }
-corpse(it, now = 0) {
-    const man = it.cb.b.r === 'human', n = man ? 10 : 8, t = it.fellT ? (now - it.fellT) / (man ? 720 : 520) : 1, f = t < 1 ? Math.max(0, Math.floor(t * n)) : n - 1, k = `c${it.id}|${f}`; let q = this.itC.get(k); if (q) return q;
-    if (t >= 1) it.fellT = 0; return this.itC.set(k, (man ? human({ ...it.cb.b, ghost: 0 }, it.cb.q, it.d, 'die', f, n) : creature(it.cb.b, it.d, 'die', f, n)).render());
-  }
   drawMob(m, s, now) {
-    const X = this.sx(m.rx, m.ry), Y = this.sy(m.rx, m.ry) + 11, me = m === this.g.me, q = this.mobSprite(m, now, me), hid = m.f & 2, a = hid ? 0.35 : m.b.ghost ? 0.75 : 1, wade = !m.b.ghost && this.g.map.g(Math.round(m.rx), Math.round(m.ry)) === G.SHALLOW ? 5 : 0, y = Y + wade + (m.f & 8 ? Math.round(Math.sin(now * 0.006 + m.id) * 1.2) : 0);
-    if (!hid && !m.b.ghost) this.shadows.push([q, X, Y + wade]); this.push(s + 1.02, wade ? this.cut(q, wade) : q, X, y, a); this.picks.push({ q, x: X - q.ox, y: y - q.oy, m, d: s + 1.02 });
-    if (m.lt) this.light(m.rx, m.ry, m.lt, m.b.c?.[2] || 0xffa040, 0.7, 14); if (m.f & 8) this.light(m.rx, m.ry, 2, m.mt?.c?.[2] || 0x40f0ff, 0.5); m.topY = q.oy; if (m.f & 16) this.fx.poison(X, Y, now, m); this.steps(m, now, wade);
+    const X = this.sx(m.rx, m.ry), Y = this.sy(m.rx, m.ry) + 11, me = m === this.g.me, c = this.figs.mob(m, now, me); if (!c) return; const hid = m.f & 2, a = hid ? 0.35 : 1, wade = !m.b.ghost && !(m.f & 8) && this.g.map.g(Math.round(m.rx), Math.round(m.ry)) === G.SHALLOW ? 5 : 0, y = Y + wade; c.wade = wade;
+    if (c.sh) this.shadows.push([c, X, Y + wade]); this.pushFig(s + 1.02, c, X, y, a); this.picks.push({ c, x: X, y, m, d: s + 1.02 }); if (c.trail) { (m.tr = m.tr || []).push({ t: now, p: c.trail[0], q: c.trail[1], c: this.swing(m) }); }
+    if (m.lt) this.light(m.rx, m.ry, m.lt, m.b.c?.[2] || 0xffa040, 0.7, 14); if (m.f & 8) this.light(m.rx, m.ry, 2, m.mt?.c?.[2] || 0x40f0ff, 0.5); m.topY = c.top; if (m.f & 16) this.fx.poison(X, Y, now, m); this.steps(m, now, wade);
   }
-  // chi cammina nell'acqua bassa ha i piedi sommersi
-  cut(q, n) { if (q.cut) return q.cut; const h = Math.max(1, q.oy - n + 3), c = newCanvas(q.w, h), e = newCanvas(q.w, h); c.getContext('2d').drawImage(q.c, 0, 0); e.getContext('2d').drawImage(q.e, 0, 0); return (q.cut = { ...q, c, e, h }); }
+  swing(m) { let h = m.b.c?.[2]; for (const q of m.q || []) if (q[0] === 'rh' || q[0] === 'lh') h = q[2]; return hex(!h || h === 0x9aa4b8 ? 0xd8ecff : h); }
   // polvere, neve, schizzi e scia: uno sbuffo a ogni appoggio
   steps(m, now, wade) {
     if (!m.moving || m.f & 2 || m.b.ghost) return; const F = this.fx, x = m.rx + 0.5, y = m.ry + 0.5, R = Math.random; if (m.f & 8 || m.b.r === 'bike') { if (now > (m.pufT || 0)) { m.pufT = now + 45; const a = ((m.vd ?? m.d * 2) * Math.PI) / 8; F.part(x - Math.sin(a) * 0.5, y + Math.cos(a) * 0.5, 7, -Math.sin(a) * 0.8, Math.cos(a) * 0.8, 3, 260, m.mt?.c?.[2] || m.b.c?.[2] || 0x40f0ff, 1); } return; }
@@ -168,14 +168,14 @@ corpse(it, now = 0) {
 
   // --- selezione col mouse ---
   pick(mx, my, opt = {}) {
-    const x = Math.floor(mx / this.zoom), y = Math.floor(my / this.zoom); let best = null; for (const p of this.picks) { if (opt.mobs && !p.m) continue; if (opt.items && !p.it) continue; if (best && best.d > p.d) continue; const lx = x - p.x, ly = y - p.y, q = p.q; if (lx < -2 || ly < -2 || lx >= q.w + 2 || ly >= q.h + 2) continue; let h = false; const pad = p.m || (p.it && p.it.i !== 'door') ? 2 : 0; for (let b = -pad; b <= pad && !h; b++) for (let a = -pad; a <= pad; a++) { const X = lx + a, Y = ly + b; if (X >= 0 && Y >= 0 && X < q.w && Y < q.h && q.hit?.[Y * q.w + X]) { h = true; break; } } if (h) best = p; } return best;
+    const x = Math.floor(mx / this.zoom), y = Math.floor(my / this.zoom); let best = null; for (const p of this.picks) { if (opt.mobs && !p.m) continue; if (opt.items && !p.it) continue; if (best && best.d > p.d) continue; const lx = x - p.x, ly = y - p.y, q = p.q; if (p.c) { const H = p.c.hit; for (let i = 0; i < H.length; i += 3) { const r = H[i + 2] * 0.62 + 2; if ((lx - H[i]) ** 2 + (ly - H[i + 1]) ** 2 < r * r) { best = p; break; } } continue; } if (lx < -2 || ly < -2 || lx >= q.w + 2 || ly >= q.h + 2) continue; let h = false; const pad = p.m || (p.it && p.it.i !== 'door') ? 2 : 0; for (let b = -pad; b <= pad && !h; b++) for (let a = -pad; a <= pad; a++) { const X = lx + a, Y = ly + b; if (X >= 0 && Y >= 0 && X < q.w && Y < q.h && q.hit?.[Y * q.w + X]) { h = true; break; } } if (h) best = p; } return best;
   }
 
   // --- testi sopra le teste ---
   overlay(now) {
     const c = this.oc, g = this.g, Z = this.zoom; c.clearRect(0, 0, this.cw, this.chh); c.textAlign = 'center'; c.lineJoin = 'round'; const text = (s, x, y, col, font = '600 13px "Chakra Petch",sans-serif') => { c.font = font; c.lineWidth = 3.5; c.strokeStyle = 'rgba(6,3,14,.88)'; c.strokeText(s, x, y); c.fillStyle = col; c.fillText(s, x, y); };
     const hov = g.hover; for (const m of g.mobs.values()) {
-      if (m.vis === false && m !== g.me) { m.say = m.say?.filter((q) => now < q.t); continue; } const [X, Y] = this.toScreen(m.rx, m.ry); let y = Y + (11 - (m.topY || 44)) * Z - 4; if (X < -200 || X > this.cw + 200) continue;
+      if (m.vis === false && m !== g.me) { m.say = m.say?.filter((q) => now < q.t); continue; } const [X, Y] = this.toScreen(m.rx, m.ry); let y = Y + (11 - (m.topY || 44) - 3) * Z - 4; if (X < -200 || X > this.cw + 200) continue;
       if (this.opt.bars && (m.h < 100 || g.combat === m.id) && !m.b.ghost) { const w = 34, bx = X - w / 2, by = Y + 24 * Z; c.fillStyle = 'rgba(6,3,14,.8)'; c.fillRect(bx - 1, by - 1, w + 2, 5); c.fillStyle = m.f & 16 ? '#7dff5a' : m.no === 6 ? '#ff3355' : '#40e0ff'; c.fillRect(bx, by, (w * m.h) / 100, 3); }
       const show = g.allNames || hov?.m === m || now < (m.lblT || 0) || (this.opt.names && m.f & 128 && m !== g.me); if (show) { const l = (now < (m.lblT || 0) && m.lbl) || m.n; for (const s of l.split('\n').reverse()) { text(s, X, y, g.notoColor(m)); y -= 15; } if (m.ti && !l.includes(m.ti) && (hov?.m === m || g.allNames)) { text(m.ti, X, Y + 22 * Z + 14, '#b8b0d8', '500 11px "Chakra Petch",sans-serif'); } }
       if (m.say?.length) { m.say = m.say.filter((q) => now < q.t); for (let i = m.say.length - 1; i >= 0; i--) { const q = m.say[i]; for (const s of q.l.slice().reverse()) { c.globalAlpha = Math.min(1, (q.t - now) / 400); text(s, X, y, q.c, q.f); y -= 16; } } c.globalAlpha = 1; }

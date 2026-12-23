@@ -4,6 +4,9 @@ import { G, BTYPES, HOUSE_TYPES } from '../shared/map.js';
 import { hash2 } from '../shared/const.js';
 
 export const CH = 8; // lato di un blocco di terreno in tile
+// in alta definizione le tinte sfumano, a bassa risoluzione si usa il retino
+export const paint = { smooth: false }; const T3 = [0, 0, 0];
+const tone = (L, v, px, py, amp) => { if (paint.smooth) { v = v < 0 ? 0 : v > 2.999 ? 2.999 : v; const i = v | 0, f = v - i, a = L[i], b = L[i + 1]; T3[0] = a[0] + (b[0] - a[0]) * f; T3[1] = a[1] + (b[1] - a[1]) * f; T3[2] = a[2] + (b[2] - a[2]) * f; return T3; } const i = Math.round(v + BAYER[(py & 3) * 4 + (px & 3)] * amp); return L[i < 0 ? 0 : i > 3 ? 3 : i]; };
 const HW = TW / 2, HH = TH / 2, BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map((v) => (v + 0.5) / 16 - 0.5);
 const P = (s) => s.split(' ').map((h) => rgb(parseInt(h, 16)));
 const PAL = {
@@ -61,7 +64,7 @@ export function paintChunk(map, cx, cy) {
     // pozzanghere con riflessi verticali dei neon
     if (WET.has(t) && !ec) { const w = vn(gx * 0.55, gy * 0.55, 41) + (f - 0.5) * 0.06; if (w > 0.66) { const k = hash2(Math.floor((px + cx * 176 - cy * 176) / 3), 0, 43), z = vn((px + cx * 176) * 0.11, (py + cy * 88) * 0.05, 44); const R = k > 0.66 ? [230, 70, 190] : k > 0.4 ? [60, 170, 230] : [110, 90, 210], m = Math.min(1, (w - 0.66) * 7) * z * z * 1.3; col = [22 + R[0] * m * 0.3, 24 + R[1] * m * 0.3, 44 + R[2] * m * 0.32]; ec = R; ek = m * 0.18; } else if (w > 0.645) v = 0; }
     if (!col && (NATURAL.has(t))) v += lip + (vn(gx * 0.09, gy * 0.09, 61) - 0.5) * 1.1;
-    if (!col) { v += BAYER[(py & 3) * 4 + (px & 3)] * 0.9; const i = v < 0 ? 0 : v > 3 ? 3 : Math.floor(v + 0.5) > 3 ? 3 : Math.floor(v + 0.5); col = L[i]; } if (t === G.COOLANT) ec = col;
+    if (!col) col = tone(L, v, px, py, 0.9); if (t === G.COOLANT) ec = col;
     let s = 1; // ombra di contatto vicino ai muri
     if (t !== G.ROCK && !NATURAL.has(t)) { if (fx < 0.35 && map.opaque(tx - 1, ty)) s = Math.min(s, 0.55 + fx * 1.2); if (fy < 0.35 && map.opaque(tx, ty - 1)) s = Math.min(s, 0.55 + fy * 1.2); if (fx > 0.7 && map.opaque(tx + 1, ty)) s = Math.min(s, 0.6 + (1 - fx) * 1.2); if (fy > 0.7 && map.opaque(tx, ty + 1)) s = Math.min(s, 0.6 + (1 - fy) * 1.2); }
     // ombra lunga degli edifici, verso destra come quella dei personaggi
@@ -90,7 +93,7 @@ export function buildingSprite(b) {
   for (let py = 0; py < (w + h) * HH; py++) for (let px = 0; px < W; px++) {
     const a = (px + 0.5 - h * HW) / HW, r = (py + 0.5) / HH, x = (a + r) / 2, y = (r - a) / 2; if (x < 0 || y < 0 || x >= w || y >= h) continue; const ed = Math.min(x, y, w - x, h - y); let v = 0.7 + vn(x * 1.3, y * 1.3, sd) * 1.2 + (hash2(px, py, sd) > 0.95 ? 0.8 : 0), ec = null, col = null, ek = 1;
     if (ed < 0.28) v = 2.6; else if (ed < 0.36) { if (b.tower || floors > 1) { col = sc; ec = sc; ek = 0.7; } else v = 0; } else { const X = Math.floor(x / 2.4), Y = Math.floor(y / 2.4), k = hash2(X, Y, sd + 5), u = x / 2.4 - X, t = y / 2.4 - Y; if (k > 0.72 && u > 0.2 && u < 0.8 && t > 0.2 && t < 0.8) { v = u < 0.26 || t < 0.26 ? 3 : 2.1; if ((Math.floor(u * 22) & 1) && t > 0.36) v = 0.2; } else if (k < 0.14 && u > 0.25 && u < 0.75 && t > 0.25 && t < 0.75) { col = [60, 90, 130]; ec = [70, 130, 180]; ek = 0.45; } }
-    set(px, py + top, col || PAL[G.CONCRETE][Math.max(0, Math.min(3, Math.round(v + BAYER[(py & 3) * 4 + (px & 3)] * 0.8)))], ec, ek);
+    set(px, py + top, col || tone(PAL[G.CONCRETE], v, px, py, 0.8), ec, ek);
   }
   // facciate sud ed est
   const name = b.n && !b.tower ? textBits(b.n) : null, sw = w * HW, scale = name && name.w * 2 + 6 < sw && !b.tower ? 1 : 1, tx0 = name ? Math.round((sw - name.w * scale) / 2) : 0;
@@ -106,7 +109,7 @@ export function buildingSprite(b) {
         const k = hash2(tile, f, sd + (S ? 0 : 77)), wl = st === 'glass' ? 1 : 4, wr = st === 'glass' ? 20 : 17, z0 = b.tower && st === 'tower' && k > 0.5 ? 10 : 13, z1 = 32; if (fu >= wl && fu <= wr && fz >= z0 && fz <= z1) { const fr = fu === wl || Math.floor(fu) === wr || fz === z0 || fz === z1 || Math.floor(fu) === 11; if (fr) v = 0; else if (k > 0.52) { const T = LITS[Math.floor(hash2(tile, f, sd + 3) * 6)], s = 0.55 + 0.3 * hash2(Math.floor(U / 5), f, sd) - (fz < 20 ? 0.12 : 0), man = hash2(tile, f, sd + 21) > 0.86 && Math.abs(fu - 8) < 2.4 && fz < 25; col = man ? [30, 18, 40] : T.map((q2) => q2 * s); ec = man ? null : col; ek = 0.95; } else col = (U + z) % 19 < 4 ? [52, 66, 98] : [20, 22, 42]; } if (fz === FL - 1 && f % 3 === 2 && b.tower) { col = f % 2 ? sc : alt; ec = col; ek = 0.9; }
         if (b.tower && sd % 3 === 0 && (S ? px >= sw - 3 : U < 3)) { col = sc; ec = sc; } if (b.tower && S && sd % 5 < 2 && tile >= 1 && tile <= Math.min(3, w - 2) && f >= 1 && f <= Math.min(floors - 1, 4)) { const X = U - HW, Y = z - FL, wd = Math.min(3, w - 2) * HW, ht = Math.min(floors - 1, 4) * FL; if (X < 2 || Y < 2 || X > wd - 3 || Y > ht - 3) { col = alt; ec = alt; } else { const g = Math.sin(X * 0.13 + sd) + Math.cos(Y * 0.09 + sd * 2), R = Math.hypot(X - wd / 2, Y - ht * 0.58); col = R < wd * 0.3 ? (Math.floor(Y / 4) % 3 === 0 ? [40, 10, 60] : [255, 190 - R * 3, 90 + R * 4]) : g > 0.4 ? [130, 30, 130] : [50, 20, 100]; ec = col; ek = 0.85; } }
       }
-      if (!col) { const i = Math.max(0, Math.min(3, Math.round(v + BAYER[(y & 3) * 4 + (px & 3)] * 0.5))); col = L[i]; const g = 0.75 + 0.25 * Math.min(1, z / 40); col = [col[0] * sh * g, col[1] * sh * g, col[2] * sh * g]; } else if (!S && !ec) col = col.map((q2) => q2 * sh); set(px, y, col, ec, ek);
+      if (!col) { col = tone(L, v, px, y, 0.5); const g = 0.75 + 0.25 * Math.min(1, z / 40); col = [col[0] * sh * g, col[1] * sh * g, col[2] * sh * g]; } else if (!S && !ec) col = col.map((q2) => q2 * sh); set(px, y, col, ec, ek);
     }
   }
   c.getContext('2d').putImageData(img, 0, 0); e.getContext('2d').putImageData(em, 0, 0); return { c, e, W, HT, top, H, w, h };
@@ -119,7 +122,7 @@ export function blockSprite(H, topFn, faceFn) {
   for (let px = 0; px < TW; px++) { const S = px < HW, base = S ? HH + (px + 0.5) / 2 : TH - (px + 0.5 - HW) / 2; for (let z = 0; z < H; z++) { const y = Math.floor(base) + H - z - 1; if (y >= 0 && y < TH + H) set(px, y, faceFn(S, S ? px : px - HW, z)); } }
   c.getContext('2d').putImageData(img, 0, 0); e.getContext('2d').putImageData(em, 0, 0); return { c, e, ox: HW, oy: H, w: TW, h: TH + H };
 }
-const pal = (L, v, px, py, k = 1) => { const i = Math.max(0, Math.min(3, Math.round(v + BAYER[(py & 3) * 4 + (px & 3)] * 0.7))); return [L[i][0] * k, L[i][1] * k, L[i][2] * k]; };
+const pal = (L, v, px, py, k = 1) => { const c = tone(L, v, px, py, 0.7); return [c[0] * k, c[1] * k, c[2] * k]; };
 // Montagne: colonne alte quanto è lontano il bordo, con strati, spigoli chiari e neve in quota.
 const ROCKS = [P('2a2434 3e3650 564c6a 786c8c'), P('30344a 485070 66709a 94a0c4'), P('4a2a26 6e4034 965c44 c08460'), P('242a2c 363e3e 4e5a54 6e7c6e')], CAP = P('8a96bc aebcdc d4e0f4 f6fbff'), MOSS = P('1c3a2c 2a5440 3c7450 5a985e');
 export const rockSprite = (v, H, bio = 0, cap = 0, sl = 0) => blockSprite(H, (x, y, px, py) => { const n = vn(x * 3 + v * 9, y * 3 + v * 5, 3), m = vn(x * 7 + v * 4, y * 7, 4); return [pal(cap === 1 ? CAP : cap === 2 && n > 0.35 ? MOSS : ROCKS[bio], 1.5 + sl * 0.85 + (n - 0.5) * 1.3 + (m - 0.5) * 0.8 + (x > 0.93 || y > 0.93 ? 0.5 : 0), px, py)]; }, (S, u, z) => {
