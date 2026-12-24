@@ -56,6 +56,8 @@ export class GameMap {
   // l'auto che occupa questa casella, e come toglierla di mezzo
   carAt(x, y) { for (let b = 0; b < 4; b++) for (let a = 0; a < 4; a++) { const c = this.cars.get(idx(x - a, y - b)); if (c && x < c.x + c.w && y < c.y + c.h) return c; } return null; }
   tow(x, y) { const c = this.carAt(x, y); if (!c) return; for (let b = 0; b < c.h; b++) for (let a = 0; a < c.w; a++) this.stat[idx(c.x + a, c.y + b)] = 0; this.cars.delete(idx(c.x, c.y)); }
+  // rimette al suo posto un'auto parcheggiata
+  untow(c) { if (this.cars.has(idx(c.x, c.y))) return; for (let b = 0; b < c.h; b++) for (let a = 0; a < c.w; a++) this.stat[idx(c.x + a, c.y + b)] = c.wear ? S.wreckb : S.carb; this.stat[idx(c.x, c.y)] = c.wear ? S.wreck : S.car; this.cars.set(idx(c.x, c.y), { ...c }); }
   removeHouse(id) {
     const h = this.houses.get(id); if (!h) return;
     for (let y = 0; y < h.h; y++) for (let x = 0; x < h.w; x++) this.hmap.delete(idx(h.x + x, h.y + y));

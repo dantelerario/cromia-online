@@ -24,3 +24,4 @@ export class Bones {
   // applica una trasformazione a tutto il corpo
   whole(A, t) { const m = this.m; for (let k = 0; k < this.n * 12; k += 12) for (let c = 0; c < 4; c++) { const v = app(A, [m[k + c], m[k + 4 + c], m[k + 8 + c]]); for (let r = 0; r < 3; r++) m[k + r * 4 + c] = v[r] + (c === 3 ? t[r] : 0); } return this; }
 }
+export const SIZE = 1.16; // le figure sono un po' più grandi delle caselle: si leggono meglio

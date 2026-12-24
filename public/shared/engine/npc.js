@@ -24,6 +24,7 @@ export const SHOPS = {
   estate: { ti: 'agente immobiliare', cl: [0x2a4a6a, 0x40f0ff], say: ['Una casa tutta tua, lontano dai vicoli.'] },
   bar: { ti: 'barista', cl: [0x2a2030, 0xff3ad0], sell: ['beer', 'burger', 'pizza', 'noodles'], buy: ['fishsteak', 'steak'], teach: ['begging', 'music', 'snooping'], say: ['Cosa ti verso?', 'Qui la musica non si ferma mai.'] },
   garage: { ti: 'maestro di droni', cl: [0x6a5a3a, 0xffb03a], sell: ['ration'], buy: [], teach: ['taming', 'lore', 'vet'] },
+  dealer: { ti: 'concessionaria di veicoli', cl: [0x1c2a4a, 0x40f0ff], sell: [], buy: [], teach: [] },
   carpenter: { ti: 'assemblatore', cl: [0x7a5a3a, 0xe0a03a], sell: ['nailgun', 'polymer', 'hatchet', ...FURN.slice(0, 9), 'trainer'], buy: ['polymer', 'crate', 'box', 'locker', ...FURN], teach: ['carpentry', 'lumber'] },
   jeweler: { ti: 'gioielliere', cl: [0x4a3a8a, 0xb0a0ff], sell: [...GEM, 'ring', 'shades'], buy: [...GEM, 'ring', 'shades'], teach: ['armslore'] },
   noodle: { ti: 'cuoco', cl: [0xf0e8d8, 0xff5a3a], sell: ['noodles', 'steak', 'fishsteak', 'dough', 'skillet', 'rawmeat', 'burger'], buy: ['fish', 'rawfish', 'rawmeat', ...FOOD], teach: ['cooking'] },
@@ -69,15 +70,18 @@ const M = {
 
   // --- Menu del mercante ----------------------------------------------------------------------------------------------
   vendorMenu(m, v) {
-    if (v.vendor === 'player') return this.pvMenu(m, v); const S = SHOPS[v.vt || v.vendor]; if (!S) return; v.d = dirTo(v.x, v.y, m.x, m.y); this.near(v.x, v.y, { t: 'mv', id: v.id, x: v.x, y: v.y, d: v.d, r: 0 });
+    if (v.vendor === 'player') return this.pvMenu(m, v); if (v.vt === 'dealer') return this.dealerMenu(m, v); const S = SHOPS[v.vt || v.vendor]; if (!S) return; v.d = dirTo(v.x, v.y, m.x, m.y); this.near(v.x, v.y, { t: 'mv', id: v.id, x: v.x, y: v.y, d: v.d, r: 0 });
     const b = []; if (v.vendor === 'banker') b.push(['bank', 'Apri la cassetta di sicurezza'], ['bal', 'Saldo'], ['chk', 'Crea chip al portatore']); if (v.vendor === 'garage') b.push(['pets', 'Compra un drone o una hoverbike'], ['stable', 'Parcheggia un drone'], ['claim', 'Ritira un drone']); if (v.vendor === 'estate') b.push(['house', 'Contratti immobiliari']);
-    if (S.sell?.length) b.push(['buy', 'Compra']); if (S.buy?.length) b.push(['sell', 'Vendi']); if (S.teach?.length) b.push(['train', 'Addestrati']); if (v.vendor === 'healer') b.push(['heal', 'Curami (gratis)']);
+    if (S.sell?.length) b.push(['buy', 'Compra']); if (S.buy?.length) b.push(['sell', 'Vendi']); if (S.teach?.length) b.push(['train', 'Addestrati']); if (v.vendor === 'healer') b.push(['heal', 'Curami (gratis)']); b.push(...this.extraMenu(m, v));
     this.gump(m, { key: 'vm', ti: `${v.name}, ${v.title}`, w: 280, el: [{ k: 'p', x: pick(S.say || ['Dimmi pure.', 'Guarda con calma.', 'Prezzi onesti, o quasi.']) }, { k: 'menu', l: b }] }, (k) => {
-      if (v.gone || dist(m, v) > 8) return; if (k === 'buy' || k === 'sell') return this.openShop(m, v, k); if (k === 'train') return this.trainMenu(m, v); if (k === 'bank') return this.openBank(m); if (k === 'bal') return this.say(v, `Il tuo saldo è di ${this.bankCredits(m)} crediti.`); if (k === 'pets') return this.petShop(m, v); if (k === 'stable') return this.stablePet(m, v); if (k === 'claim') return this.garageMenu(m, v); if (k === 'house') return this.houseShop(m, v);
+      if (v.gone || dist(m, v) > 8) return; if (this.extraPick(m, v, k)) return; if (k === 'buy' || k === 'sell') return this.openShop(m, v, k); if (k === 'train') return this.trainMenu(m, v); if (k === 'bank') return this.openBank(m); if (k === 'bal') return this.say(v, `Il tuo saldo è di ${this.bankCredits(m)} crediti.`); if (k === 'pets') return this.petShop(m, v); if (k === 'stable') return this.stablePet(m, v); if (k === 'claim') return this.garageMenu(m, v); if (k === 'house') return this.houseShop(m, v);
       if (k === 'chk') return this.gump(m, { key: 'chk', ti: 'Chip al portatore', w: 280, el: [{ k: 'in', id: 'n', x: 'Importo (minimo 5000)', v: '5000' }, { k: 'btns', l: [['ok', 'Crea'], ['no', 'Annulla']] }] }, (b2, q) => { if (b2 === 'ok') this.withdraw(m, v, Math.floor(+q.n || 0), true); });
       if (k === 'heal') { if (this.isCrim(m) || this.isRed(m)) return this.say(v, 'Non curo i criminali.'); if (m.poison) this.curePoison(m); if (m.hits < m.maxHits) { m.hits = m.maxHits; this.hitsChanged(m); this.fx('heal', { x: m.x, y: m.y, id: m.id, big: 1 }); this.snd(m, 'heal'); } this.say(v, 'Come nuovo. O quasi.'); }
     });
   },
+  // voci in più di qualche mestiere
+  extraMenu(m, v) { const L = []; if (v.vt === 'fisher') L.push(['boats', 'Barche']); if (v.vt === 'fence') L.push(['clean', 'Ripulisci un veicolo rubato']); return L; },
+  extraPick(m, v, k) { if (k === 'boats') this.catalog(m, 1); else if (k === 'clean') this.cleanVeh(m, v); else return false; return true; },
   stockOf(v) {
     const S = SHOPS[v.vt || v.vendor]; if (!v.stock || this.now > v.restock) { v.restock = this.now + 12 * 60000; const old = v.stock || {}; v.stock = {}; for (const t of new Set(S.sell || [])) { const max = Math.min(999, old[t] && old[t].n <= 0 ? old[t].max * 2 : old[t]?.max || (ITEMS[t].st ? 200 : 20)); v.stock[t] = { n: max, max }; } if (S.shards) { v.shardL = SPELL_IDS.filter((q) => SPELLS[q].c <= S.shards); } } return v.stock;
   },

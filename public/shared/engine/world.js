@@ -20,6 +20,11 @@ import installContracts from './contracts.js';
 import installParty from './party.js';
 import installStory from './story.js';
 import installEvents from './events.js';
+import installVehicles, { veh } from './vehicles.js';
+import installSea from './sea.js';
+import installTrades from './trades.js';
+import installSocial from './social.js';
+import installWild from './wild.js';
 import installMigrate from './migrate.js';
 
 const SW = Math.ceil(MAP_W / SECTOR), SH = Math.ceil(MAP_H / SECTOR);
@@ -39,7 +44,7 @@ export class World {
     this.iSec = Array.from({ length: SW * SH }, () => new Set());
     this.mSec = Array.from({ length: SW * SH }, () => new Set());
     this.blkTiles = new Map(); this.active = new Set(); this.nextActive = 0; this.nextSlow = 0; this.fields = new Map(); this.harvest = new Map();
-    this.rain = false; this.initSpawns(); this.initNpcs(); this.initDoors(); this.initStory();
+    this.rain = false; this.initSpawns(); this.initNpcs(); this.initDoors(); this.initStory(); this.initVehicles(); this.initSocial(); this.initWild();
     this.after(60000, () => this.weather());
   }
 
@@ -124,7 +129,7 @@ export class World {
   nearItem(m, tpls, r = 2) { for (const it of this.itemsNear(m.x, m.y, r)) if (tpls.includes(it.t)) return it; return null; }
   isNear(m, k) {
     if (this.map.near(m.x, m.y, k, 2)) return true;
-    return !!this.nearItem(m, k === 'forge' ? ['forgeitem'] : k === 'anvil' ? ['anvilitem'] : k === 'heat' ? ['forgeitem'] : []);
+    return !!this.nearItem(m, k === 'forge' ? ['forgeitem'] : k === 'anvil' ? ['anvilitem'] : k === 'heat' ? ['forgeitem', 'campfire'] : []);
   }
 
   // --- Rete ----------------------------------------------------------------------------------------------
@@ -326,7 +331,7 @@ export class World {
     if (it.t === 'check') n += `: ${it.val} crediti`;
     if (it.t === 'housedeed') n += `: ${HOUSE_TYPES[it.ht].n}`;
     if (it.items && it.t !== 'corpse') n += `\n(${it.items.length} oggetti)`;
-    if (it.pt) n += `\navvelenata (${it.pc})`;
+    if (it.pt && it.pc) n += `\navvelenata (${it.pc})`;
     if (it.pr) n += `\nPrezzo: ${it.pr} crediti${it.pd ? `\n${it.pd}` : ''}`;
     if (it.lock) n += it.sec ? '\n(protetto)' : '\n(bloccato)';
     if (it.bl) n += '\n(personale)';
@@ -438,7 +443,7 @@ export class World {
       const t = this.map.tele.get(key(m.x, m.y)); if (t) { this.teleport(m, t.x, t.y); this.snd(m, 'stairs'); }
       m.steps = (m.steps || 0) + 1;
       const w = this.weight(m), mw = this.maxWeight(m);
-      if (!m.dead) {
+      if (!m.dead && !veh(m)) {
         if (w > mw && m.steps % 2 === 0) { m.stam = Math.max(0, m.stam - Math.ceil((w - mw) / 25) - 1); m.dSt = true; }
         else if (run && !m.mount && m.steps % 12 === 0) { m.stam = Math.max(0, m.stam - 1); m.dSt = true; }
       }
@@ -473,7 +478,7 @@ export class World {
     const root = this.root(it); if (!root) return false;
     if (root === m) return !this.inBank(it) || m.bankAt > 0;
     if (this.inBank(it)) return false;
-    return dist(m, root) <= r && this.sees(m, root);
+    if (root.veh) r += 3; return dist(m, root) <= r && this.sees(m, root);
   }
 
   // --- Contenitori aperti ---------------------------------------------------------------------------------------------------------------------
@@ -542,7 +547,7 @@ export class World {
   logout(s) {
     const m = s.mob; s.mob = null; if (!m) return; m.s = null; this.cancelTrade(m); m.war = 0; m.combatant = 0; m.casting = null; this.dropHeld(m);
     const leave = () => { if (m.s) return; if (m.poison) m.poison = null; m.lingerT = null; for (const o of [...this.mobs.values()]) if (o.owner === m.id && !o.pl && !o.summon) this.stowPet(m, o); if (this.mobs.has(m.id)) this.removeMob(m); };
-    const h = this.map.houseAt(m.x, m.y), safe = m.dead || this.map.guarded(m.x, m.y) || (h && this.houses.get(h.id) && this.isFriend(this.houses.get(h.id), m));
+    const h = this.map.houseAt(m.x, m.y), safe = m.dead || this.safeCamp(m) || this.map.guarded(m.x, m.y) || (h && this.houses.get(h.id) && this.isFriend(this.houses.get(h.id), m));
     if (safe && this.now > (m.lastFight || 0) + 10000) leave(); else m.lingerT = this.after(this.cfg.lingerSec * 1000, leave);
   }
 
@@ -563,7 +568,7 @@ export class World {
 
   // --- Salvataggio --------------------------------------------------------------------------------------------------------------------------------------------
   toJSON() {
-    const keepMob = (m) => m && (m.pl || m.pv || m.tamed), items = [], mobs = [];
+    const keepMob = (m) => m && (m.pl || m.pv || m.tamed || (m.veh && m.vown)), items = [], mobs = [];
     for (const m of this.players.values()) { if (m.trade) this.cancelTrade(m); if (m.hold) this.dropHeld(m); }
     for (const it of this.items.values()) {
       if (it.ns) continue; let r = it, skip = false, g = 0;
@@ -571,7 +576,7 @@ export class World {
       if (!skip && !(r === it && !it.c && !it.gnd)) items.push(clean(it));
     }
     for (const m of this.players.values()) mobs.push(clean(m));
-    for (const m of this.mobs.values()) if (!m.pl && (m.pv || m.tamed) && !m.summon) mobs.push(clean(m));
+    for (const m of this.mobs.values()) if (!m.pl && (m.pv || m.tamed || (m.veh && m.vown)) && !m.summon) mobs.push(clean(m));
     for (const m of this.limbo.values()) mobs.push(clean(m));
     return { v: 1, map: MAP_VER, serial: this.serial, epoch: this.now - this.epoch, items, mobs, houses: [...this.houses.values()].map(clean), guilds: [...this.guilds.values()], bounties: this.bounties };
   }
@@ -594,12 +599,13 @@ export class World {
   reserialMob(id) { const m = this.mobs.get(id); this.mobs.delete(id); const n = this.id(); this.mSec[this.secOf(m.x, m.y)].delete(id); m.id = n; this.mobs.set(n, m); this.mSec[this.secOf(m.x, m.y)].add(n); for (const l in m.equip) { const it = this.items.get(m.equip[l]); if (it) it.c = n; } }
 }
 
-const SKIP = new Set(['s', 'aggr', 'mods', 'casting', 'trade', 'lingerT', 'hold', 'arCache', 'path', 'dSt', 'inner', 'poison', 'pals', 'spawn']);
+const SKIP = new Set(['s', 'aggr', 'mods', 'casting', 'trade', 'lingerT', 'hold', 'arCache', 'path', 'dSt', 'inner', 'poison', 'pals', 'spawn', 'bt', 'pass', 'vg', 'auto']);
 function clean(o) { const r = {}; for (const k in o) if (!SKIP.has(k) && o[k] !== undefined && typeof o[k] !== 'function') r[k] = o[k]; return r; }
 
 // Ogni messaggio del client passa da qui: il server ricontrolla sempre tutto.
 const HANDLERS = {
   walk(w, m, q, s) {
+    if (m.ride) return; if (veh(m)) return w.vehWalk(m, q, s);
     const d = q.d & 7, run = !!q.r, now = w.now, rej = () => w.out(s, { t: 'pos', x: m.x, y: m.y, d: m.d, s: q.s });
     if (now < (m.para || 0) || (m.casting && !m.casting.free) || now < (m.frozen || 0)) return rej();
     if (!m.dead && m.stam <= 0) { if (now > (m.tiredMsg || 0)) { m.tiredMsg = now + 3000; w.sys(m, 'Sei troppo stanco per muoverti.'); } return rej(); }
@@ -631,10 +637,14 @@ const HANDLERS = {
   help(w, m) { w.helpStuck(m); },
   lootall(w, m, q, s) { w.lootAll(m, q.id, s); },
   party(w, m) { w.partyMenu(m); },
+  vcall(w, m) { w.callVeh(m); },
+  stow(w, m) { let n = 0; for (const l of ['rh', 'lh']) { const it = w.eq(m, l); if (it) { w.giveItem(m, it); n = 1; } } if (n) { w.snd(m, 'equip', 6); w.lookChanged(m); } },
+  horn(w, m) { w.horn(m); },
+  gb(w, m, q) { w.gameMove(m, q); },
   diary(w, m, q) { w.diary(m, q.k === 'news' ? 'news' : undefined); },
   paper(w, m, q, s) { const o = w.mobs.get(q.id); if (o) w.paperdoll(m, o, s); },
   ping(w, m, q, s) { w.out(s, { t: 'pong', c: q.c }); },
   quit(w, m, q, s) { w.logout(s); s.known.clear(); s.open.clear(); s.gumps.clear(); s.tgt = null; w.sendChars(s); },
 };
 
-installCombat(World); installMagic(World); installAI(World); installActions(World); installNpc(World); installHousing(World); installCommands(World); installZones(World); installBrain(World); installCitizens(World); installContracts(World); installParty(World); installStory(World); installEvents(World); installMigrate(World);
+installCombat(World); installMagic(World); installAI(World); installActions(World); installNpc(World); installHousing(World); installCommands(World); installZones(World); installBrain(World); installCitizens(World); installContracts(World); installParty(World); installStory(World); installEvents(World); installVehicles(World); installSea(World); installTrades(World); installSocial(World); installWild(World); installMigrate(World);

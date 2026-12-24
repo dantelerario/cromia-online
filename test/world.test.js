@@ -26,8 +26,8 @@ test('la generazione è identica a ogni esecuzione', () => {
 });
 
 test('le zone vivono solo vicino ai giocatori', () => {
-  const w = makeWorld(), wild = () => [...w.mobs.values()].filter((q) => !q.pl && !q.npc).length; assert.equal(wild(), 0, 'nessuno in giro, nessuna creatura'); const b = new Bot(w, 'Esploratore'); b.god(); b.m.gm = 1; b.at(2060, 1300); w.run(1500); const a = wild(); assert.ok(a > 10 && a < 400, `creature ${a}`); assert.ok([...w.items.values()].some((i) => i.ns && i.gnd && i.t !== 'door' && i.t !== 'chest'), 'materiali a terra');
-  const far = [...w.mobs.values()].filter((q) => !q.pl && !q.npc).map((q) => q.id); b.at(700, 1600); w.run(1500); assert.ok(wild() > a * 0.5); w.run(6 * 60000); assert.ok(far.filter((id) => w.mobs.has(id)).length < far.length * 0.1, 'le zone lontane si svuotano'); assert.ok(wild() < 400); assert.deepEqual(w.errors, []);
+  const w = makeWorld(), wild = () => [...w.mobs.values()].filter((q) => !q.pl && !q.npc && !q.veh).length; assert.equal(wild(), 0, 'nessuno in giro, nessuna creatura'); const b = new Bot(w, 'Esploratore'); b.god(); b.m.gm = 1; b.at(2060, 1300); w.run(1500); const a = wild(); assert.ok(a > 10 && a < 400, `creature ${a}`); assert.ok([...w.items.values()].some((i) => i.ns && i.gnd && i.t !== 'door' && i.t !== 'chest'), 'materiali a terra');
+  const far = [...w.mobs.values()].filter((q) => !q.pl && !q.npc && !q.veh).map((q) => q.id); b.at(700, 1600); w.run(1500); assert.ok(wild() > a * 0.5); w.run(6 * 60000); assert.ok(far.filter((id) => w.mobs.has(id)).length < far.length * 0.1, 'le zone lontane si svuotano'); assert.ok(wild() < 400); assert.deepEqual(w.errors, []);
 });
 
 test('un salvataggio della versione 1.0 si converte senza perdere nulla', () => {

@@ -6,6 +6,8 @@ import { foot, joint } from './gait.js';
 import { BIPED } from './biped.js';
 import { CYBORG } from './cyborgs.js';
 import { MACHINE } from './machines.js';
+import { RIDES } from './vehicles.js';
+import fauna from './fauna.js';
 
 const { sin, cos, PI, abs, max, min } = Math, S2 = [-1, 1], DK = 0x23212f, STEEL = 0xb8c4d8, G = { m: 'glow' };
 const plat = (t, r) => ease(clamp(min(t, 1 - t) / r, 0, 1));
@@ -201,12 +203,13 @@ const DRONE = {
   pigeon: { mesh(M, [c, p, e]) { const z = 0.9; M.on(0, 'metal'); M.loft([R(-0.2, z + 0.01, 0.03, 0.025), R(-0.12, z, 0.1, 0.085, 0.08), R(0.04, z, 0.14, 0.12, 0.125), R(0.15, z + 0.03, 0.1, 0.095, 0.1), R(0.2, z + 0.06, 0.06, 0.06)], { axis: 'y', n: 10, off: 0.5, col: (i, j) => (j > 2 && j < 7 ? shade(c, 0.25) : c) }); M.ball(0, 0.22, z + 0.15, 0.082, 0.09, 0.085, p, { n: 9, m2: 6 }); M.tube([[0, 0.17, z + 0.05], [0, 0.2, z + 0.12]], [0.085, 0.07], 0x5ad8a0, { n: 9 }); M.spike([0, 0.29, z + 0.145], [0, 0.41, z + 0.115], 0.032, 0xe8a04a, { m: 'bone' }); for (const s of S2) { M.ball(s * 0.068, 0.255, z + 0.172, 0.022, 0.022, 0.022, e, { ...G, n: 7, m2: 5 }); M.tube([[s * 0.045, 0.02, z - 0.1], [s * 0.05, 0.01, z - 0.2]], [0.014, 0.01], 0xe87a4a, { n: 4 }); for (const u of [-0.03, 0, 0.03]) M.spike([s * 0.05, 0.01, z - 0.2], [s * 0.05 + u, 0.07, z - 0.21], 0.009, 0xe87a4a, {}); } M.on(9, 'metal'); M.sheet([[[-0.05, -0.14, z + 0.03], [0, -0.14, z + 0.045], [0.05, -0.14, z + 0.03]], [[-0.13, -0.38, z + 0.02], [0, -0.42, z + 0.035], [0.13, -0.38, z + 0.02]]], (i, j) => (j ? p : shade(p, 0.12)), {}); for (const [s, b] of [[-1, 6], [1, 7]]) { M.on(b, 'metal'); M.sheet([[[s * 0.06, 0.1, z + 0.06], [s * 0.06, -0.1, z + 0.05]], [[s * 0.28, 0.13, z + 0.09], [s * 0.26, -0.13, z + 0.07]], [[s * 0.48, 0.03, z + 0.08], [s * 0.42, -0.19, z + 0.06]], [[s * 0.62, -0.14, z + 0.07], [s * 0.56, -0.2, z + 0.06]]], (i) => (i === 2 ? p : i ? shade(c, 0.1) : c), {}); M.box(s * 0.3, 0.1, z + 0.092, 0.06, 0.008, 0.004, e, G); } }, bones: droneBones(0.9, 0.022) },
 };
 
-const MAN = { ...BIPED, ...CYBORG };
-export const BEAST = { ...OTHER, ...DRONE, warbike: OTHER.bike, ...MACHINE, ...MAN };
+let BIRD;
+const MAN = { ...BIPED, ...CYBORG }, NEW = fauna({ Q, LEG, legO, wLeg, wSpine, leg, paw, spine, eyes, teeth, tailTube, SP, MAN, OTHER, DRONE }); Object.assign(QD, NEW.QD); Object.assign(quadMesh, NEW.quadMesh); Object.assign(MAN, NEW.men); BIRD = NEW.X;
+export const BEAST = { ...OTHER, ...DRONE, warbike: OTHER.bike, ...MACHINE, ...MAN, ...RIDES, ...BIRD };
 for (const k in QD) BEAST[k] = { mesh: (M, c, b) => quadMesh[k](M, c, QD[k], b), bones: (S, a, t, c) => quadBones(S, QD[k], a, t, c), quad: QD[k].st };
 export const kindOf = (b) => (BEAST[b.v] ? b.v : BEAST[b.r] ? b.r : 'nano');
 // quanto avanza una creatura in un ciclo: ls = gambe da persona, in scala (vedi locomotion.js); st = lunghezza fissa, in misure del modello
-export function legsOf(b, run) { const k = kindOf(b), K = BEAST[k]; if (MAN[k]) return K.float ? {} : { ls: K.ls }; if (K.quad) { const g = quadGait(QD[k], run); return { st: (2 * g.S) / g.du }; } if (k === 'spider') return { st: 0.26 / 0.6 }; return {}; }
+export function legsOf(b, run) { const k = kindOf(b), K = BEAST[k]; if (MAN[k]) return K.float ? {} : { ls: K.ls }; if (K.quad) { const g = quadGait(QD[k], run); return { st: (2 * g.S) / g.du }; } if (k === 'spider' || k === 'crab' || k === 'scorpion') return { st: 0.26 / 0.6 }; if (k === 'fowl') return { st: 0.34 }; return {}; }
 export function beastMesh(b) { const K = BEAST[kindOf(b)], M = new Mesh(); if (K.build) return K.build(b, b.c); K.mesh(M, b.c, b); const m = M.build(); m.topB = M.topB ?? K.top; return m; }
 const CTX = { now: 0, id: 0, v: 0, turn: 0 };
 // i gesti che una creatura non ha diventano il più vicino che sa fare

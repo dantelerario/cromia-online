@@ -4,6 +4,7 @@ import { mix } from './raster.js';
 import { ITEMS } from '../shared/items.js';
 import { Z, dims } from './rig.js';
 import { gear, worn, offhand, isGun, isWorn, lengthOf, carryOf } from './arms.js';
+import { FULL, CAPPED, newHat, newHelmet, sandal, details } from './wardrobe.js';
 
 const BURST = new Set(['smg', 'mpistol', 'assault', 'lmg']);
 
@@ -34,7 +35,7 @@ const chestF = (t, r) => { const k = exp(-(((r.z - 1.195) / 0.052) ** 2)); retur
 const chestM = (t, r) => { const k = exp(-(((r.z - 1.255) / 0.06) ** 2)); return 1 + k * 0.05 * exp(-(((abs(t) - 0.6) / 0.35) ** 2)) - k * 0.055 * (abs(t) < 0.2 ? 1 : 0); };
 const TZ = [0.93, 0.98, 1.05, 1.12, 1.17, 1.21, 1.26, 1.31, 1.35, 1.38, 1.41];
 
-export function humanSpec(b, q) { const E = {}; for (const [l, t, h, , m] of q || []) if (ITEMS[t]) E[l] = { t: ITEMS[t], id: t, h, m, set: ITEMS[t].ar?.set }; const rh = E.rh, lh = E.lh, arm = b.ghost ? null : rh && (rh.t.wp || rh.id === 'deck' || rh.t.two) ? rh : lh && lh.t.two ? lh : rh && !rh.t.shield ? rh : null, off = !b.ghost && lh && lh !== arm && !(arm && arm.t.two) ? lh : null; return { E, arm, off, k: { F: b.f ? 1 : 0, w: !!arm && !isWorn(arm.t.g), fa: arm?.t.g === 'armblade', two: !!arm?.t.two, gun: !!arm && isGun(arm.t.g), burst: BURST.has(arm?.t.wp?.kind), len: arm ? lengthOf(arm.t.g) : 0, carry: arm ? carryOf(arm.t.g) : '', shield: !!off?.t.shield, off: !!off && !off.t.shield } }; }
+export function humanSpec(b, q) { const E = {}; for (const [l, t, h, , m] of q || []) if (ITEMS[t]) E[l] = { t: ITEMS[t], id: ITEMS[t].as || t, real: t, h, m, set: ITEMS[t].ar?.set }; const rh = E.rh, lh = E.lh, arm = b.ghost ? null : rh && (rh.t.wp || rh.id === 'deck' || rh.t.two) ? rh : lh && lh.t.two ? lh : rh && !rh.t.shield ? rh : null, off = !b.ghost && lh && lh !== arm && !(arm && arm.t.two) ? lh : null; return { E, arm, off, k: { F: b.f ? 1 : 0, w: !!arm && !isWorn(arm.t.g), fa: arm?.t.g === 'armblade', two: !!arm?.t.two, gun: !!arm && isGun(arm.t.g), burst: BURST.has(arm?.t.wp?.kind), len: arm ? lengthOf(arm.t.g) : 0, carry: arm ? carryOf(arm.t.g) : '', shield: !!off?.t.shield, off: !!off && !off.t.shield } }; }
 
 export function humanMesh(b, spec, extra) {
   const M = new Mesh(); M.warp = b.warp; M.skip = b.icon; const { E, arm, off, k } = spec, F = k.F, T = F ? TF : TM, A = F ? AF : AM, L = F ? LF : LM, { sw, hx } = dims(F), cg = F ? chestF : chestM; if (b.ghost) return ghost(M, F, T, A, sw, b, extra);
@@ -76,9 +77,9 @@ export function humanMesh(b, spec, extra) {
   // --- sopra ---
   if (tor && !closed) { if (over) shell(M, T, TZ.slice(1, 9), 0.012, shade(tor.h, -0.05), { n: 16, g: cg, b: wT, m: 'leather', cap: 0 }); else torsoArmor(M, tor, T, F, cg, !!E.cloak); }
   if (over) overwear(M, over, T, F, cg, trim);
-  if (E.waist) { const c = E.waist.h, r = at(T, 0.94), row = (z, w, y) => [-1, -0.5, 0, 0.5, 1].map((u) => [u * w, y - u * u * 0.03, z]), yb = (z) => at(T, z)[2] * cg(0.5, { z }) + 0.03; M.on(2, 'leather'); M.sheet([row(1.27, 0.066, yb(1.25)), row(1.2, 0.075, yb(1.2)), row(1.1, 0.095, yb(1.1) + 0.004)], shade(c, 0.05), { b: wT }); M.sheet([row(1.1, 0.11, yb(1.1) + 0.004), row(0.98, 0.128, r[2] + 0.034), row(0.9, 0.132, r[2] + 0.04)], c, { b: wT }); M.sheet([row(0.9, 0.132, r[2] + 0.04), row(0.72, 0.138, r[2] + 0.055), row(0.52, 0.142, r[2] + 0.06)], c, { b: wF }); shell(M, T, [0.965, 0.995], 0.026, shade(c, -0.35), { n: 14, b: wT, cap: 0 }); M.box(0.06, r[2] + 0.05, 0.84, 0.045, 0.01, 0.04, shade(c, -0.18), { b: 26 }); }
+  if (E.waist && !['surcoat', 'sash'].includes(E.waist.id)) { const c = E.waist.h, r = at(T, 0.94), row = (z, w, y) => [-1, -0.5, 0, 0.5, 1].map((u) => [u * w, y - u * u * 0.03, z]), yb = (z) => at(T, z)[2] * cg(0.5, { z }) + 0.03; M.on(2, 'leather'); M.sheet([row(1.27, 0.066, yb(1.25)), row(1.2, 0.075, yb(1.2)), row(1.1, 0.095, yb(1.1) + 0.004)], shade(c, 0.05), { b: wT }); M.sheet([row(1.1, 0.11, yb(1.1) + 0.004), row(0.98, 0.128, r[2] + 0.034), row(0.9, 0.132, r[2] + 0.04)], c, { b: wT }); M.sheet([row(0.9, 0.132, r[2] + 0.04), row(0.72, 0.138, r[2] + 0.055), row(0.52, 0.142, r[2] + 0.06)], c, { b: wF }); shell(M, T, [0.965, 0.995], 0.026, shade(c, -0.35), { n: 14, b: wT, cap: 0 }); M.box(0.06, r[2] + 0.05, 0.84, 0.045, 0.01, 0.04, shade(c, -0.18), { b: 26 }); }
   if (E.cloak) cloak(M, E.cloak.h, F);
-  if (E.neck) neckwear(M, E.neck, T);
+  if (E.neck && E.neck.id !== 'necklace') neckwear(M, E.neck, T); details(M, E, T, F, cg, sw, hx, L);
   if (!b.nohead) head(M, b, hd, sk, F, over); if (extra) extra(M);
 
   if (b.raw) return M;
@@ -118,8 +119,9 @@ function hand(M, x, s, held, c, gl, F) {
   if (gl) { const hard = m === 'metal'; M.on(s < 0 ? 6 : 9, m); M.loft([[0.905, 0.052, 0.056], [0.9, 0.056, 0.06], [0.84, 0.044, 0.047], [0.82, 0.036, 0.042]].map(([z, a, f]) => ({ x, y, z, a: a * k, f: f * k })), { n: 8, c: shade(c, 0.1) }); if (hard) { M.on(bn, 'metal'); M.box(x + s * 0.024 * k, y, 0.788, 0.011, 0.036 * k, 0.026, shade(c, 0.18)); if (gl.set === 'esoscheletro') M.box(x + s * 0.034 * k, y, 0.788, 0.004, 0.018, 0.006, CY, { m: 'glow' }); } }
 }
 function foot(M, o, x, s, sk, L, leg) {
+  const bare = o?.id === 'sandals' ? o : null; if (bare) o = null;
   const a = s < 0 ? 13 : 17, w = (px, y) => [a, a + 1, clamp((y - 0.07) / 0.03, 0, 1)], boot = o?.id === 'boots', c = o ? o.h : sk, R = (l, e = 0) => l.map(([y, z, hw, up, dn]) => ({ x, y, z, a: hw + e, f: up + e, k: dn, q: 2.5 })), F0 = [[-0.066, 0.05, 0.026, 0.03, 0.03], [-0.046, 0.045, 0.038, 0.062, 0.03], [0, 0.045, 0.04, 0.068, 0.03], [0.05, 0.043, 0.043, 0.046, 0.028], [0.09, 0.04, 0.047, 0.03, 0.026], [0.14, 0.034, 0.042, 0.022, 0.02], [0.17, 0.03, 0.022, 0.012, 0.014]];
-  if (!o) { M.on(a, 'skin'); M.loft(R(F0.map((r) => [r[0] * 0.95, r[1] - 0.012, r[2] * 0.9, r[3] * 0.92, r[4]])), { axis: 'y', n: 8, c, b: w }); for (let i = 0; i < 4; i++) M.ball(x + (i - 1.5) * 0.02 * s, 0.155 - i * 0.008, 0.022, 0.012, 0.018, 0.013, c, { n: 5, m2: 3, b: a + 1 }); return; }
+  if (!o) { M.on(a, 'skin'); M.loft(R(F0.map((r) => [r[0] * 0.95, r[1] - 0.012, r[2] * 0.9, r[3] * 0.92, r[4]])), { axis: 'y', n: 8, c, b: w }); for (let i = 0; i < 4; i++) M.ball(x + (i - 1.5) * 0.02 * s, 0.155 - i * 0.008, 0.022, 0.012, 0.018, 0.013, c, { n: 5, m2: 3, b: a + 1 }); if (bare) sandal(M, bare, x, s, w); return; }
   M.on(a, boot ? 'leather' : 'cloth'); const hi = boot ? shade(c, 0.1) : c; M.loft(R(F0, boot ? 0.007 : 0.004), { axis: 'y', n: 10, c, b: w, col: (i) => (i >= 4 ? hi : c) });
   const so = boot ? 0x16141e : 0xf0f0f8, sole = (e, z0, z1, col, m) => { const P = [[-0.074, 0.03], [-0.05, 0.043], [0, 0.043], [0.05, 0.046], [0.1, 0.053], [0.15, 0.046], [0.182, 0.024]]; const row = (z, q) => [...P.map(([y, h]) => [x + h + q, y, z]), ...P.slice().reverse().map(([y, h]) => [x - h - q, y, z])], n = P.length * 2, V = [...row(z0, e - 0.003), ...row(z1, e)], Fc = []; for (let i = 0; i < n; i++) { const j = (i + 1) % n; Fc.push([i, j, n + j, n + i]); } Fc.push([...Array(n).keys()].reverse(), [...Array(n).keys()].map((i) => i + n)); M.add(V, Fc, () => [col], { b: w, m, k: 0 }); };
   sole(0.004, 0.001, boot ? 0.026 : 0.02, so, 'rubber'); if (!boot) sole(0.005, 0.02, 0.026, CY, 'glow');
@@ -128,7 +130,7 @@ function foot(M, o, x, s, sk, L, leg) {
 }
 
 // --- corazze ---
-const HARD = new Set(['fibra', 'composito', 'esoscheletro']), LED = { esoscheletro: CY, composito: 0xffb03a, fibra: 0x8a9aff };
+const HARD = new Set(['fibra', 'composito', 'esoscheletro', 'chitina']), LED = { esoscheletro: CY, composito: 0xffb03a, fibra: 0x8a9aff, chitina: 0x7dffb0 };
 function legArmor(M, o, L, x, s) {
   const c = o.h, b = wL(s), t = s < 0 ? 11 : 15, S = o.set, q = { x, b, n: 10, off: 0.5 };
   if (S === 'pelle') { shell(M, L, [0.8, 0.79, 0.62, 0.61], [0.01, 0.019, 0.017, 0.01], shade(c, 0.1), { ...q, m: 'leather' }); for (const z of [0.75, 0.66]) shell(M, L, [z + 0.012, z - 0.012], 0.023, shade(c, -0.4), { ...q, m: 'leather' }); M.on(t); M.ball(x, 0.052, 0.465, 0.048, 0.034, 0.058, shade(c, 0.18), { n: 8, m2: 4, m: 'leather', b }); return; }
@@ -202,8 +204,8 @@ function onHead(T, t, z, d = 0) { const r = at(T, z), q = 2 / r[4], S = sin(t), 
 // calotta: dalla cima fino a una linea che dipende dall'angolo
 function scalp(M, T, line, d, col, o = {}) { const n = o.n || 20, m = o.m2 || 5, top = 1.738, rows = [], u = o.u || ((i) => i / m); for (let i = 0; i <= m; i++) { const L = []; for (let j = 0; j <= n; j++) { const t = (j / n) * TAU, tt = t > PI ? t - TAU : t, z0 = line(tt), k = u(i), z = z0 + (top - z0) * cos(k * PI * 0.5) ** 1.15, e = typeof d === 'function' ? d(tt, k, j) : d, r = i === m ? 0.002 : e, p = onHead(T, t, min(z, 1.737), r); p[2] = i === 0 ? top + e * 0.9 : z + e * 0.55 * (1 - k); if (i === 0) { p[0] = 0; p[1] = -0.008; } L.push(p); } rows.push(L); } return M.sheet(rows, (i, j) => (typeof col === 'function' ? col(i, j) : col), { one: 1, b: 4, m: 'hair', k: 0.25, ...o }); }
 function head(M, b, hd, sk, F, over) {
-  const T = F ? HF : HM, id = hd?.id, full = ['plt_head', 'cmp_head'].includes(id), hood = id === 'hood' || id === 'lea_head', hc = b.hc ?? 0x4a3020, hr = b.hr ?? 1, dk = shade(sk, -0.22);
-  M.on(4, 'skin'); if (full) return helmet(M, T, hd); const Y0 = (x, z, d = 0) => { const r = at(T, z), u = clamp(abs(x) / r[1], 0, 0.98); return r[5] + r[2] * (1 - u ** r[4]) ** (1 / r[4]) + d; }; if (b.icon) return hood ? hoodie(M, T, hd, sk) : hd && hat(M, T, hd, Y0, F);
+  const T = F ? HF : HM, id = hd?.id, full = ['plt_head', 'cmp_head'].includes(id) || FULL.has(id), hood = id === 'hood' || id === 'lea_head', hc = b.hc ?? 0x4a3020, hr = b.hr ?? 1, dk = shade(sk, -0.22);
+  M.on(4, 'skin'); if (full) return FULL.has(id) ? newHelmet(M, T, hd) : helmet(M, T, hd); const Y0 = (x, z, d = 0) => { const r = at(T, z), u = clamp(abs(x) / r[1], 0, 0.98); return r[5] + r[2] * (1 - u ** r[4]) ** (1 / r[4]) + d; }; if (b.icon) return hood ? hoodie(M, T, hd, sk) : hd && hat(M, T, hd, Y0, F);
   const g = (t, r) => { let k = 1; const a = abs(t), z = r.z; if (abs(z - 1.582) < 0.012) k -= 0.075 * exp(-(((a - 0.42) / 0.2) ** 2)); if (abs(z - 1.615) < 0.01) k += 0.02 * exp(-(((a - 0.4) / 0.3) ** 2)); if (abs(z - 1.546) < 0.01) k += 0.03 * exp(-(((a - 0.75) / 0.25) ** 2)); if (abs(z - 1.458) < 0.01 || abs(z - 1.443) < 0.01) k += (F ? 0.03 : 0.07) * (a < 0.35 ? 1 : 0); return k; };
   M.loft(T.map((r) => ({ y: r[5], z: r[0], a: r[1], f: r[2], k: r[3], q: r[4], g })), { n: 20, off: 0, c: sk, k: 0.88, jit: 0.012, col: (i) => (i < 1 ? dk : sk) });
   const Y = Y0, face = (pts, c, d, o) => M.poly(pts.map(([x, z]) => [x, Y(x, z, d), z]), c, { out: [0, 0, 1.55], ...o });
@@ -220,7 +222,7 @@ function head(M, b, hd, sk, F, over) {
   }
   // bocca
   const lip = F ? mix(sk, 0xd8385a, 0.55) : mix(sk, 0x8a3a3a, 0.35); face([[-0.026, 1.5085], [-0.009, 1.5135], [0, 1.512], [0.009, 1.5135], [0.026, 1.5085], [0, 1.5045]], shade(lip, -0.42), 0.0052); face([[-0.021, 1.5065], [0, 1.504], [0.021, 1.5065], [0.011, 1.497], [-0.011, 1.497]], shade(lip, 0.08), 0.006);
-  if (b.bd) beard(M, T, b.bd, hc, Y, sk); if (!hood) hair(M, T, hr, hc, sk, F, id === 'cap' || id === 'bandana'); if (hood) return hoodie(M, T, hd, sk); if (hd) hat(M, T, hd, Y, F);
+  if (b.bd) beard(M, T, b.bd, hc, Y, sk); if (!hood) hair(M, T, hr, hc, sk, F, CAPPED.has(id)); if (hood) return hoodie(M, T, hd, sk); if (hd) hat(M, T, hd, Y, F);
 }
 function beard(M, T, k, c, Y, sk) {
   M.on(4, 'hair'); if (k !== 2) { const n = 12, rows = [[1.585, 0], [1.55, 1], [1.505, 2], [1.47, 3], [1.442, 4]].map(([z, i]) => { const L = []; for (let j = 0; j <= n; j++) { const t = (j / n - 0.5) * 2.9, a = abs(t), zz = i === 0 ? (a > 1.15 ? 1.585 : a > 0.45 ? 1.53 : 1.487) : i === 1 ? (a > 1.15 ? 1.55 : a > 0.45 ? 1.518 : 1.482) : i === 2 ? min(1.505, a < 0.45 ? 1.475 : 1.505) : z, e = [0.001, 0.009, 0.013, 0.015, 0.004][i] * (j % 2 ? 1.25 : 0.9); L.push(onHead(T, t, zz, e)); } return L; }); M.sheet(rows, (i, j) => shade(c, j % 2 ? -0.14 : 0), { one: 1, b: 4, m: 'hair', k: 0.2 }); if (k === 3) for (let i = -3; i <= 3; i++) M.spike([i * 0.017, 0.082 - abs(i) * 0.009, 1.462 + abs(i) * 0.006], [i * 0.009, 0.092 - abs(i) * 0.005, 1.375 + abs(i) * 0.014], 0.017, i % 2 ? shade(c, -0.15) : c, { bend: [0, 0.012, 0] }); }
@@ -242,7 +244,7 @@ function hair(M, T, k, c, sk, F, capped) {
   if (k === 7) { const ln = (t) => { const a = abs(t); return a < 0.78 ? 1.622 : F ? 1.462 : 1.472; }; scalp(M, T, ln, (t, u, j) => (capped ? 0.012 : 0.02) + 0.02 * u * (abs(t) > 0.78 ? 1 : 0.35) + (j % 2 ? 0.004 : 0), band, { m2: 6, n: 20, k: 0.45 }); }
 }
 function hat(M, T, o, Y, F) {
-  const c = o.h, id = o.id; M.on(4, 'cloth');
+  if (newHat(M, T, o, Y, F)) return; const c = o.h, id = o.id; M.on(4, 'cloth');
   if (id === 'shades') { M.on(4, 'gem'); for (const s of S2) { M.poly([[s * 0.006, Y(0.006, 1.594, 0.013), 1.597], [s * 0.07, Y(0.066, 1.594, 0.016), 1.6], [s * 0.066, Y(0.06, 1.565, 0.015), 1.566], [s * 0.02, Y(0.02, 1.562, 0.014), 1.562]], c, { m: 'glow', out: [0, 0, 1.58] }); M.box(s * 0.09, 0.022, 1.592, 0.004, 0.052, 0.006, DK, { m: 'rubber' }); } M.box(0, Y(0, 1.6, 0.012), 1.602, 0.073, 0.007, 0.0045, DK, { m: 'rubber' }); return; }
   if (id === 'visor') { M.on(4, 'metal'); const ar = (z, d, a) => { const L = []; for (let j = 0; j <= 10; j++) { const t = (j / 10 - 0.5) * 2 * a; L.push(onHead(T, t, z, d)); } return L; }; M.sheet([ar(1.618, 0.012, 1.35), ar(1.614, 0.022, 1.35), ar(1.6, 0.026, 1.3)], shade(c, -0.6), { m: 'metal', one: 1 }); M.sheet([ar(1.6, 0.025, 1.3), ar(1.578, 0.028, 1.25), ar(1.556, 0.02, 1.2)], c, { m: 'glow', one: 1 }); M.sheet([ar(1.556, 0.024, 1.2), ar(1.546, 0.01, 1.2)], DK, { m: 'metal', one: 1 }); for (const s of S2) { M.box(s * 0.1, -0.012, 1.588, 0.014, 0.034, 0.03, 0x3a4058, { m: 'metal' }); M.box(s * 0.114, -0.012, 1.588, 0.003, 0.016, 0.008, c, { m: 'glow' }); } return; }
   if (id === 'respirator') { // maschera filtrante con due cartucce
@@ -277,4 +279,4 @@ function ghost(M, F, T, A, sw, b, extra) {
   const H = [0.96, 0.8, 0.62, 0.44, 0.26], rows = H.map((z, i) => { const r = at(T, max(z, 0.86)), L = []; for (let j = 0; j <= 14; j++) { const a = (j / 14) * TAU, e = i * 0.012 + (j % 2 ? 0.01 : -0.01) * i * 0.5; L.push([sin(a) * (r[1] + e), cos(a) * (r[2] + e), z - (i === 4 ? (j % 2) * 0.12 : 0)]); } return L; }); M.sheet(rows, (i) => shade(c, i * 0.12), { b: wF, one: 1, ...o });
   for (const s of S2) { shell(M, A, A.map((r) => r[0]), 0, c, { x: s * sw, y: -0.006, b: wA(s), n: 8, ...o }); hand(M, s * sw, s, false, c, null, F); } M.on(4); const Th = F ? HF : HM; if (extra) extra(M); else M.loft(Th.map((r) => ({ y: r[5], z: r[0], a: r[1], f: r[2], k: r[3], q: r[4] })), { n: 14, off: 0, c, ...o, b: 4 }); if (!extra) for (const s of S2) M.ball(s * 0.036, 0.082, 1.582, 0.018, 0.012, 0.012, 0xffffff, { m: 'glow', n: 6, m2: 4 }); M.loft([[1.36, 0.06], [1.5, 0.045]].map(([z, r]) => ({ z, a: r, f: r })), { n: 8, c, b: wN, cap: 0, ...o }); const out = M.build(); out.topB = 4; return out;
 }
-export { screen, shell, strip, at, TM, AM, LM, HM, hand, orb, wN, wT };
+export { screen, shell, strip, at, scalp, onHead, TM, AM, LM, HM, hand, orb, wN, wT, wF, wL };

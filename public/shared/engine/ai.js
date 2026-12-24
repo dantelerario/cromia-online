@@ -14,7 +14,7 @@ const CLOTHES = [0xe03a9a, 0x3a6ad8, 0x3ac8a0, 0xd8a03a, 0x8a3ad8, 0x4a4a5a, 0xc
 
 const NUKES = { arrow: 1, harm: 2, fireball: 3, poison: 3, lightning: 4, curse: 4, manadrain: 4, mindblast: 5, paralyze: 5, ebolt: 6, explosion: 6, flame: 7 };
 export const DMG_NAMES = ['', 'Mk II', 'Mk III', 'di grado militare', 'prototipo', 'Black Ops'], AR_NAMES = ['', 'serie Guardia', 'serie Bastione', 'serie Egida', 'serie Titano', 'serie Omega'];
-const WEAPONS = Object.values(ITEMS).filter((t) => t.wp && t.hp).map((t) => t.id), ARMORS = Object.values(ITEMS).filter((t) => t.ar && t.hp).map((t) => t.id);
+const WEAPONS = Object.values(ITEMS).filter((t) => t.wp && t.hp && t.id !== 'wand').map((t) => t.id), ARMORS = Object.values(ITEMS).filter((t) => t.ar && t.hp && t.p > 0).map((t) => t.id);
 const REGS = ['silic', 'biogel', 'isolante', 'nanofluid', 'radice', 'neurotox', 'fibra', 'litio'], GEMS = ['gem', 'ruby', 'starsap', 'diamond'], POTS = ['p_heal_l', 'p_heal', 'p_cure', 'p_ref', 'p_str', 'p_agi', 'p_exp'];
 
 const M = {
@@ -61,6 +61,7 @@ const M = {
   // --- Movimento ------------------------------------------------------------------------------------------------------
   lawBlock(m, d) { if (m.owner || m.npc) return false; const x = m.x + DX[d], y = m.y + DY[d]; if (this.map.houseAt(x, y) && !this.map.houseAt(m.x, m.y)) return true; return !!this.map.b(x, y) && !this.map.b(m.x, m.y); },
   toward(m, x, y, near = 1) {
+    if (MOBS[m.tp].still) return cheb(m.x, m.y, x, y) <= near;
     if (cheb(m.x, m.y, x, y) <= near) return true;
     if (m.path && m.path.length && m.ptx === x && m.pty === y) { const d = m.path.shift(), a = m.x, b = m.y; if (this.mstep(m, d)) { if (m.x === a && m.y === b) m.path.unshift(d); return true; } m.path = null; } // se si è fermato ad aprire una porta, il passo resta da fare
     const d = dirTo(m.x, m.y, x, y), s = chance(0.5) ? 1 : -1; const before = cheb(m.x, m.y, x, y);

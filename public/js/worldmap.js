@@ -59,12 +59,14 @@ export class WorldMap {
       for (const q of CITIES) { const [X, Y] = f(q.cx, q.y); if (on(X, Y, 90)) T(q.n, X, Y - 6, q.guard ? '#ffe14d' : '#ff5a7a', q.id === 0 ? '700 15px' : '600 13px'); }
     }
     this.f = f; for (const [a, b, col, n] of g.goals()) { const [X, Y] = f(a, b); x.fillStyle = '#0a0614'; x.beginPath(); x.arc(X, Y, 7, 0, 7); x.fill(); x.fillStyle = col; x.beginPath(); x.moveTo(X, Y + 6); x.lineTo(X - 5, Y - 3); x.arc(X, Y - 3, 5, Math.PI, 0); x.fill(); if (n) T(n, X, Y - 11, col, '600 12px'); }
+    for (const [, k, a, b, n] of g.vehs || []) { const [X, Y] = f(a, b); x.fillStyle = '#0a0614'; x.fillRect(X - 6, Y - 5, 12, 10); x.fillStyle = '#5affc0'; x.fillRect(X - 4.5, Y - 1, 9, 3.4); x.fillRect(X - 2.6, Y - 3.4, 5.2, 2.6); if (this.z >= 2) T(n, X, Y - 9, '#5affc0', '600 11px'); void k; }
     const [X, Y] = f(me.x, me.y), t = performance.now() / 500; x.strokeStyle = '#fff'; x.lineWidth = 2; x.beginPath(); x.arc(X, Y, 7 + Math.sin(t) * 1.5, 0, 7); x.stroke(); x.fillStyle = '#ff3ad0'; x.beginPath(); x.arc(X, Y, 3.4, 0, 7); x.fill();
   }
   radar(cv) {
     const g = this.g, c = cv.getContext('2d'), me = g.me; if (!me) return; const x = me.x, y = me.y, L = this.local(x, y), k = 1.35; c.setTransform(1, 0, 0, 1, 0, 0); c.imageSmoothingEnabled = false; c.fillStyle = '#05030a'; c.fillRect(0, 0, 152, 152); c.setTransform(k, k, -k, k, 76 - (x - y) * k, 76 - (x + y) * k);
     const l = g.map.levelAt(x, y); if (l) { c.save(); c.beginPath(); c.rect(l.x, l.y, l.w, l.h); c.clip(); } c.drawImage(L.c, L.x, L.y); if (l) c.restore(); for (const h of g.map.houses.values()) { c.fillStyle = hex(h.sign || 0x40f0ff); c.fillRect(h.x, h.y, h.w, h.h); } c.setTransform(1, 0, 0, 1, 0, 0);
     const P = (a, b, col, r) => { const X = 76 + (a - x - (b - y)) * k, Y = 76 + (a - x + (b - y)) * k; c.fillStyle = col; c.fillRect(X - r, Y - r, r * 2, r * 2); }; for (const m of g.mobs.values()) if (m !== me) P(m.x, m.y, NOTO_COLOR[m.no], m.f & 128 ? 2 : 1.2); P(x, y, '#fff', 2);
+    for (const [, , a, b] of g.vehs || []) { const u = (a - x - (b - y)) * k, v = (a - x + (b - y)) * k; if (Math.max(Math.abs(u), Math.abs(v)) > 72) continue; c.fillStyle = '#0a0614'; c.fillRect(73 + u, 73 + v, 6, 6); c.fillStyle = '#5affc0'; c.fillRect(74 + u, 74 + v, 4, 4); }
     for (const [a, b, col] of g.goals()) { let u = (a - x - (b - y)) * k, v = (a - x + (b - y)) * k; const q = Math.max(Math.abs(u), Math.abs(v)) / 69; if (q > 1) { u /= q; v /= q; } c.fillStyle = '#0a0614'; c.beginPath(); c.arc(76 + u, 76 + v, 5, 0, 7); c.fill(); c.fillStyle = col; c.beginPath(); c.arc(76 + u, 76 + v, 3.2, 0, 7); c.fill(); }
   }
 }

@@ -19,7 +19,7 @@ const ease = (k) => 1 - (1 - k) ** 3, cl = (v) => max(0, min(1, v)), rn = (s) =>
 
 export class FX {
   constructor(r) { this.r = r; this.clear(); }
-  clear() { this.p = []; this.l = []; this.shots = []; this.d = []; this.src = []; }
+  clear() { this.tr = []; this.wk = new Map(); this.p = []; this.l = []; this.shots = []; this.d = []; this.src = []; }
   part(x, y, z, vx, vy, vz, life, c, s = 1, g = 0, q = '') { if (this.p.length < 1500) this.p.push({ x, y, z, vx, vy, vz, t: this.r.now || 0, life, c: SOLID.has(q) || q === 'glow' ? c : hex(c), s, g, q, a: R() * 6 }); }
   burst(x, y, z, n, c, v = 1, life = 500, s = 1, g = 60, q) { q = q ?? (s > 1 ? 'glow' : 'spark'); for (let i = 0; i < n; i++) { const a = R() * TAU, k = R() * v; this.part(x, y, z, cos(a) * k, sin(a) * k, R() * v * 45, life * (0.5 + R() * 0.7), Array.isArray(c) ? c[floor(R() * c.length)] : c, s, g, q); } }
   flash(x, y, r, c, life, i = 1, z = 14) { this.l.push({ x, y, r, c, t: this.r.now, life, i, z }); }
@@ -119,8 +119,14 @@ export class FX {
     }
     this.p = this.p.filter((p) => now - p.t < p.life); W.globalAlpha = 1;
   }
+  // scia di una barca: due creste che si aprono dietro lo scafo
+  wake(id, x, y, nx, ny, w) { let L = this.wk.get(id); if (!L) this.wk.set(id, (L = [])); L.push([x, y, nx, ny, w, this.r.now || 0]); if (L.length > 46) L.shift(); }
+  // segno di gomma lasciato in curva
+  tire(x0, y0, x1, y1) { if (this.tr.length > 420) this.tr.splice(0, 80); this.tr.push([x0, y0, x1, y1, this.r.now || 0]); }
   // sul terreno, prima di oggetti e persone
   ground(W, now) {
+    for (const [id, L] of this.wk) { while (L.length && now - L[0][5] > 2600) L.shift(); if (!L.length) { this.wk.delete(id); continue; } for (let i = 1; i < L.length; i++) { const A = L[i - 1], B = L[i], ka = (now - A[5]) / 2600, kb = (now - B[5]) / 2600; if (abs(A[0] - B[0]) + abs(A[1] - B[1]) > 3) continue; for (const [s, q, c, w] of [[-1, 1, '#d8f8ff', 2.2], [1, 1, '#d8f8ff', 2.2], [-1, 0.45, '#8ad8e8', 3.4], [1, 0.45, '#8ad8e8', 3.4]]) { const a = s * q * (A[4] + ka * 2.1), b = s * q * (B[4] + kb * 2.1); W.globalAlpha = 0.5 * (1 - ka) ** 1.5 * q; W.strokeStyle = c; W.lineWidth = w; W.beginPath(); W.moveTo(this.px(A[0] + A[2] * a, A[1] + A[3] * a), this.py(A[0] + A[2] * a, A[1] + A[3] * a, 0)); W.lineTo(this.px(B[0] + B[2] * b, B[1] + B[3] * b), this.py(B[0] + B[2] * b, B[1] + B[3] * b, 0)); W.stroke(); } } W.globalAlpha = 1; }
+    if (this.tr.length) { W.strokeStyle = '#0a0710'; W.lineWidth = 3; for (const q of this.tr) { const k = (now - q[4]) / 7000; if (k > 1) continue; W.globalAlpha = 0.42 * (1 - k); W.beginPath(); W.moveTo(this.px(q[0], q[1]), this.py(q[0], q[1], 0)); W.lineTo(this.px(q[2], q[3]), this.py(q[2], q[3], 0)); W.stroke(); } W.globalAlpha = 1; while (this.tr.length && now - this.tr[0][4] > 7000) this.tr.shift(); }
     if (!this.d.length) return; W.imageSmoothingEnabled = true; for (const d of this.d) { const k = (now - d.t) / d.life; if (k < 0 || k > 1) continue; const X = this.px(d.x, d.y), Y = this.py(d.x, d.y, 0); if (X < -60 || Y < -40 || X > this.r.vw + 60 || Y > this.r.vh + 40) continue; W.globalAlpha = min(1, (1 - k) * 3) * 0.85; if (d.kind === 'hole') { W.fillStyle = '#0a0612'; W.beginPath(); W.ellipse(X, Y, 1.8, 0.9, 0, 0, 7); W.fill(); continue; } if (d.kind === 'case') { W.fillStyle = '#b08840'; W.fillRect(X, Y, 2.4, 1.1); continue; } const c = stain(d.kind, d.c, d.v), g = d.grow ? 0.3 + 0.7 * ease(cl((now - d.t) / d.grow)) : 1, w = c.width * d.s * g, h = c.height * d.s * g; W.drawImage(c, X - w / 2, Y - h / 2, w, h); } W.globalAlpha = 1; this.d = this.d.filter((d) => now - d.t < d.life);
   }
   // particelle che ricevono la luce della scena: fumo, gocce, detriti, bossoli

@@ -29,8 +29,8 @@ function weaponSolid(g, h, dir, ico) {
   const probe = new Mesh(); probe.on(27); gear(probe, g, h); let a = 1e9, b = -1e9, y0 = 1e9, y1 = -1e9; for (let i = 0; i < probe.n * 16; i += 16) { a = Math.min(a, probe.v[i + 2]); b = Math.max(b, probe.v[i + 2]); y0 = Math.min(y0, probe.v[i + 1]); y1 = Math.max(y1, probe.v[i + 1]); }
   const k = ico ? 0.74 / Math.max(0.42, b - a) : 1, mid = (a + b) / 2, my = (y0 + y1) / 2, M = new Mesh(), V = new Model(dir), r = 0.7071; const up = ico && isGun(g) ? -1 : 1; M.warp = ico ? ([x, y, z]) => { z = (z - mid) * k; y = (y - my) * k * up; x *= up; return [z * r + y * r, z * r - y * r + 0.3, x * k]; } : ([x, y, z]) => V.pt(y - my, z - mid, x + 0.04); M.on(27); gear(M, g, h); return pack(M);
 }
-const SHIELD = new Set(['buckler', 'riot', 'poly', 'energyshield']);
-export const WEAR = new Set(['head', 'neck', 'torso', 'arms', 'hands', 'legs', 'shirt', 'pants', 'over', 'cloak', 'waist', 'feet']);
+const SHIELD = new Set(['buckler', 'riot', 'poly', 'energyshield', 'roundsh', 'woodsh', 'heatersh', 'chaossh']);
+export const WEAR = new Set(['head', 'neck', 'torso', 'arms', 'hands', 'legs', 'shirt', 'pants', 'over', 'cloak', 'waist', 'feet']), JEWEL = new Set(['necklace', 'bracelet', 'earrings']);
 const span = (G) => { const b = [1e9, -1e9, 1e9, -1e9, 1e9, -1e9]; for (let i = 0; i < G.n * 16; i += 16) for (let a = 0; a < 3; a++) { const v = G.v[i + a]; if (v < b[a * 2]) b[a * 2] = v; if (v > b[a * 2 + 1]) b[a * 2 + 1] = v; } return b; };
 // posa: in piedi di tre quarti per l'icona, distesa per ciò che sta a terra
 function laid(make, dir, ico, size) {
@@ -40,4 +40,4 @@ function laid(make, dir, ico, size) {
 const wearSolid = (T, h, dir, ico) => laid((warp) => { const b = { r: 'human', f: 0, nude: 1, icon: 1, raw: 1, nohead: T.ly !== 'head', sk: 0x1c1828, warp }; return humanMesh(b, humanSpec(b, [[T.ly, T.id, h, 0, 0]])); }, dir, ico, T.ly === 'head' || T.ly === 'neck' ? 0.5 : 0.62);
 const shieldSolid = (g, h, dir, ico) => laid((warp) => { const M = new Mesh(); M.on(28); M.warp = warp; offhand(M, g, h); return M; }, dir, ico, 0.6);
 // id: serve per vestiti e corazze, che hanno ciascuno il proprio taglio
-export const itemSolid = (g, h, dir = 4, ico = false, id) => { const T = ITEMS[id]; return (T && WEAR.has(T.ly) && !T.wp && !T.shield && wearSolid(T, h, dir, ico)) || (SHIELD.has(g) ? shieldSolid(g, h, dir, ico) : ARM.has(g) && g !== 'deck' ? weaponSolid(g, h, dir, ico) : solid(itemModel(g, h, dir))); };
+export const itemSolid = (g, h, dir = 4, ico = false, id) => { const T = ITEMS[id]; return (T && WEAR.has(T.ly) && !JEWEL.has(id) && !T.wp && !T.shield && wearSolid(T, h, dir, ico)) || (SHIELD.has(g) ? shieldSolid(g, h, dir, ico) : ARM.has(g) && g !== 'deck' ? weaponSolid(g, h, dir, ico) : solid(itemModel(g, h, dir))); };

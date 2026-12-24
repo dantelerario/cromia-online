@@ -25,12 +25,16 @@ const L = [
   ['detect', 'Scansione', 'Ombra', [0, 0.4, 0.6], 'Esploratore', 1],
   ['tracking', 'Tracciamento', 'Ombra', [0.1, 0.1, 0.8], 'Cacciatore di Taglie', 1],
   ['begging', 'Ingegneria Sociale', 'Ombra', [0, 0, 1], 'Truffatore', 1],
+  ['disarm', 'Disinnesco', 'Ombra', [0, 0.6, 0.4], 'Artificiere', 1],
+  ['forensic', 'Analisi Forense', 'Ombra', [0, 0.2, 0.8], 'Investigatore', 1],
   ['taming', 'Controllo Droni', 'Droni e Suono', [0.6, 0.2, 0.2], 'Dronista', 1],
   ['lore', 'Analisi Droni', 'Droni e Suono', [0, 0, 1], 'Dronologo', 1],
   ['vet', 'Riparazione Droni', 'Droni e Suono', [0.4, 0.4, 0.2], 'Riparatore'],
   ['music', 'Musica Synth', 'Droni e Suono', [0, 0.8, 0.2], 'Synther'],
   ['provoke', 'Disturbo Acustico', 'Droni e Suono', [0, 0.4, 0.6], 'Agitatore', 1],
   ['peace', 'Frequenza Calmante', 'Droni e Suono', [0, 0.4, 0.6], 'Modulatore', 1],
+  ['entice', 'Segnale di Richiamo', 'Droni e Suono', [0, 0.4, 0.6], 'Incantatore', 1],
+  ['herding', 'Conduzione', 'Droni e Suono', [0.4, 0.2, 0.4], 'Mandriano', 1],
   ['mining', 'Recupero Metalli', 'Mestieri', [1, 0, 0], 'Recuperante'],
   ['lumber', 'Recupero Polimeri', 'Mestieri', [1, 0, 0], 'Riciclatore'],
   ['smith', 'Metallurgia', 'Mestieri', [1, 0, 0], 'Metallurgico'],
@@ -42,6 +46,10 @@ const L = [
   ['cooking', 'Cucina', 'Mestieri', [0, 0.2, 0.8], 'Cuoco'],
   ['fishing', 'Pesca', 'Mestieri', [0.5, 0.5, 0], 'Pescatore'],
   ['armslore', 'Perizia Armi', 'Mestieri', [0.4, 0.2, 0.4], 'Perito', 1],
+  ['itemid', 'Identificazione', 'Mestieri', [0, 0, 1], 'Antiquario', 1],
+  ['taste', 'Analisi Chimica', 'Mestieri', [0.2, 0, 0.8], 'Assaggiatore', 1],
+  ['carto', 'Cartografia', 'Mestieri', [0, 0.4, 0.6], 'Cartografo', 1],
+  ['camping', 'Bivacco', 'Mestieri', [0.4, 0.2, 0.4], 'Nomade', 1],
 ];
 
 export const SKILLS = {};

@@ -14,7 +14,7 @@ La mappa non è un file: nasce da un seme fisso in un paio di secondi, uguale su
 
 Persone, vestiti, corazze, armi e creature sono modelli 3D low-poly scolpiti dal codice e disegnati in tempo reale con WebGL2 dentro la scena isometrica: scheletro a 32 ossa, pose fuse fra loro, ombre proiettate, luci al neon. Ogni creatura del bestiario ha il suo modello. Piante, oggetti e icone passano dallo stesso motore: l'icona di un giubbotto è il giubbotto che ti vedi addosso.
 
-Le regole sono quelle di Ultima Online, l'ambientazione no. Al posto di draghi, demoni e orchi ci sono cannoniere d'assalto, cyberpsicopatici, Razziatori, androidi, sciami di droni e IA impazzite. Al posto degli incantesimi, 53 programmi lanciati dal cyberdeck: scariche EMP, lance al plasma, laser orbitali, virus, naniti. Le armi sono 35: lame monofilari, motoseghe, martelli pneumatici e bastoni taser accanto a revolver, pistole smart, fucili d'assalto, di precisione, tesla e a rotaia. Sopra i vestiti di strada si portano kevlar, fibra, composito ed esoscheletri.
+Le regole sono quelle di Ultima Online, l'ambientazione no. Al posto di draghi, demoni e orchi ci sono cannoniere d'assalto, cyberpsicopatici, Razziatori, androidi, sciami di droni e IA impazzite. Al posto degli incantesimi, 64 programmi lanciati dal cyberdeck: scariche EMP, lance al plasma, laser orbitali, virus, naniti, entità evocate dalla rete. Le armi sono 54: lame monofilari, motoseghe, asce termiche, martelli pneumatici e bastoni taser accanto a revolver, pistole smart, fucili d'assalto, di precisione, tesla e a rotaia, archi a carrucole e balestre magnetiche per chi non vuole farsi sentire. Sopra i vestiti di strada si portano pelle, kevlar, fibra, chitina coltivata, composito ed esoscheletri, con dieci scudi, caschi, maschere e gioielli. Le creature sono 99, dalle galline da cortile al kraken di rete.
 
 Passo e corsa seguono la meccanica vera: il piede in appoggio resta fermo a terra e rotola dal tallone alla punta, fra un appoggio e l'altro della corsa c'è una fase di volo, le spalle vanno al contrario del bacino, chi accelera allunga la falcata. Nelle svolte la testa arriva prima del corpo; fermandosi si fa l'ultimo passo. Da un movimento all'altro si passa con una molla che conserva la velocità di ogni articolazione, senza dissolvenze.
 
@@ -31,6 +31,18 @@ Di notte le facciate si riflettono sull'asfalto, di più quando piove; porte e v
 ## Aria e vita minuta
 
 Ogni ambiente ha la sua aria: ombre di nuvole che attraversano il terreno, foschia nelle paludi e nei boschi all'alba e al tramonto, raggi di sole fra gli alberi, foglie, braci nella cenere, aurora sulle nevi. In città ci sono strisce pedonali, tombini che sbuffano vapore e cartacce, piccioni che si alzano in volo quando arrivi, topi di notte, droni che portano pacchi; fuori passano stormi, farfalle, pesci che saltano. Si spegne tutto da Opzioni.
+
+## Moto, auto e barche
+
+Undici mezzi: quattro moto, quattro auto, una berlina a propulsori che passa anche sull'acqua bassa, una moto d'acqua e un peschereccio. Si comprano nei garage, si provano con un'anteprima 3D, si colorano. Ognuno ha la sua accelerazione, tenuta e velocità, soffre o no lo sterrato, consuma batteria e si ricarica alle colonnine. Nel bagagliaio si carica roba, sui sedili salgono gli amici, l'autoradio cambia stazione, il pilota automatico te lo porta dove sei. Se investi qualcuno lo senti, se sbatti il mezzo si rompe, se lo distruggono lo riprendi in garage pagando. Le auto parcheggiate per strada si rubano con un grimaldello; poi serve un ricettatore che ripulisca la targa.
+
+## Mare, mappe e tesori
+
+In barca si esce dalle acque basse: si pesca al largo, si tirano su capsule di soccorso che indicano un relitto, si gettano reti a impulsi e qualche volta risponde un kraken. Con un plotter si disegnano carte del posto, con segni e nomi. Le mappe del tesoro vanno decifrate con Cartografia, raggiunte e scavate col piccone: il forziere è chiuso, trappolato e sorvegliato.
+
+## Mestieri e vita sociale
+
+Quarantanove abilità e nove mestieri. Si semina e si raccoglie, si tosa, si fila, si tesse; ci si accampa per uscire al sicuro lontano da casa; si piazzano e si disinnescano trappole; si avvelena il cibo e lo si assaggia per scoprirlo; si legge un cadavere per sapere chi è stato. Quaderni da scrivere e sigillare, bacheche in ogni piazza, scacchi, dama e dadi, barbiere, mercenari a giornata, corporazioni di mestiere con sconti. CromiaSec ed Entropia sono due fazioni nemiche con gradi, scudi e pattuglie. Bracciali, anelli, orecchini, collane ed emettitori possono contenere programmi a cariche.
 
 ## Storia, memorie ed eventi
 
@@ -96,10 +108,13 @@ Dalla pagina pubblicata la modalità solitaria funziona subito. Per collegarsi a
 | Tab, Spazio | guerra o pace, attacca il più vicino |
 | 1–0 | barra rapida: ci trascini programmi, abilità e oggetti |
 | Q, T | bersaglio: te stesso, ultimo |
-| V, Z | usa ciò che hai più vicino, prendi tutto dal contenitore aperto |
+| V, Z | usa ciò che hai più vicino (sali e scendi dai mezzi), prendi tutto dal contenitore aperto |
+| U, C, Y | chiama il tuo mezzo, clacson, autoradio |
 | G, N | gruppo, diario |
 | doppio clic sulla mappa | mette o toglie un segnaposto |
 | P I K L M J O H | personaggio, zaino, abilità, cyberdeck, mappa, registro, opzioni, guida |
+
+**Macro.** Da Opzioni, *Macro e tasti*: una sequenza di azioni (programma, abilità, oggetto, frase, bersaglio, attesa) su un tasto a scelta o nella barra rapida.
 
 Parole che funzionano parlando: `compra`, `vendi`, `insegna`, `banca`, `ritira 500`, `guardie`, `tutti seguitemi`, `tutti attaccate`, `blocca questo`, `proteggi questo`.
 
@@ -132,14 +147,19 @@ public/shared/geo.js    forma del continente, rilievi, fiumi, clima
 public/shared/engine/   il motore: combattimento, hacking, IA, artigianato, case, gilde
                         brain.js: creature e nemici; citizens.js: gente e guardie; contracts.js: incarichi; party.js: gruppi
                         story.js: trama e memorie; events.js: eventi e notizie
+                        vehicles.js: mezzi; sea.js: mare, carte e tesori; trades.js: mestieri, abilità e programmi in più
+                        social.js: fazioni, mercenari, libri, giochi; wild.js: fauna, fattorie, piastre dei sotterranei
+public/shared/vehicles.js  i mezzi e come si guidano
 public/shared/lore.js   i testi: personaggi, capitoli, memorie
 public/js/              client: renderer, interfaccia, audio
 public/js/stage.js      motore 3D (WebGL2, con ripiego sul processore)
 public/js/mesh.js       costruttore di modelli; bones.js e rig.js: scheletro e pose
 public/js/locomotion.js passo e corsa: appoggio, volo, falcata; gait.js: zampe delle creature
 public/js/moves.js      gesti: lavoro, colpi, reazioni, morti, saluti; motion.js: quando usarli
-public/js/people.js     corpi, volti, capelli, vestiti, corazze; arms.js: armi e scudi
-public/js/beasts.js     quadrupedi e droni; biped.js: mech; cyborgs.js: gang, androidi, cyborg; machines.js: cannoniere, sciami, IA
+public/js/people.js     corpi, volti, capelli, vestiti, corazze; wardrobe.js: cappelli, maschere, gioielli; arms.js: armi e scudi
+public/js/beasts.js     quadrupedi e droni; fauna.js: fattoria, rettili, mostri marini; biped.js: mech; cyborgs.js: gang, androidi, cyborg; machines.js: cannoniere, sciami, IA
+public/js/vehicles.js   moto, auto e barche; drive.js: guida, cruscotto, fari e scie
+public/js/desk.js       macro, scacchiera, carte; models.js e things.js: oggetti e arredi
 public/js/fx.js         effetti dei programmi, colpi, barriere
 public/js/city.js       edifici, porte, auto; maker.js e citywork.js: chi li costruisce fuori dal filo principale
 public/js/light.js      riflessi, chiazze di luce, coni, ombre degli edifici
@@ -148,14 +168,15 @@ public/js/dsp.js        sintesi del suono; bank.js e bankfx.js: il banco degli e
 public/js/tracks.js     i brani; music.js: chi li suona; audio.js: miscelatore e spazio
 public/js/ambience.js   che musica e che suoni ha ogni luogo
 server/                 HTTP, WebSocket, account, salvataggi
-test/                   regole, ricette, programmi, messaggi casuali, server reale, modelli, suoni, trama, eventi
+test/                   regole, ricette, programmi, messaggi casuali, server reale, modelli, suoni, trama, eventi, mezzi, mare, mestieri
 ```
 
 Il motore è uno solo. Sul server decide tutto lui e il client manda soltanto intenzioni; in solitaria gira dentro la pagina e salva in IndexedDB. La mappa nasce da un seme fisso, quindi client e server la calcolano uguale senza scaricarla.
 
 - **Aggiungere un oggetto:** una riga in `shared/items.js`, ed eventualmente la ricetta in `shared/craft.js`.
-- **Una creatura:** una voce in `shared/mobs.js` e il terreno in cui compare nella tabella `FAUNA` di `shared/terrain.js`. Il campo `v` del corpo sceglie il modello in `js/beasts.js`, `js/biped.js`, `js/cyborgs.js` o `js/machines.js`; se manca si usa `r`.
-- **Un vestito o un'arma:** la forma in `js/people.js` o `js/arms.js`.
+- **Una creatura:** una voce in `shared/mobs.js` e il terreno in cui compare nella tabella `FAUNA` di `shared/terrain.js`. Il campo `v` del corpo sceglie il modello in `js/beasts.js`, `js/fauna.js`, `js/biped.js`, `js/cyborgs.js` o `js/machines.js`; se manca si usa `r`.
+- **Un vestito o un'arma:** la forma in `js/people.js`, `js/wardrobe.js` o `js/arms.js`. Con `as` un vestito riprende il taglio di un altro.
+- **Un mezzo:** numeri in `shared/vehicles.js`, forma in `js/vehicles.js`.
 - **Una città o un sotterraneo:** `shared/atlas.js`; per la forma del continente, `shared/geo.js`. Se la geografia cambia, aumenta `MAP_VER`: i salvataggi vecchi si convertono da soli.
 - **Un capitolo o una memoria:** `shared/lore.js`.
 - **Un evento del mondo:** una funzione `ev_nome` in `shared/engine/events.js`, più il nome nella lista di `eventTick`.
@@ -167,4 +188,6 @@ Il motore è uno solo. Sul server decide tutto lui e il client manda soltanto in
 
 ## Differenze da UO
 
-Mancano barche, mappe del tesoro e cartografia, dislivelli del terreno e piani superiori calpestabili, libri e bacheche, mercenari, giochi da tavolo, gilde dell'Ordine e del Caos. Otto abilità non ci sono (Item Identification, Camping, Cartography, Enticement, Forensic Evaluation, Herding, Taste Identification, Remove Trap), e nemmeno undici incantesimi su 64 (Magic Trap, Magic Untrap, Magic Lock, Telekinesis, Arch Protection, Mass Dispel, Polymorph e i quattro elementali). In più ci sono la barra rapida, le barre vita sopra le creature e i numeri del danno; barre e numeri si spengono dalle opzioni.
+Le regole ricalcano quelle del 1999. Restano fuori i dislivelli del terreno e i piani superiori calpestabili (il mondo è piatto, le scale portano ai sotterranei), gli oggetti impilati in altezza dentro le case, un continente separato come le Terre Perdute (le sue creature sono sparse nel nostro) e il backgammon. Le fazioni sono una via di mezzo fra le gilde dell'Ordine e del Caos e quelle venute dopo.
+
+In più ci sono i mezzi a motore, la storia, gli eventi del mondo, gli incarichi, la barra rapida, le barre vita sopra le creature e i numeri del danno; barre e numeri si spengono dalle opzioni.

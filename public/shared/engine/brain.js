@@ -5,11 +5,11 @@ import { SPELLS } from '../spells.js';
 
 const key = (x, y) => y * MAP_W + x, OF = {};
 // chi sta con chi: si avvisano, si spalleggiano, si curano
-const CLANS = { raz: 'thug gunner runner runnerlord orc orccap orcmage', fogna: 'ratman lizard', cavi: 'zombie skeleton headless ghoul', omega: 'eye turretbot sentinel lich lichlord', branco: 'wolf' };
+const CLANS = { raz: 'thug gunner runner runnerlord orc orccap orcmage', fogna: 'ratman lizard', cavi: 'zombie skeleton headless ghoul', omega: 'eye elderi turretbot sentinel lich lichlord', branco: 'wolf', sciame: 'hivedrone hivewar hivequeen', serpi: 'naga nagamage', abissi: 'seaserpent deepserpent' };
 for (const k in CLANS) for (const t of CLANS[k].split(' ')) OF[t] = k;
 export const clanOf = (tp) => OF[tp] || tp;
 // chi ragiona: arretra se ferito, cerca riparo, gira attorno al bersaglio
-const SMART = new Set('thug gunner runner runnerlord predator orc orccap orcmage ratman lizard gargoyle sdaemon turretbot'.split(' ')), TALKS = new Set('thug gunner runner runnerlord predator orc orccap orcmage ratman lizard'.split(' '));
+const SMART = new Set('thug gunner runner runnerlord predator orc orccap orcmage ratman lizard gargoyle sdaemon turretbot ordtroop chatroop naga nagamage harpy'.split(' ')), TALKS = new Set('thug gunner runner runnerlord predator orc orccap orcmage ratman lizard ordtroop chatroop'.split(' '));
 const CALL = ['Qui! Ce n’è uno qui!', 'Addosso!', 'Circondatelo!', 'Compagnia!', 'Prendetelo!'], FLEE = ['Ritirata!', 'Copritemi!', 'Sto perdendo olio… cioè, sangue!', 'Mi serve una mano!'], LOST = ['Dov’è finito?', 'Era qui un attimo fa.', 'Esci fuori!', 'Non può essere lontano.'], BACK = ['Eccolo, è lui!', 'Lui! Fatelo a pezzi!'], HEAR = ['Hai sentito?', 'Che è stato?', 'Vado a vedere.'];
 
 const M = {
@@ -28,6 +28,7 @@ const M = {
     return null;
   },
   mstep(m, d) {
+    if (MOBS[m.tp].still) return false;
     if (!(d & 1) && m.human) { const it = this.doorAt(m.x + DX[d], m.y + DY[d]); if (it) { this.useDoor(m, it); m.nextMove = this.now + 420; m.d = d; return true; } }
     return this.passable(m, m.x, m.y, d) && !this.occupied(m, m.x + DX[d], m.y + DY[d]) && !this.lawBlock(m, d) && this.step(m, d, (m.pace || 400) < 300);
   },
@@ -62,7 +63,7 @@ const M = {
       if (T.ai === 'animal' && !T.aggro) { o.goal = null; o.nextMove = 0; o.bolt = this.now + 2600; o.boltAt = [x, y]; continue; } if (o.lure || chance(0.3)) continue; o.lure = [x + rnd(-2, 2), y + rnd(-2, 2)]; o.search = this.now + 11000; o.goal = null; o.nextMove = Math.min(o.nextMove || 0, this.now + rnd(200, 900)); if (TALKS.has(o.tp) && chance(0.35)) this.say(o, pick(HEAR));
     }
   },
-  snd(o, k, r = 14) { this.near(o.x, o.y, { t: 'snd', k, x: o.x, y: o.y }, r); if (r >= 20 && (k[0] === 'g' && k[1] === '_')) this.noise(o.x, o.y, 13, o.id); else if (k === 'boom' || k === 'quake') this.noise(o.x, o.y, 15); },
+  snd(o, k, r = 14) { this.near(o.x, o.y, { t: 'snd', k, x: o.x, y: o.y }, r); if (r >= 20 && (k[0] === 'g' && k[1] === '_' && !k.endsWith('bow'))) this.noise(o.x, o.y, 13, o.id); else if (k === 'boom' || k === 'quake') this.noise(o.x, o.y, 15); },
 
   // chi fa più male diventa il bersaglio, non l'ultimo che ha colpito
   aggro(t, from, amt) {

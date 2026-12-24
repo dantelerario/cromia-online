@@ -5,6 +5,8 @@ import { KEYS, GESTURES } from './rig.js';
 import { strideAt } from './locomotion.js';
 import { legsOf } from './beasts.js';
 import { DEATHS, IDLES } from './moves.js';
+import { SIZE } from './bones.js';
+export { SIZE };
 
 const { min, max, abs, exp, floor, hypot } = Math;
 const TAU_POS = 46, TAU_VEL = 58; // costanti di tempo in ms: quanto basta per smussare gli angoli senza sentire ritardo
@@ -18,7 +20,8 @@ export function move(m, now, dt) {
   const s = 1 - exp(-dt / TAU_POS), ox = m.rx, oy = m.ry; m.rx += (m.px - m.rx) * s; m.ry += (m.py - m.ry) * s; if (k >= 1 && abs(m.rx - m.x) < 0.004 && abs(m.ry - m.y) < 0.004) { m.rx = m.x; m.ry = m.y; }
   const d = hypot(m.rx - ox, m.ry - oy), v0 = m.v; m.v += (d / max(1, dt) * 1000 - m.v) * (1 - exp(-dt / TAU_VEL)); if (m.v < 0.02) m.v = 0; m.moving = m.v > 0.35; m.acc += (((m.v - v0) / max(1, dt)) * 1000 - m.acc) * (1 - exp(-dt / 80)); // spinta e frenata: il busto le sente
   // svolta: una molla senza rimbalzo, per la via più corta. turn: quanto manca alla nuova direzione, spin: velocità di rotazione (sedicesimi di giro)
-  let e = (m.d * 2 - m.vd) % 16; if (e > 8) e -= 16; else if (e < -8) e += 16; const T = dt / 1000, W = m.moving ? 21 : 15; if (abs(e) < 0.01 && abs(m.spin || 0) < 0.2) { m.vd = m.d * 2; m.spin = 0; e = 0; } else { const c = -e, q = ((m.spin || 0) + W * c) * T, x = exp(-W * T); const n = (c + q) * x; m.spin = ((m.spin || 0) - W * q) * x; m.vd = (m.d * 2 + n + 32) % 16; e = -n; } m.turn = e;
+  let e = (m.d * 2 - m.vd) % 16; if (e > 8) e -= 16; else if (e < -8) e += 16; const T = dt / 1000, rid = m.mt?.r === 'veh' && m.f & 8 ? m.mt : m.b.r === 'veh' ? m.b : null, W = rid ? (rid.cab ? 10 : 13) : m.moving ? 21 : 15; if (abs(e) < 0.01 && abs(m.spin || 0) < 0.2) { m.vd = m.d * 2; m.spin = 0; e = 0; } else { const c = -e, q = ((m.spin || 0) + W * c) * T, x = exp(-W * T); const n = (c + q) * x; m.spin = ((m.spin || 0) - W * q) * x; m.vd = (m.d * 2 + n + 32) % 16; e = -n; } m.turn = e;
+  if (rid) { const a = (m.vd * Math.PI) / 8; m.roll = ((m.roll || 0) + ((m.rx - ox) * Math.sin(a) - (m.ry - oy) * Math.cos(a) < 0 ? -d : d)) % 1000; }
   // i piedi avanzano con il terreno percorso davvero
   // passo o corsa: conta il ritmo delle caselle, non la distanza, così in diagonale non si cambia andatura
   const beat = 1000 / max(60, m.dur || 1); if (m.legs === undefined || m.legB !== m.b) { m.legB = m.b; m.legs = m.b.r === 'human' ? 1 : legsOf(m.b).ls || 0; } if (m.legs) { const go = m.moving && (m.run ? m.v > 1 : beat > 3 && m.v > 2.6) ? 1 : m.moving ? 0 : m.rb || 0; if (!m.was && m.moving) { m.rb = go; m.ph = m.side ? 0.62 : 0.12; } m.rb = (m.rb || 0) + (go - (m.rb || 0)) * (1 - exp(-dt / 110)); m.was = m.moving; m.gait = m.rb > 0.5 ? 'run' : 'walk'; } else m.gait = m.v > 3.3 || (m.run && m.v > 2.2) ? 'run' : 'walk';
@@ -43,7 +46,6 @@ export const deathOf = (x, y) => DEATHS[floor(hash2(x, y, 77) * DEATHS.length)];
 // ampiezza dei passi: chi parte o si ferma fa passi più corti
 export const amp = (m) => max(0.35, min(1, m.v / (m.gait === 'run' ? 4 : 2)));
 // quello che serve a pose() per i passi di una persona
-export const SIZE = 1.16; // un po' più grandi delle caselle: si leggono meglio
 export const paces = (m) => ({ run: m.rb || 0, st: (m.st || 1) / (SIZE * (m.b.s || 1)) });
 const CYCLE = { stand: 2560, war: 1180, ride: 1100, rideM: 520, cast: 760, medit: 4300, sit: 5200 }, HUMAN = new Set([...Object.keys(KEYS), ...GESTURES, 'shoot', 'cast', 'hit', 'die']), BEAST = new Set(['atk', 'atk2', 'shoot', 'cast', 'hit', 'hitl', 'hith', 'roar', 'dodge', ...DEATHS]), IDLE_W = IDLES.reduce((s, q) => s + q[2], 0);
 // Restituisce { a: animazione, t: frazione del ciclo o avanzamento, A: ampiezza, once: gesto che si fa una volta }
@@ -51,7 +53,8 @@ export function animation(m, now) {
   const man = m.b.r === 'human', riding = m.f & 8, loop = (a) => ({ a, t: ((now + m.id * 131) % CYCLE[a]) / CYCLE[a], A: 1 });
   if (m.hs) { if (now < m.hs[0]) now = m.hs[0]; now = now < m.hs[0] + m.hs[1] ? m.hs[0] : now - m.hs[1]; if (now > m.anT + m.anD) m.hs = null; } // il colpo che arriva si «inchioda» un istante
   if (m.an && now < m.anT + m.anD) { const S = man ? HUMAN : BEAST, a = S.has(m.an) ? m.an : man ? 'slash' : 'atk'; if (KEYS[a]) { const u = max(0, min(1, (now - m.anT) / m.anD)); return { a, t: u < 0.4 ? u * 1.3 : 0.52 + (u - 0.4) * 0.8, A: 1, once: 1 }; } return a === 'cast' ? { a, t: ((now - m.anT) % 760) / 760, A: 1, once: 1 } : { a, t: max(0, min(1, (now - m.anT) / m.anD)), A: 1, once: 1 }; }
-  if (riding && man) return loop(m.v > 1.2 ? 'rideM' : 'ride');
+  if (riding && man) return m.mt?.v === 'cormorano' ? loop('stand') : loop(m.v > 1.2 && m.mt?.r !== 'veh' ? 'rideM' : 'ride');
+  if (m.b.r === 'veh') return loop('stand');
   if (m.moving) return { a: m.gait, t: m.ph, A: m.legs ? paces(m) : amp(m) };
   if (man && !m.b.ghost) { if (m.f & 512) return loop('medit'); if (m.sit && !(m.f & 1)) return loop('sit'); }
   if (m.f & 1 && !m.b.ghost) return loop('war');

@@ -232,6 +232,7 @@ def('trainer', { n: 'manichino da allenamento', w: 30, g: 'dummy', p: 200, h: 0x
 
 // --- Case, gilde, commercio --------------------------------------------------------------------------------
 def('housedeed', { n: 'contratto immobiliare', w: 1, g: 'deed', p: 0, h: 0x40f0ff, u: 'housedeed' });
+def('boatdeed', { n: 'contratto di imbarcazione', w: 1, g: 'deed', p: 0, h: 0x3aa0ff, u: 'launch' });
 def('vendordeed', { n: 'contratto venditore', w: 1, g: 'deed', p: 1250, h: 0xffd84a, u: 'vendordeed' });
 def('guilddeed', { n: 'atto di fondazione gilda', w: 1, g: 'deed', p: 25000, h: 0xff4ad8, u: 'guilddeed' });
 def('guildstone', { n: 'terminale di gilda', w: 50, g: 'guildstone', h: 0xff4ad8, u: 'guildstone', blk: 1, lt: 3 });
@@ -256,6 +257,117 @@ fur('monitor', 'parete di monitor', 'monitor', 140, 0x40f0ff, { blk: 1, lt: 4 })
 fur('rug', 'tappeto', 'rug', 60, 0x6a2a8a, { flat: 1, w: 5 });
 fur('forgeitem', 'forno al plasma portatile', 'forge', 400, 0xff7a2a, { blk: 1, lt: 5, w: 40 });
 fur('anvilitem', 'pressa da officina', 'anvil', 300, 0x7a8498, { blk: 1, w: 40 });
+
+// ================================================================ quello che a UO non mancava
+// --- Armi: asce, coltelli da lavoro, bastoni, tiro silenzioso ---
+wp('skinner', 'bisturi da recupero', 'swords', 1, 10, 40, 5, 'scalpel', 14, 1, { x: { blade: 1 } });
+wp('butcher', 'coltello da macello', 'swords', 2, 14, 40, 5, 'butcher', 13, 1, { x: { blade: 1 } });
+wp('chopper', 'trinciante da cucina', 'swords', 2, 13, 40, 10, 'chopper', 15, 2, { x: { blade: 1 } });
+wp('dblaxe', 'ascia a doppio disco', 'swords', 5, 35, 33, 45, 'twindisc', 52, 8, { two: 1, x: { blade: 1, axe: 1 } });
+wp('execaxe', 'mannaia termica', 'swords', 6, 33, 37, 35, 'thermaxe', 48, 8, { two: 1, x: { blade: 1, axe: 1, h: 0xff7a2a } });
+wp('lbaxe', 'ascia d’assedio', 'swords', 6, 38, 30, 40, 'siegeaxe', 55, 6, { two: 1, x: { blade: 1, axe: 1 } });
+wp('thaxe', 'ascia a impulsi', 'swords', 5, 39, 30, 35, 'pulseaxe', 58, 8, { two: 1, x: { blade: 1, axe: 1, h: 0x8ad0ff } });
+wp('waraxe', 'piccozza cinetica', 'maces', 9, 27, 40, 35, 'icepick', 42, 8, { x: { blade: 1 } });
+wp('hampick', 'becco da demolizione', 'maces', 6, 33, 30, 35, 'hampick', 46, 8);
+wp('warmace', 'mazza a massa variabile', 'maces', 10, 30, 32, 30, 'flange', 44, 17, { x: { h: 0xb090ff } });
+wp('gnarled', 'bastone di cavi', 'maces', 10, 30, 33, 20, 'cablestaff', 26, 3, { two: 1, x: { mat: 'polymer' } });
+wp('crook', 'bastone da richiamo', 'maces', 3, 12, 30, 10, 'crook', 22, 4, { two: 1, x: { mat: 'polymer', h: 0x7dff5a, u: 'herd' } });
+wp('pitchfork', 'forcone a induzione', 'fencing', 4, 16, 45, 15, 'trident', 24, 11, { two: 1, x: { blade: 1 } });
+wp('bow', 'arco a carrucole', 'guns', 8, 38, 22, 20, 'cbow', 46, 6, { two: 1, range: 10, ammo: 'arrow', x: { quiet: 1, mat: 'polymer' } });
+wp('xbow', 'balestra magnetica', 'guns', 9, 43, 17, 30, 'xbow', 58, 7, { two: 1, range: 9, ammo: 'arrow', x: { quiet: 1, mat: 'polymer' } });
+def('arrow', { n: 'freccia in carbonio', np: 'frecce in carbonio', w: 0.1, st: 1, g: 'arrows', h: 0x40f0ff, p: 3 });
+def('wand', { n: 'emettitore monouso', w: 1, g: 'wand', h: 0x40f0ff, p: 120, ly: 'rh', u: 'wand', wp: { skill: 'maces', min: 2, max: 8, spd: 35, str: 5, range: 1, kind: 'wand' }, hp: 30 });
+// --- Corazza biotech: chitina coltivata sul corpo di qualcun altro ---
+def('chitin', { n: 'placca di chitina', np: 'placche di chitina', w: 1, st: 1, g: 'chitin', h: 0x7a9a5a, p: 9 });
+const BIO = { h: 0x7a9a5a };
+ar('bio_hands', 'artigli di chitina', 'chitina', 'hands', 30, 40, -1, 'gauntlets', 71, 2, 'leather', BIO);
+ar('bio_arms', 'bracciali di chitina', 'chitina', 'arms', 30, 40, -2, 'pauldrons', 87, 4, 'leather', BIO);
+ar('bio_head', 'cranio di chitina', 'chitina', 'head', 30, 40, 0, 'helm', 40, 3, 'leather', BIO);
+ar('bio_legs', 'gambali di chitina', 'chitina', 'legs', 30, 40, -4, 'greaves', 118, 7, 'leather', BIO);
+ar('bio_torso', 'carapace di chitina', 'chitina', 'torso', 30, 40, -6, 'plate', 142, 11, 'leather', BIO);
+// --- Elmi e scudi ---
+ar('hlm_street', 'casco da strada', 'composito', 'head', 20, 25, 0, 'helm', 18, 4, 'ingot', { h: 0xe8b83a });
+ar('hlm_optic', 'casco ottico', 'composito', 'head', 26, 40, 0, 'helm', 26, 5, 'ingot');
+ar('hlm_full', 'casco integrale', 'composito', 'head', 30, 40, 0, 'visorhelm', 32, 5, 'ingot', { h: 0x3a4a6a });
+ar('hlm_ant', 'casco con antenne', 'composito', 'head', 30, 40, 0, 'helm', 34, 5, 'ingot', { h: 0x5a6a5a });
+sh('sh_wood', 'scudo in polimero', 8, 20, 35, 5, 'woodsh', 0x7a6a5a);
+sh('sh_bronze', 'scudo di rottami', 10, 35, 66, 6, 'roundsh', 0xb08a50);
+sh('sh_metal', 'scudo in lamiera', 11, 45, 121, 6, 'roundsh', 0x8a94a8);
+sh('sh_heater', 'scudo a goccia', 23, 60, 231, 8, 'heatersh', 0x6a7488);
+sh('sh_order', 'scudo Aegis di CromiaSec', 30, 70, 0, 7, 'heatersh', 0x3a5ad8);
+sh('sh_chaos', 'scudo Entropia', 32, 70, 0, 5, 'chaossh', 0xff3a5a);
+// --- Vestiti. as: di quale capo riprende il taglio ---
+cl('cowboy', 'cappello da cowboy', 'head', 'hatw', 26, 0x6a4a38, { w: 1 });
+cl('kasa', 'kasa al neon', 'head', 'hatc', 30, 0xc8a86a, { w: 1 });
+cl('tophat', 'cilindro a led', 'head', 'hatt', 44, 0x2a2438, { w: 1 });
+cl('beanie', 'zuccotto', 'head', 'cap', 8, 0x3a3a4a, { w: 1 });
+cl('headband', 'fascia a led', 'head', 'bandana', 12, 0xe8e8f0, { w: 1 });
+cl('glitchhat', 'berretto da giullare glitch', 'head', 'hatj', 40, 0xff4ad8, { w: 1 });
+cl('oni', 'maschera oni', 'head', 'mask', 64, 0xd02a3a, { w: 1 });
+cl('foxmask', 'maschera da volpe', 'head', 'mask', 58, 0xf0e8e0, { w: 1 });
+cl('bearmask', 'testa di orso industriale', 'head', 'mask', 90, 0x8a5a3a, { w: 3 });
+cl('tunic', 'tunica smanicata', 'shirt', 'shirt', 18, 0x6a8a5a, { as: 'tank' });
+cl('doublet', 'panciotto imbottito', 'shirt', 'vest', 25, 0x5a3a6a, { as: 'fancyshirt' });
+cl('surcoat', 'casacca di gilda', 'waist', 'apron', 32, 0x3a5ad8);
+cl('sash', 'tracolla luminosa', 'waist', 'sash', 20, 0xff4ad8, { w: 1 });
+cl('kilt', 'kilt tattico', 'pants', 'skirt', 24, 0x4a4238, { as: 'skirt' });
+cl('gown', 'abito da sera a led', 'over', 'robe', 90, 0x3a1a5a, { as: 'shroud' });
+cl('kimono', 'kimono da strada', 'over', 'robe', 74, 0x2a3a6a, { w: 3, as: 'trench' });
+cl('sandals', 'sandali in gomma', 'feet', 'sneakers', 7, 0x5a4a3a, { w: 1, mat: 'leather' });
+cl('tallboots', 'stivali alti', 'feet', 'boots', 26, 0x3a2430, { w: 4, mat: 'leather', as: 'boots' });
+def('bracelet', { n: 'bracciale biometrico', w: 0.1, g: 'bracelet', h: 0xffd84a, ly: 'wrist', p: 27 });
+def('earrings', { n: 'orecchini a induzione', w: 0.1, g: 'earrings', h: 0x40f0ff, ly: 'ear', p: 30 });
+def('necklace', { n: 'collana di fibre', w: 0.1, g: 'necklace', h: 0xff4ad8, ly: 'neck', p: 34 });
+// --- Mare, mappe, tesori ---
+tool('maptool', 'plotter cartografico', 'plotter', 12, { u: 'craft', craft: 'carto', w: 1, h: 0x40c8ff });
+def('blankmap', { n: 'membrana vergine', np: 'membrane vergini', w: 0.2, st: 1, g: 'chart', h: 0xc8d0e0, p: 4 });
+def('chart', { n: 'mappa digitale', w: 1, g: 'chart', h: 0x40c8ff, p: 20, u: 'chart' });
+def('tmap', { n: 'mappa cifrata', w: 1, g: 'chart', h: 0xffb03a, p: 60, u: 'tmap' });
+def('sosbottle', { n: 'capsula di soccorso', w: 1, g: 'capsule', h: 0xff8a3a, p: 40, u: 'sosopen' });
+def('sos', { n: 'richiesta di soccorso', w: 1, g: 'chart', h: 0xff5a5a, p: 40, u: 'sosread' });
+def('spnet', { n: 'rete a impulsi', w: 6, g: 'net', h: 0x7de8ff, p: 180, u: 'spnet' });
+def('sextant', { n: 'sestante satellitare', w: 2, g: 'sextant', h: 0xffd84a, p: 26, u: 'sextant' });
+def('spyglass', { n: 'binocolo digitale', w: 2, g: 'spyglass', h: 0x8a94a8, p: 32, u: 'spyglass' });
+def('clock', { n: 'orologio analogico', w: 1, g: 'clock', h: 0xffd84a, p: 22, u: 'clock' });
+def('dugchest', { n: 'forziere interrato', w: 200, g: 'safe', h: 0xd8a03a, cont: 'safe', p: 0 });
+// --- Campi, filati, bivacco ---
+def('seeds', { n: 'capsula di semi', np: 'capsule di semi', w: 0.1, st: 1, g: 'seeds', h: 0x7dff5a, p: 6, u: 'seeds' });
+// piastra a pressione nei sotterranei: chi sa disinnescare la mette a dormire
+def('ftrap', { n: 'piastra sospetta', w: 255, g: 'ftrap', h: 0xff5a5a, p: 0 });
+def('crop', { n: 'coltura', w: 50, g: 'crop', h: 0x7dff5a, u: 'crop' });
+def('wool', { n: 'vello sintetico', np: 'velli sintetici', w: 1, st: 1, g: 'wool', h: 0xf0f0f8, p: 8, u: 'spin' });
+def('cotton', { n: 'balla di cotone', np: 'balle di cotone', w: 1, st: 1, g: 'wool', h: 0xe8f0e0, p: 7, u: 'spin' });
+def('yarn', { n: 'bobina di filato', np: 'bobine di filato', w: 0.3, st: 1, g: 'yarn', h: 0xd8c8f0, p: 14, u: 'weave' });
+def('wheat', { n: 'spiga idroponica', np: 'spighe idroponiche', w: 0.3, st: 1, g: 'wheat', h: 0xffd86a, p: 3, u: 'grind' });
+food('veg', 'verdura idroponica', 'verdure idroponiche', 'veg', 0x6ad84a, 4, 3);
+food('pie', 'torta sintetica', 'torte sintetiche', 'pizza', 0xd88a4a, 14, 8);
+food('omelette', 'frittata clonata', 'frittate clonate', 'pizza', 0xffe06a, 8, 5);
+def('egg', { n: 'uovo clonato', np: 'uova clonate', w: 0.2, st: 1, g: 'pearl', h: 0xf0e8d8, p: 3 });
+def('campfire', { n: 'fuoco da bivacco', w: 10, g: 'campfire', h: 0xff8a3a, lt: 6, u: 'none' });
+def('kindling', { n: 'accenditore', np: 'accenditori', w: 0.5, st: 1, g: 'kindling', h: 0xff8a3a, p: 3, u: 'kindling' });
+def('bedroll', { n: 'sacco termico', w: 5, g: 'bedroll', h: 0x3a5a8a, p: 24, u: 'bedroll', dye: 1 });
+// --- Trappole, fusti, bellezza ---
+const trapk = (id, n, h, p, k) => def(id, { n, w: 2, g: 'trapkit', h, p, u: 'trapkit', trap: k });
+trapk('trap_exp', 'carica per contenitori', 0xff7a2a, 28, 'exp'); trapk('trap_dart', 'dardo per contenitori', 0x8ad0ff, 18, 'dart'); trapk('trap_poi', 'fiala tossica per contenitori', 0x5ad85a, 34, 'poi');
+def('keg', { n: 'fusto di stimolanti', w: 15, g: 'keg', h: 0x8a94a8, p: 90, u: 'keg' });
+def('hairdye', { n: 'tintura per capelli', w: 1, g: 'dyes', h: 0xff3ad0, p: 30, u: 'hairdye' });
+// --- Carta, giochi, vita di società ---
+def('book', { n: 'quaderno digitale', w: 1, g: 'book', h: 0x5a8ad8, p: 12, u: 'book', dye: 1 });
+def('dice', { n: 'dadi a led', w: 0.5, g: 'dice', h: 0x40f0ff, p: 8, u: 'dice' });
+def('chess', { n: 'scacchiera olografica', w: 3, g: 'gameb', h: 0x40f0ff, p: 45, u: 'gameb', bd: 'chess' });
+def('checkers', { n: 'dama olografica', w: 3, g: 'gameb', h: 0xff4ad8, p: 35, u: 'gameb', bd: 'dama' });
+def('bboard', { n: 'bacheca cittadina', w: 80, g: 'bboard', h: 0x40f0ff, p: 120, u: 'bboard', blk: 1, lt: 3, furn: 1 });
+// --- Arredi in più ---
+fur('armoire', 'armadio a muro', 'armoire', 90, 0x4a5a7a, { blk: 1, cont: 'crate' });
+fur('barrel', 'fusto da carico', 'barrel', 30, 0xc87a3a, { blk: 1, cont: 'crate' });
+fur('desk', 'scrivania con terminale', 'desk', 110, 0x4a4a6a, { blk: 1, lt: 2 });
+fur('throne', 'poltrona da corpo', 'throne', 240, 0xb83a5a);
+fur('nightstand', 'comodino', 'nightst', 28, 0x6a5a8a, { blk: 1, cont: 'box' });
+fur('statue', 'statua olografica', 'statue', 320, 0x40f0ff, { blk: 1, lt: 4 });
+fur('aquarium', 'acquario mutante', 'aquarium', 280, 0x3aa0ff, { blk: 1, lt: 4 });
+fur('foldscreen', 'paravento a led', 'foldscr', 70, 0xff4ad8, { blk: 1 });
+fur('spinwheel', 'filatrice', 'spinwheel', 160, 0x8a94a8, { blk: 1, u: 'wheel', w: 20 });
+fur('loomitem', 'telaio da casa', 'loom', 220, 0x8a7a5a, { blk: 1, u: 'loom', w: 30 });
 
 def('field', { n: 'barriera', w: 0, g: 'field' });
 

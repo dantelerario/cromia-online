@@ -67,7 +67,7 @@ const M = {
   },
   callGuards(m) {
     if (!this.map.guarded(m.x, m.y)) return; let hit = false;
-    for (const o of this.mobsNear(m.x, m.y, 14)) if (!o.dead && !o.npc && !o.vendor && ((this.owner(o).pl && (this.isCrim(this.owner(o)) || this.isRed(this.owner(o)))) || (!o.pl && !o.owner && MOBS[o.tp]?.ai !== 'animal'))) { this.guardStrike(o); hit = true; }
+    for (const o of this.mobsNear(m.x, m.y, 14)) if (!o.dead && !o.npc && !o.vendor && !o.veh && ((this.owner(o).pl && (this.isCrim(this.owner(o)) || this.isRed(this.owner(o)))) || (!o.pl && !o.owner && MOBS[o.tp]?.ai !== 'animal'))) { this.guardStrike(o); hit = true; }
     if (hit) this.snd(m, 'alarm', 24); else this.sys(m, 'CromiaSec non vede criminali nei dintorni.');
   },
 
@@ -97,7 +97,7 @@ const M = {
 
   fightSkill(m) { const w = this.weapon(m); const k = w ? ITEMS[w.t].wp.skill : 'wrestling'; return m.pl || m.skills[k] ? k : 'wrestling'; },
   swingDelay(m) { const w = this.weapon(m), sp = m.pl ? (w ? ITEMS[w.t].wp.spd : 30) : w ? Math.max(28, ITEMS[w.t].wp.spd) : 30; return clamp((15000 / Math.max(1, Math.floor((m.stam + 100) * sp))) * 1000, 900, 9000); },
-  range(m) { if (!m.pl) return MOBS[m.tp].range || 1; const w = this.weapon(m); return w ? ITEMS[w.t].wp.range : 1; },
+  range(m) { if (!m.pl) return MOBS[m.tp].range || MOBS[m.tp].reach || 1; const w = this.weapon(m); return w ? ITEMS[w.t].wp.range : 1; },
 
   // Prova a colpire il bersaglio attuale (chiamata a ogni ciclo)
   trySwing(m) {
@@ -106,7 +106,7 @@ const M = {
     const r = this.range(m), d = dist(m, t);
     if (d > 18 && m.pl) { m.combatant = 0; return; }
     if (d > r || !this.canSee(m, t) || !this.sees(m, t)) return;
-    const w = this.weapon(m), W = w ? ITEMS[w.t].wp : null, ranged = m.pl ? !!W?.ammo : r > 1;
+    const w = this.weapon(m), W = w ? ITEMS[w.t].wp : null, ranged = m.pl ? !!W?.ammo : r > 1 && !MOBS[m.tp].reach;
     if (ranged && this.now - (m.movedAt || 0) < 500) return;
     if (!this.harmful(m, t)) { m.combatant = 0; return; }
     m.d = dirTo(m.x, m.y, t.x, t.y);

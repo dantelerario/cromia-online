@@ -161,4 +161,5 @@ const SP = {
   quake(w, m) { w.fx('quake', { x: m.x, y: m.y }); w.snd(m, 'quake'); for (const o of area(w, m, m, 1 + Math.floor(w.skill(m, 'hacking') / 15))) if (w.harmful(m, o, true)) w.damage(o, clamp(o.hits * 0.6, 10, o.pl ? 75 : 100), m, 'magic'); },
   resurrect(w, m, t) { if (!t.pl || !t.dead) return w.sys(m, 'Il bersaglio non è un’eco.'); if (dist(m, t) > 1) return w.sys(m, 'Devi essere più vicino.'); w.offerRes(t, w.nameOf(m)); w.snd(m, 'res'); },
 };
+export { SP, area };
 export default (W) => Object.assign(W.prototype, M);
