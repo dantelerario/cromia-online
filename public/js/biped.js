@@ -1,7 +1,8 @@
 // Creature su due gambe: usano lo scheletro dei personaggi con proporzioni, corpi e teste proprie.
 import { shade, TAU } from './mesh.js';
 import { lerp, clamp } from './bones.js';
-import { pose, humanBones } from './rig.js';
+import { pose, humanBones, Z } from './rig.js';
+import { LEG } from './locomotion.js';
 import { humanMesh, humanSpec } from './people.js';
 import { gear, lengthOf } from './arms.js';
 
@@ -12,9 +13,9 @@ const V = (l) => l.map(([z, a, f, k, y = 0, x = 0, q = 2]) => ({ x, y, z, a, f, 
 const MAP = { atk: 'slash', atk2: 'heavy', shoot: 'cast' };
 function go(o) {
   return (S, a, t, c, b) => {
-    const dv = a; if (a.startsWith('die')) a = 'die'; const an = a === 'die' ? (o.fade ? 'stand' : dv) : a === 'sniff' ? 'look' : a === 'atk' ? o.atk || MAP.atk : a === 'atk2' ? o.atk2 || MAP.atk2 : MAP[a] || a, k = { F: 0, w: !!o.arm, two: !!o.two, carry: o.carry || 'blade', len: o.arm ? lengthOf(o.arm) : 0, ...o.d }, fly = o.float && a !== 'die', P = pose(fly && (a === 'walk' || a === 'run') ? 'stand' : an, fly && (a === 'walk' || a === 'run') ? (c.now * 0.0004) % 1 : t, k), w = c.now * 0.002 + c.id, mv = clamp(c.v / 4, 0, 1);
+    const dv = a; if (a.startsWith('die')) a = 'die'; const an = a === 'die' ? (o.fade ? 'stand' : dv) : a === 'sniff' ? 'look' : a === 'atk' ? o.atk || MAP.atk : a === 'atk2' ? o.atk2 || MAP.atk2 : MAP[a] || a, k = { F: 0, w: !!o.arm, two: !!o.two, carry: o.carry || 'blade', len: o.arm ? lengthOf(o.arm) : 0, ...o.d }, fly = o.float && a !== 'die', P = pose(fly && (a === 'walk' || a === 'run') ? 'stand' : an, fly && (a === 'walk' || a === 'run') ? (c.now * 0.0004) % 1 : t, k, !fly && c.pace && (an === 'walk' || an === 'run') ? c.pace : 1), w = c.now * 0.002 + c.id, mv = clamp(c.v / 4, 0, 1);
     P.ln += (o.hunch || 0) * (1 - Math.min(1, Math.abs(P.fall) + Math.abs(P.roll))); P.hp += (o.hunch || 0) * 0.85; P.lr += o.wide || 0; P.rr += o.wide || 0; P.Lx += o.stance || 0; P.Rx += o.stance || 0; if (o.crouch && a !== 'die') P.sz -= o.crouch; if (fly) { P.sz += 0.1 + 0.035 * sin(w); P.ln += mv * 0.3; P.drag = max(P.drag, 0.25 + mv * 0.75); P.wv = c.now * 0.005; } if (o.tweak) o.tweak(P, a, t, c, w, mv);
-    humanBones(P, k, S); if (k.w && P.orb) S.p.orb = 1; if (o.after) o.after(S, P, a, t, c, w, mv, b);
+    if (c.live) c.live(P, fly); humanBones(P, k, S); if (k.w && P.orb) S.p.orb = 1; if (o.after) o.after(S, P, a, t, c, w, mv, b);
   };
 }
 // corpo umano allargato: spalle, braccia, gambe, busto, testa
@@ -59,6 +60,6 @@ HB.golem = { ...GB, mesh(M, [c, p, e]) { // rottami saldati: scatole, pneumatici
   M.loft([[0.17, 0.075], [0.195, 0.085], [0.2, 0.066]].map(([y, a]) => ({ y, z: 1.0, a, f: a })), { axis: 'y', n: 8, c: 0x4a5064, b: 2, m: 'metal' }); M.ball(0, 0.185, 1.0, 0.058, 0.026, 0.058, e, { ...G, b: 2, n: 8, m2: 5 }); M.on(4, 'metal'); M.box(0, 0.05, 1.3, 0.09, 0.09, 0.065, 0x7a6a52, { bev: 0.18 }); M.box(0, 0.1, 1.24, 0.07, 0.07, 0.025, p, { bev: 0.2 }); for (const s of S2) { M.ball(s * 0.042, 0.142, 1.312, 0.022, 0.012, 0.02, e, { ...G, n: 7, m2: 4 }); M.tube([[s * 0.07, 0, 1.35], [s * 0.1, -0.02, 1.44]], [0.012, 0.006], 0x8a4a3a, { n: 5 }); } M.box(0.03, 0.02, 1.375, 0.05, 0.05, 0.012, 0x8a5a3a);
   for (const s of S2) { const u = s < 0 ? 5 : 8, l = s < 0 ? 11 : 15, x = s * GD.sw, h = s * GD.hx; tire(x + s * 0.02, 0, 1.13, 0.13, u); M.ball(x + s * 0.066, 0, 1.13, 0.05, 0.05, 0.05, 0x8a94ac, { b: u, n: 8, m2: 4, m: 'metal' }); for (let i = 0; i < 4; i++) bit(x, (rn() - 0.5) * 0.06, 1.02 - i * 0.05, 0.06, u); for (let i = 0; i < 8; i++) bit(x + (rn() - 0.5) * 0.07, (rn() - 0.5) * 0.09, 0.78 - i * 0.034, 0.066, u + 1); M.tube([[x, -0.09, 0.95], [x + s * 0.02, -0.11, 0.78], [x, -0.08, 0.6]], 0.016, 0xb07a3a, { n: 6, m: 'metal', b: (X, y, z) => (z > 0.84 ? u : u + 1) }); M.box(x, 0, 0.42, 0.085, 0.09, 0.075, K[s < 0 ? 2 : 4], { b: u + 2, m: 'metal' }); for (let i = 0; i < 4; i++) M.box(x - s * 0.02, (i - 1.5) * 0.042, 0.335, 0.055, 0.017, 0.036, p, { b: u + 2, m: 'metal' }); for (let i = 0; i < 3; i++) bit(h, (rn() - 0.5) * 0.05, 0.62 - i * 0.07, 0.075, l); tire(h, 0.02, 0.39, 0.085, l + 1); for (let i = 0; i < 4; i++) bit(h + (rn() - 0.5) * 0.04, (rn() - 0.5) * 0.05, 0.31 - i * 0.045, 0.078, l + 1); M.box(h, 0.03, 0.055, 0.1, 0.14, 0.055, 0x5a5a62, { b: l + 2, m: 'metal' }); M.box(h, 0.16, 0.04, 0.085, 0.05, 0.04, p, { b: l + 3, m: 'metal' }); } for (let i = 0; i < 4; i++) M.tube([[-0.12 + i * 0.08, -0.12, 1.12], [-0.15 + i * 0.1, -0.22, 1.24], [-0.17 + i * 0.12, -0.24, 1.4 + (i % 2) * 0.06]], [0.013, 0.011, 0.007], 0x8a4a3a, { b: 2, n: 5, m: 'metal' }); } };
 // da costruttore a creatura: ossa, modello e altezza da cui parte la barra della vita
-export const reg = (H) => { const R = {}; for (const k in H) { const o = H[k]; R[k] = { ...o, bones: go(o), biped: 1 }; if (o.build) R[k].build = (b, c) => { const m = o.build(b, c); m.topB = 4; return m; }; else R[k].mesh = (M, c, b) => { o.mesh(M, c, b); M.topB = 4; }; } return R; };
+export const reg = (H) => { const R = {}; for (const k in H) { const o = H[k]; const q = o.d?.Z || Z; R[k] = { ...o, bones: go(o), biped: 1, ls: (q.hip - q.ank) / LEG }; if (o.build) R[k].build = (b, c) => { const m = o.build(b, c); m.topB = 4; return m; }; else R[k].mesh = (M, c, b) => { o.mesh(M, c, b); M.topB = 4; }; } return R; };
 export const BIPED = reg(HB);
 export { go, flesh, bulk, neck, cyl, STEEL };

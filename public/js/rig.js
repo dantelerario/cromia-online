@@ -1,7 +1,8 @@
 // Movimento dei personaggi umani: pose continue nel tempo, fusione tra un'animazione e l'altra, scheletro a 32 ossa.
 // x = destra, y = avanti, z = alto. Una persona è alta circa 1,75 caselle.
 import { Bones, ID, Rx, Ry, Rz, mul, app, limb, aim, lerp, clamp, ease, norm, add, sub, dot, cross, mix3 } from './bones.js';
-import { foot, joint } from './gait.js';
+import { joint } from './gait.js';
+import { gait, toe, LEG } from './locomotion.js';
 import { MOVES, more } from './moves.js';
 
 const { sin, cos, PI, max, min, abs, hypot } = Math, TAU = PI * 2;
@@ -10,9 +11,9 @@ export const B = { pel: 0, abd: 1, che: 2, nek: 3, hea: 4, lua: 5, lfa: 6, lha: 
 export const Z = { hip: 0.85, knee: 0.465, ank: 0.088, waist: 0.98, che: 1.1, neck: 1.405, head: 1.475, sho: 1.315, elb: 1.06, wri: 0.815 };
 export const LOOPS = new Set(['stand', 'look', 'wrist', 'walk', 'run', 'war', 'ride', 'rideM', 'cast', 'medit', 'sit']);
 // Quanto terreno copre un ciclo di passi, in caselle: lega i piedi al movimento vero.
-export const STRIDE = { walk: 1.72, run: 2.85 };
+export const STRIDE = { walk: 1.86, run: 3.42 };
 
-const REST = { sx: 0, sy: 0, sz: -0.008, ln: 0.02, tw: 0, hy: 0, hp: 0, hw: 0, hr: 0, Ly: 0.035, Lz: 0, Lp: 0, Lx: 0.02, La: 0.16, Ry: -0.035, Rz: 0, Rp: 0, Rx: 0.02, Ra: 0.16, lp: 0.06, lr: 0.16, le: 0.24, li: 0.12, rp: 0.06, rr: 0.16, re: 0.24, ri: 0.12, wp: 1.95, wy: 0, drag: 0, wv: 0, fall: 0, br: 0, ride: 0, rein: 0, orb: 0, holo: 0, con: 0, flash: 0, grip: 0, yaw: 0, bk: 0, roll: 0, kn: 0, sway: 0 };
+export const REST = { sx: 0, sy: 0, sz: -0.008, ln: 0.02, tw: 0, hy: 0, hp: 0, hw: 0, hr: 0, Ly: 0.035, Lz: 0, Lp: 0, Lx: 0.02, La: 0.16, Ry: -0.035, Rz: 0, Rp: 0, Rx: 0.02, Ra: 0.16, lp: 0.06, lr: 0.16, le: 0.24, li: 0.12, rp: 0.06, rr: 0.16, re: 0.24, ri: 0.12, wp: 1.95, wy: 0, drag: 0, wv: 0, fall: 0, br: 0, ride: 0, rein: 0, orb: 0, holo: 0, con: 0, flash: 0, grip: 0, yaw: 0, bk: 0, roll: 0, kn: 0, sway: 0, pr: 0, cr: 0, pp: 0, lw: 0, rw: 0 };
 const ARMED = { blade: { rp: 0.1, rr: 0.2, re: 0.55, ri: 0.05, wp: 1.12, wy: -0.08 }, long: { rp: 0.42, rr: 0.34, re: 0.95, ri: 0, wp: 3.0, wy: 0 }, heavy: { rp: 0.4, rr: 0.24, re: 1.8, ri: 0.3, wp: 4.16, wy: 0.12 }, rifle: { rp: 0.16, rr: 0.26, re: 1.68, ri: 0.42, wp: 1.0, wy: -0.75 } };
 const READY = { sz: -0.06, ln: 0.1, tw: -0.5, hy: -0.25, hw: 0.24, Ly: 0.22, Ry: -0.22, Lx: 0.04, Rx: 0.06, Rp: 0.2, rp: 0.62, rr: 0.42, re: 1.45, ri: 0.72, wp: 1.38, wy: -0.5, grip: 1 };
 const GUARD = { sz: -0.06, ln: 0.12, tw: -0.28, hy: -0.2, hw: 0.2, Ly: 0.21, Lx: 0.04, Ry: -0.23, Rx: 0.06, Rp: 0.25, lp: 0.55, lr: 0.24, le: 1.35, li: 0.5, rp: 0.5, rr: 0.34, re: 1.15, ri: 0.15, wp: 2.3, wy: -0.15, grip: 1 };
@@ -28,7 +29,7 @@ export const KEYS = {
 };
 Object.assign(KEYS, more(GUARD));
 export const GESTURES = Object.keys(MOVES);
-export const mixP = (a, b, t) => { const r = {}; for (const k in REST) r[k] = lerp(a[k] ?? REST[k], b[k] ?? REST[k], t); r.strike = b.strike; r.wv = b.wv; return r; };
+const mixP = (a, b, t) => { const r = {}; for (const k in REST) r[k] = lerp(a[k] ?? REST[k], b[k] ?? REST[k], t); r.strike = b.strike; r.wv = b.wv; return r; };
 function keyed(l, t) { let i = 0; while (i < l.length - 2 && t > l[i + 1][0]) i++; const [t0, a] = l[i], [t1, b] = l[i + 1], k = clamp((t - t0) / (t1 - t0), 0, 1), r = mixP(a, b, i === 1 ? k * k * (3 - 2 * k) : ease(k)); r.grip = 1; return r; }
 const curve = (l, t) => { const x = clamp(t, 0, 1) * (l.length - 1), i = min(l.length - 2, Math.floor(x)); return lerp(l[i], l[i + 1], x - i); };
 
@@ -36,12 +37,8 @@ const curve = (l, t) => { const x = clamp(t, 0, 1) * (l.length - 1), i = min(l.l
 export function pose(anim, t, g, A = 1) {
   const w = t * TAU, H = g.w ? ARMED[g.gun ? (g.two ? 'rifle' : 'blade') : g.carry || 'blade'] : null, P = { ...REST, ...H };
   switch (anim) {
-    case 'walk': case 'run': {
-      const run = anim === 'run', S = (run ? 0.47 : 0.39) * A, duty = run ? 0.38 : 0.58, L = foot(t, S, duty, (run ? 0.27 : 0.12) * A), R = foot(t + 0.5, S, duty, (run ? 0.27 : 0.12) * A), sw = cos(w + (run ? 0.25 : 0)) * A; // sw > 0: gamba sinistra avanti
-      [P.Ly, P.Lz, P.Lp] = L; [P.Ry, P.Rz, P.Rp] = R; P.Lx = P.Rx = run ? -0.028 : -0.008; P.La = P.Ra = 0.06; P.sx = -sin(w) * (run ? 0.012 : 0.022) * A; P.sz = run ? (-0.06 + 0.05 * cos(2 * w - 2.2)) * A : (-0.032 + 0.02 * -cos(2 * w)) * A; P.ln = run ? 0.27 * A : 0.07; P.hp = run ? 0.16 : 0.03; P.hy = sw * (run ? 0.22 : 0.16); P.tw = -sw * (run ? 0.38 : 0.24); P.hw = sw * 0.14; P.hr = sin(w) * 0.03;
-      const am = run ? 0.95 : 0.52; P.lp = -sw * am + (run ? 0.08 : 0.04); P.le = run ? 1.45 - sw * 0.3 : 0.32 + max(0, -sw) * 0.3; P.li = run ? 0.4 : 0.16; P.lr = run ? 0.22 : 0.15; if (g.w) { const q = g.carry === 'blade' || g.gun ? 0.45 : 0.14; P.rp = H.rp + sw * am * q; P.re = H.re + (q > 0.2 && run ? 0.5 : 0); P.rr = H.rr + (run ? 0.04 : 0); P.wp = H.wp + sw * 0.08 + (run ? (g.carry === 'long' ? -0.42 : g.carry === 'heavy' ? 0 : 0.25) : 0); } else { P.rp = sw * am + (run ? 0.08 : 0.04); P.re = run ? 1.45 + sw * 0.3 : 0.32 + max(0, sw) * 0.3; P.ri = run ? 0.4 : 0.16; P.rr = run ? 0.22 : 0.15; }
-      P.drag = run ? A : 0.42 * A; P.wv = w; break;
-    }
+    // A: ampiezza (numero) oppure { st: lunghezza del ciclo, run: 0 passo .. 1 corsa }
+    case 'walk': case 'run': { const n = typeof A === 'number', r = anim === 'run' ? 1 : 0, z = g.Z || Z; gait(P, t, { run: n ? r : A.run, st: (n ? (STRIDE[anim] / 1.16) * A * (g.Z ? (z.hip - z.ank) / LEG : 1) : A.st), ls: (z.hip - z.ank) / LEG, hx: g.hx, H, carry: g.carry, gun: g.gun, two: g.two }); break; }
     case 'stand': case 'look': case 'wrist': {
       const b = sin(w), k = anim === 'stand' ? 0 : ease(min(1, min(t, 1 - t) * 5)), q = anim === 'stand' ? b : sin(w * 2); P.sz = -0.012 + 0.006 * q; P.br = q; P.sx = 0.012; P.Rx = 0.04; P.Ly = 0.05; P.Ry = -0.04; P.lr += 0.02 * q; P.rr += 0.02 * q; P.ln = 0.015 + 0.012 * q; P.wv = w; P.drag = 0.02;
       if (anim === 'look') { P.hw = sin(w) * 0.95 * k; P.tw = P.hw * 0.25; P.hp = 0.06 * k; } if (anim === 'wrist') { P.lp = lerp(P.lp, 0.75, k); P.le = lerp(P.le, 1.55, k); P.li = lerp(P.li, 0.85, k); P.hp = -0.3 * k; P.hw = 0.25 * k; P.holo = clamp(k * 4 - 3, 0, 1); } break;
@@ -64,7 +61,7 @@ const GRIP = 0.062;
 // Riempie lo scheletro. k = { F, w, two, gun, shield, off, len }. Restituisce i punti utili alla scena
 export function humanBones(P, k, out = new Bones(32)) {
   const { sw, hx } = k.sw ? k : dims(k.F), D = k.Z || Z, UA = D.sho - D.elb, FA = D.elb - D.wri, TH = D.hip - D.knee, SH = D.knee - D.ank, S = out, ln = P.ln, dr = P.drag, wv = P.wv, up0 = P.ride * 0.06;
-  const bk = P.bk, Ap = mul(Ry(bk * 0.4), Rx(ln * 0.4), Rz(P.hy)), Aa = mul(Ry(bk * 0.75), Rx(ln * 0.75), Rz(lerp(P.hy, P.tw, 0.45))), Ac = mul(Ry(bk), Rx(ln * 1.12), Rz(P.tw)), An = mul(Rx(ln * 0.8 - P.hp * 0.4), Rz(P.tw * 0.7 + P.hw * 0.4)), Ah = mul(Rz(P.tw * 0.45 + P.hw), Rx(ln * 0.45 - P.hp), Ry(P.hr));
+  const bk = P.bk, Ap = mul(Ry(bk * 0.4 + P.pr), Rx(ln * 0.4 + P.pp), Rz(P.hy)), Aa = mul(Ry(bk * 0.75 + (P.pr + P.cr) * 0.5), Rx(ln * 0.75 + P.pp * 0.4), Rz(lerp(P.hy, P.tw, 0.45))), Ac = mul(Ry(bk + P.cr), Rx(ln * 1.12), Rz(P.tw)), An = mul(Rx(ln * 0.8 - P.hp * 0.4), Rz(P.tw * 0.7 + P.hw * 0.4)), Ah = mul(Rz(P.tw * 0.45 + P.hw), Rx(ln * 0.45 - P.hp), Ry(P.hr));
   const o0 = [0, 0, D.hip], p0 = [P.sx, P.sy, D.hip + P.sz + up0], go = (o, A, p, q) => add(p, app(A, [q[0] - o[0], q[1] - o[1], q[2] - o[2]]));
   const oa = [0, 0, D.waist - 0.02], pa = go(o0, Ap, p0, oa), oc = [0, 0, D.che], pc = go(oa, Aa, pa, oc), on = [0, -0.012, D.neck - 0.02], pn = go(oc, Ac, pc, on), oh = [0, 0.004, D.head], ph = go(on, An, pn, oh);
   S.set(0, o0, Ap, p0); S.set(1, oa, Aa, pa); S.set(2, oc, Ac, pc, 1 + P.br * 0.004); S.set(3, on, An, pn); S.set(4, oh, Ah, ph); S.p = { hea: ph };
@@ -75,7 +72,7 @@ export function humanBones(P, k, out = new Bones(32)) {
   for (const [s, i] of [[-1, 11], [1, 15]]) {
     const K = s < 0 ? 'L' : 'R', oH = [s * hx, 0, D.hip], pH = go(o0, Ap, p0, oH), fp = P[K + 'p'], an = [s * (hx + P[K + 'x']) + P.sx * 0.3, P[K + 'y'] - max(0, fp) * 0.045, D.ank + P[K + 'z'] + max(0, fp) * 0.075], [kn, a2] = joint(pH, an, TH, SH, [s * (P.ride ? 0.7 : 0.1 + P.kn * 1.5) + sin(s * P[K + 'a']) * 0.6, 1 - P.kn * 0.7, 0.05 + P.kn * 0.35]);
     const gx = norm(add(Ap[0], [0, 0, 0])), d1 = add(kn, pH, -1), d2 = add(a2, kn, -1), G = P.ride ? norm([Ap[0][0], Ap[0][1], -0.2 * s]) : gx, A1 = limb(d1, G), A2 = limb(d2, A1[0]); S.set(i, oH, A1, pH); S.set(i + 1, [s * hx, 0, D.knee], A2, kn);
-    const ya = -s * P[K + 'a'] + P.hy * 0.35, Af = mul(Rz(ya), Rx(fp)), oF = [s * hx, 0, D.ank]; S.set(i + 2, oF, Af, a2); const oT = [s * hx, 0.085, 0.03], pT = go(oF, Af, a2, oT); S.set(i + 3, oT, mul(Rz(ya), Rx(fp > 0 ? fp * 0.25 : fp)), pT); leg[K] = Math.atan2(d1[1], -d1[2]);
+    const ya = -s * P[K + 'a'] + P.hy * 0.15, Af = mul(Rz(ya), Rx(fp)), oF = [s * hx, 0, D.ank]; S.set(i + 2, oF, Af, a2); const oT = [s * hx, 0.085, 0.03], pT = go(oF, Af, a2, oT); S.set(i + 3, oT, mul(Rz(ya), Rx(toe(fp))), pT); leg[K] = Math.atan2(d1[1], -d1[2]);
   }
   // braccia
   const arm = {}, right = Ac[0], dir = (x, y, z) => app(Ac, [x, y, z]);
@@ -87,7 +84,7 @@ export function humanBones(P, k, out = new Bones(32)) {
   // arma: direzione e taglio
   let wd = dir(sin(P.wy) * sin(P.wp), cos(P.wy) * sin(P.wp), -cos(P.wp)); wd = norm(wd); const up = abs(P.fall) < 0.35 && abs(P.roll) < 0.35, R = arm.r, L = arm.l, on2 = up && k.w;
   const hand = (H, o, d, held) => { // mano: chiusa sull'impugnatura oppure morbida
-    const f = norm(add(H.hd, H.el, -1)), s = H.s; let A; if (held) { const c = abs(dot(f, d)), z = norm(add([-f[0] * (1.05 - c), -f[1] * (1.05 - c), -f[2] * (1.05 - c)], Ac[2], c * c * 0.8)); A = aim(d, z); A = [cross(A[2], norm(add(z, A[2], -dot(z, A[2])))), A[2], A[1]]; } else A = mul(limb(f, right), Rx(-0.12), Rz(s * 0.35)); return A; };
+    const f = norm(add(H.hd, H.el, -1)), s = H.s; let A; if (held) { const c = abs(dot(f, d)), z = norm(add([-f[0] * (1.05 - c), -f[1] * (1.05 - c), -f[2] * (1.05 - c)], Ac[2], c * c * 0.8)); A = aim(d, z); A = [cross(A[2], norm(add(z, A[2], -dot(z, A[2])))), A[2], A[1]]; } else A = mul(limb(f, right), Rx(-0.12 + (s < 0 ? P.lw : P.rw)), Rz(s * 0.35)); return A; };
   let edge = cross(wd, right); edge = hypot(...edge) < 0.3 ? dir(0, 0, -1) : norm(edge); if (k.gun && edge[2] < 0) edge = [-edge[0], -edge[1], -edge[2]];
   const AR = hand(R, null, k.gun ? edge : wd, on2 && k.w), gR = add(R.hd, AR[2], -GRIP); 
   const Aw = aim(wd, edge), two = k.two && on2 && (P.grip > 0.5 || k.gun); if (two) { let hd, q = k.gun ? 0.3 : -0.24; for (; ; q -= 0.03) { const t = add(gR, wd, q); hd = add(t, k.gun ? [0, 0, -1] : AR[2], k.gun ? GRIP * 0.55 : GRIP); if (!k.gun || q < 0.13 || hypot(...sub(hd, L.sh)) < UA + FA - 0.004) break; } const [el, h2] = joint(L.sh, hd, UA, FA, [-0.6, -0.25, -1]); L.el = el; L.hd = h2; }

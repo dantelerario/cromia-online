@@ -16,6 +16,8 @@ Persone, vestiti, corazze, armi e creature sono modelli 3D low-poly scolpiti dal
 
 Le regole sono quelle di Ultima Online, l'ambientazione no. Al posto di draghi, demoni e orchi ci sono cannoniere d'assalto, cyberpsicopatici, Razziatori, androidi, sciami di droni e IA impazzite. Al posto degli incantesimi, 53 programmi lanciati dal cyberdeck: scariche EMP, lance al plasma, laser orbitali, virus, naniti. Le armi sono 35: lame monofilari, motoseghe, martelli pneumatici e bastoni taser accanto a revolver, pistole smart, fucili d'assalto, di precisione, tesla e a rotaia. Sopra i vestiti di strada si portano kevlar, fibra, composito ed esoscheletri.
 
+Passo e corsa seguono la meccanica vera: il piede in appoggio resta fermo a terra e rotola dal tallone alla punta, fra un appoggio e l'altro della corsa c'è una fase di volo, le spalle vanno al contrario del bacino, chi accelera allunga la falcata. Nelle svolte la testa arriva prima del corpo; fermandosi si fa l'ultimo passo. Da un movimento all'altro si passa con una molla che conserva la velocità di ogni articolazione, senza dissolvenze.
+
 I colpi si alternano secondo l'arma impugnata e il danno arriva quando la lama arriva. Si schiva, si para, si estrae e si rinfodera; in guerra si cammina con l'arma alta. Chi lavora ha il suo gesto (piccone, sega, canna, martello, cyberdeck, bende), e così le creature: urlano quando ti vedono, balzano, fiutano, cadono in modi diversi.
 
 Senza scheda video il gioco parte lo stesso: disegna gli stessi modelli con il processore, a dettaglio ridotto. Il dettaglio si regola in Opzioni; su *Automatico* scende da solo se il computer non tiene il passo.
@@ -101,6 +103,7 @@ public/shared/engine/   il motore: combattimento, hacking, IA, artigianato, case
 public/js/              client: renderer, interfaccia, audio
 public/js/stage.js      motore 3D (WebGL2, con ripiego sul processore)
 public/js/mesh.js       costruttore di modelli; bones.js e rig.js: scheletro e pose
+public/js/locomotion.js passo e corsa: appoggio, volo, falcata; gait.js: zampe delle creature
 public/js/moves.js      gesti: lavoro, colpi, reazioni, morti, saluti; motion.js: quando usarli
 public/js/people.js     corpi, volti, capelli, vestiti, corazze; arms.js: armi e scudi
 public/js/beasts.js     quadrupedi e droni; biped.js: mech; cyborgs.js: gang, androidi, cyborg; machines.js: cannoniere, sciami, IA

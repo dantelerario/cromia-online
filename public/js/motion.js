@@ -1,12 +1,13 @@
 // Stato di movimento di ogni figura: posizione levigata, svolte graduali, velocità, fase dei passi, scelta dell'animazione.
 import { ITEMS } from '../shared/items.js';
 import { hash2 } from '../shared/const.js';
-import { KEYS, STRIDE, GESTURES } from './rig.js';
+import { KEYS, GESTURES } from './rig.js';
+import { strideAt } from './locomotion.js';
+import { legsOf } from './beasts.js';
 import { DEATHS, IDLES } from './moves.js';
 
 const { min, max, abs, exp, floor, hypot } = Math;
 const TAU_POS = 46, TAU_VEL = 58; // costanti di tempo in ms: quanto basta per smussare gli angoli senza sentire ritardo
-const QUAD = new Set(['rat', 'cat', 'dog', 'bear']);
 
 export const place = (o, x, y) => { o.px = o.fx = o.rx = x; o.py = o.fy = o.ry = y; o.v = o.acc = 0; o.dur = 1; };
 export const slide = (o, now, dur) => { o.fx = o.px ?? o.rx; o.fy = o.py ?? o.ry; o.mt0 = now; o.dur = dur; };
@@ -16,14 +17,16 @@ export function move(m, now, dt) {
   const k = min(1, (now - m.mt0) / m.dur); m.px = m.fx + (m.x - m.fx) * k; m.py = m.fy + (m.y - m.fy) * k;
   const s = 1 - exp(-dt / TAU_POS), ox = m.rx, oy = m.ry; m.rx += (m.px - m.rx) * s; m.ry += (m.py - m.ry) * s; if (k >= 1 && abs(m.rx - m.x) < 0.004 && abs(m.ry - m.y) < 0.004) { m.rx = m.x; m.ry = m.y; }
   const d = hypot(m.rx - ox, m.ry - oy), v0 = m.v; m.v += (d / max(1, dt) * 1000 - m.v) * (1 - exp(-dt / TAU_VEL)); if (m.v < 0.02) m.v = 0; m.moving = m.v > 0.35; m.acc += (((m.v - v0) / max(1, dt)) * 1000 - m.acc) * (1 - exp(-dt / 80)); // spinta e frenata: il busto le sente
-  // svolta: un sedicesimo di giro per volta, per la via più corta
-  let e = (m.d * 2 - m.vd) % 16; if (e > 8) e -= 16; else if (e < -8) e += 16; const r = (dt / 1000) * (abs(e) > 4 ? 60 : 38); m.vd = abs(e) <= r ? m.d * 2 : (m.vd + (e > 0 ? r : -r) + 16) % 16; m.turn = (m.turn || 0) + (e - (m.turn || 0)) * (1 - exp(-dt / 90));
+  // svolta: una molla senza rimbalzo, per la via più corta. turn: quanto manca alla nuova direzione, spin: velocità di rotazione (sedicesimi di giro)
+  let e = (m.d * 2 - m.vd) % 16; if (e > 8) e -= 16; else if (e < -8) e += 16; const T = dt / 1000, W = m.moving ? 21 : 15; if (abs(e) < 0.01 && abs(m.spin || 0) < 0.2) { m.vd = m.d * 2; m.spin = 0; e = 0; } else { const c = -e, q = ((m.spin || 0) + W * c) * T, x = exp(-W * T); const n = (c + q) * x; m.spin = ((m.spin || 0) - W * q) * x; m.vd = (m.d * 2 + n + 32) % 16; e = -n; } m.turn = e;
   // i piedi avanzano con il terreno percorso davvero
-  m.gait = m.v > 3.3 || (m.run && m.v > 2.2) ? 'run' : 'walk'; m.ph = (m.ph + d / stride(m)) % 1;
+  // passo o corsa: conta il ritmo delle caselle, non la distanza, così in diagonale non si cambia andatura
+  const beat = 1000 / max(60, m.dur || 1); if (m.legs === undefined || m.legB !== m.b) { m.legB = m.b; m.legs = m.b.r === 'human' ? 1 : legsOf(m.b).ls || 0; } if (m.legs) { const go = m.moving && (m.run ? m.v > 1 : beat > 3 && m.v > 2.6) ? 1 : m.moving ? 0 : m.rb || 0; if (!m.was && m.moving) { m.rb = go; m.ph = m.side ? 0.62 : 0.12; } m.rb = (m.rb || 0) + (go - (m.rb || 0)) * (1 - exp(-dt / 110)); m.was = m.moving; m.gait = m.rb > 0.5 ? 'run' : 'walk'; } else m.gait = m.v > 3.3 || (m.run && m.v > 2.2) ? 'run' : 'walk';
+  m.st = stride(m); m.ph = (m.ph + d / m.st) % 1;
 }
 function stride(m) {
-  const b = m.b, s = (b.s || 1) * 1.1, run = m.gait === 'run'; if (b.r === 'human') return STRIDE[run ? 'run' : 'walk'] * (b.s || 1) * (0.55 + 0.45 * amp(m));
-  if (QUAD.has(b.r)) return s * (run ? 1.35 : 0.72) * (b.r === 'bear' ? 1.15 : 1); if (b.r === 'spider') return s * (run ? 1.1 : 0.7); if (b.r === 'snake') return s * 0.9; return s * (run ? 1.75 : 1.12);
+  const b = m.b, s = (b.s || 1) * 1.1, run = m.gait === 'run'; if (m.legs) return strideAt(max(m.v, 0.8), m.rb || 0, (b.s || 1) * m.legs); const L = legsOf(b, run); if (L.st) return L.st * SIZE * (b.s || 1);
+  if (b.r === 'snake') return s * 0.9; return s * (run ? 1.75 : 1.12);
 }
 
 // Che gesto fare per un colpo: dipende dall'arma, e i colpi si alternano.
@@ -39,13 +42,16 @@ export const deathOf = (x, y) => DEATHS[floor(hash2(x, y, 77) * DEATHS.length)];
 
 // ampiezza dei passi: chi parte o si ferma fa passi più corti
 export const amp = (m) => max(0.35, min(1, m.v / (m.gait === 'run' ? 4 : 2)));
+// quello che serve a pose() per i passi di una persona
+export const SIZE = 1.16; // un po' più grandi delle caselle: si leggono meglio
+export const paces = (m) => ({ run: m.rb || 0, st: (m.st || 1) / (SIZE * (m.b.s || 1)) });
 const CYCLE = { stand: 2560, war: 900, ride: 1100, rideM: 520, cast: 760, medit: 4300, sit: 5200 }, HUMAN = new Set([...Object.keys(KEYS), ...GESTURES, 'shoot', 'cast', 'hit', 'die']), BEAST = new Set(['atk', 'atk2', 'shoot', 'cast', 'hit', 'hitl', 'hith', 'roar', 'dodge', ...DEATHS]), IDLE_W = IDLES.reduce((s, q) => s + q[2], 0);
 // Restituisce { a: animazione, t: frazione del ciclo o avanzamento, A: ampiezza, once: gesto che si fa una volta }
 export function animation(m, now) {
   const man = m.b.r === 'human', riding = m.f & 8, loop = (a) => ({ a, t: ((now + m.id * 131) % CYCLE[a]) / CYCLE[a], A: 1 });
   if (m.an && now < m.anT + m.anD) { const S = man ? HUMAN : BEAST, a = S.has(m.an) ? m.an : man ? 'slash' : 'atk'; return a === 'cast' ? { a, t: ((now - m.anT) % 760) / 760, A: 1, once: 1 } : { a, t: max(0, min(1, (now - m.anT) / m.anD)), A: 1, once: 1 }; }
   if (riding && man) return loop(m.v > 1.2 ? 'rideM' : 'ride');
-  if (m.moving) return { a: m.gait, t: m.ph, A: amp(m) };
+  if (m.moving) return { a: m.gait, t: m.ph, A: m.legs ? paces(m) : amp(m) };
   if (man && !m.b.ghost) { if (m.f & 512) return loop('medit'); if (m.sit && !(m.f & 1)) return loop('sit'); }
   if (m.f & 1 && !m.b.ghost) return loop('war');
   if (man && !m.b.ghost) { const q = now + m.id * 777, slot = floor(q / 8600), u = q % 8600, h = hash2(m.id, slot, 9); if (h < 0.52) { let w = (h / 0.52) * IDLE_W; for (const [a, d, k] of IDLES) if ((w -= k) <= 0) return u < d ? { a, t: u / d, A: 1 } : loop('stand'); } }

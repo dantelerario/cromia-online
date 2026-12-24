@@ -1,8 +1,8 @@
 // Meccanica dei passi, comune a persone e creature.
 const { sin, max, min, PI, hypot, sqrt, floor } = Math, lerp = (a, b, t) => a + (b - a) * t, ease = (t) => t * t * (3 - 2 * t);
 
-// Un piede: in appoggio scorre all'indietro alla velocità del terreno, in volo torna avanti piegando il ginocchio.
-export function foot(ph, S, duty, lift) { ph -= floor(ph); if (ph < duty) { const t = ph / duty; return [S * (1 - 2 * t), 0, t > 0.62 ? (t - 0.62) * 2.1 : t < 0.14 ? (t - 0.14) * 2.6 : 0]; } const t = (ph - duty) / (1 - duty); return [S * (2 * ease(t) - 1), lift * sin(PI * min(1, t * 1.08)) * (1.15 - t * 0.5), lerp(0.85, -0.34, ease(min(1, t * 1.15)))]; }
+// Un piede: in appoggio scorre all'indietro alla velocità del terreno, in volo torna avanti piegando il ginocchio. Stacco e appoggio hanno la velocità del terreno, quindi niente strappi.
+export function foot(ph, S, duty, lift) { ph -= floor(ph); if (ph < duty) { const t = ph / duty; return [S * (1 - 2 * t), 0, t > 0.62 ? (t - 0.62) * 2.1 : t < 0.14 ? (t - 0.14) * 2.6 : 0]; } const t = (ph - duty) / (1 - duty), m = ((-2 * S) / duty) * (1 - duty) * 0.75, q = t * t, c = q * t; return [S * (6 * q - 4 * c - 1) + m * (2 * c - 3 * q + t), lift * sin(PI * min(1, t * 1.08)) * (1.15 - t * 0.5), lerp(0.85, -0.34, ease(min(1, t * 1.15)))]; }
 
 // Due ossa e un bersaglio: dove va il ginocchio (o il gomito).
 export function joint(a, b, l1, l2, bend) {

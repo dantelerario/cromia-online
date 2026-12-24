@@ -20,10 +20,13 @@ const legO = (D, i) => { const [s, f] = LEG[i]; return [s * (f ? D.wx : D.wh), f
 const wLeg = (D, i) => { const b = LEG[i][2], z0 = D.l1 + D.l2 + D.an, k = z0 - D.l1, a = D.an, e = 0.032; return (x, y, z) => (z > k + e ? [b, b, 0] : z > k - e ? [b, b + 1, (k + e - z) / (2 * e)] : z > a + e * 0.7 ? [b + 1, b + 1, 0] : z > a - e * 0.7 ? [b + 1, b + 2, (a + e * 0.7 - z) / (1.4 * e)] : [b + 2, b + 2, 0]); };
 const wSpine = (D) => (x, y) => { const m = (D.hy + D.fy) / 2, k = clamp((y - m + 0.09) / 0.18, 0, 1); return [0, 1, k]; };
 
+// trotto (o passo, per i più pesanti) e galoppo: S mezza falcata, du parte del ciclo in appoggio
+const quadGait = (D, run) => (run ? { S: 0.265 * D.st, du: 0.33 } : D.slow ? { S: 0.17 * D.st, du: 0.62 } : { S: 0.205 * D.st, du: 0.47 });
 function quadBones(S, D, a, t, c) {
   const mv = a === 'walk' || a === 'run', run = a === 'run', w = t * TAU, br = sin(w); let sy = 0, sz = 0, pi = 0, ya = 0, nk = 0, hd = 0, hw = 0, jaw = 0.03, tp = 0.2, tw = 0, sp = 0; const L = [];
-  for (let i = 0; i < 4; i++) { const [s, f] = LEG[i]; let F = [0, 0, 0]; if (mv) { const ph = run ? (f ? 0.5 : 0) + (s > 0 ? 0.12 : 0) : (f ? 0.25 : 0) + (s > 0 ? 0.5 : 0); F = foot(t + ph, (run ? 0.3 : 0.15) * D.st, run ? 0.42 : 0.64, (run ? 0.13 : 0.07) * D.st); } L.push(F); }
-  if (mv) { sz = run ? 0.035 * cos(w - 1) * D.st : 0.008 * cos(2 * w); pi = run ? 0.1 * sin(w - 0.6) : 0; sp = run ? 0.16 * sin(w) : 0; ya = run ? 0 : 0.05 * sin(w); nk = run ? 0.12 - 0.08 * sin(w) : 0.05 * sin(2 * w); hd = -nk * 0.7; hw = -ya; tp = run ? -0.35 : 0.1; tw = 0.25 * sin(w * (run ? 1 : 2)); }
+  for (let i = 0; i < 4; i++) { const [s, f] = LEG[i]; let F = [0, 0, 0]; if (mv) { const g = quadGait(D, run), ph = run ? (f ? 0.5 : 0) + (s > 0 ? 0.12 : 0) : D.slow ? (f ? 0.25 : 0) + (s > 0 ? 0.5 : 0) : (f ? 0.03 : 0) + ((s > 0) !== !!f ? 0.5 : 0); F = foot(t + ph, g.S, g.du, (run ? 0.14 : D.slow ? 0.07 : 0.09) * D.st); } L.push(F); }
+  if (mv) { sz = (run ? 0.022 * cos(2 * w - 4.4) + 0.016 * cos(w - 5.6) : -0.013 * cos(2 * w - 2.9)) * D.st; pi = run ? 0.09 * cos(w - 3.7) : 0.012 * sin(2 * w); sp = run ? -0.19 * cos(w - 5.78) : 0; ya = run ? 0 : 0.05 * sin(w); nk = run ? 0.14 - 0.12 * cos(w - 3.7) : 0.035 * cos(2 * w - 2.5) + 0.03; // al galoppo la schiena si inarca e si distende, il collo compensa
+    hd = -nk * 0.7; hw = -ya; tp = run ? -0.35 : 0.1; tw = 0.25 * sin(w * (run ? 1 : 2)); }
   else if (a === 'stand' || a === 'war') { sz = 0.004 * br - (a === 'war' ? 0.03 : 0); nk = 0.03 * br + (a === 'war' ? 0.18 : 0); hd = -0.02 * br - (a === 'war' ? 0.15 : 0); hw = 0.28 * sin(c.now * 0.0007 + c.id) * (a === 'war' ? 0.2 : 1); tw = 0.35 * sin(c.now * 0.004 * (D.wag || 1) + c.id); jaw = a === 'war' ? 0.35 : 0.03 + 0.02 * br; }
   else if (a === 'atk') { const q = along([0, -0.6, 1, 0.7, 0], t); sy = 0.16 * q * D.st; sz = 0.05 * max(0, q); pi = -0.22 * max(0, q) + 0.1 * max(0, -q); nk = 0.35 * q; hd = -0.3 * max(0, q) + 0.3 * max(0, -q); jaw = 0.05 + 0.75 * bump(t, 0.1, 0.62); L[0] = [0.16 * max(0, q) * D.st, 0.14 * bump(t, 0.2, 0.6), 0]; L[1] = [0.1 * max(0, q), 0.05 * bump(t, 0.25, 0.7), 0]; tp = -0.2; }
   else if (a === 'atk2') { const u = bump(t, 0, 0.56), s = bump(t, 0.38, 0.86); pi = -0.62 * u + 0.12 * s; sy = (0.05 * u + 0.17 * s) * D.st; nk = -0.12 * u + 0.42 * s; hd = -0.3 * s; jaw = 0.1 + 0.7 * s; L[0] = [(0.1 + 0.12 * s) * D.st, 0.42 * u * D.st, 0.3 * u]; L[1] = [(0.16 + 0.08 * s) * D.st, 0.34 * u * D.st, 0.3 * u]; tp = -0.3 * u; }
@@ -36,7 +39,7 @@ function quadBones(S, D, a, t, c) {
   else if (a === 'hit') { const q = bump(t); sy = -0.07 * q; pi = -0.14 * q; nk = -0.4 * q; hw = 0.5 * q; jaw = 0.4 * q; sz = -0.03 * q; }
   else if (a === 'die') { sz = -0.05 * bump(t, 0, 0.5); jaw = 0.25 * t; nk = 0.25 * t; tp = -0.4 * t; hd = 0.2 * t; }
   const dead = a === 'die' ? ease(clamp(t * 1.25, 0, 1)) : 0, mz = D.hz;
-  S.set(0, [0, D.hy, mz], mul(Rz(ya), Rx(pi + sp)), [0, D.hy + sy, mz + sz + (run ? 0.02 * sin(w) : 0)]); S.set(1, [0, D.fy, mz], mul(Rz(-ya), Rx(pi - sp)), [0, D.fy + sy, mz + sz - pi * (D.fy - D.hy) * 0.7]);
+  S.set(0, [0, D.hy, mz], mul(Rz(ya), Rx(pi + sp)), [0, D.hy + sy, mz + sz ]); S.set(1, [0, D.fy, mz], mul(Rz(-ya), Rx(pi - sp)), [0, D.fy + sy, mz + sz - pi * (D.fy - D.hy) * 0.7]);
   S.child(2, 1, [0, ...D.neck], Rx(nk)); S.child(3, 2, [0, ...D.head], mul(Rz(hw), Rx(hd))); S.child(4, 3, [0, ...D.jaw], Rx(jaw)); for (const [i, s] of [[20, -1], [21, 1]]) S.child(i, 3, [s * (D.ex || 0.05), D.head[0] + (D.ey || 0), D.head[1] + (D.ez || 0.08)], mul(Rx(-0.12 * (mv ? 1 : 0) - 0.3 * (a === 'atk' ? 1 : 0)), Ry(s * 0.05 * sin(c.now * 0.003 + s))));
   for (let i = 0; i < 3; i++) S.child(5 + i, i ? 4 + i : 0, [0, D.tail[0] - i * D.tl, D.tail[1]], mul(Rz(tw * (0.5 + i * 0.35)), Rx(tp * (i ? 0.7 : 1) * (D.tk ?? 1) + (D.tb || 0))));
   for (let i = 0; i < 4; i++) {
@@ -60,8 +63,8 @@ const QD = {
   panther: Q({ st: 1.15, wd: 0.11, hy: -0.27, fy: 0.24, hz: 0.42, wx: 0.075, wh: 0.075, l1: 0.19, l2: 0.18, an: 0.09, neck: [0.31, 0.46], head: [0.4, 0.51], jaw: [0.46, 0.48], tail: [-0.35, 0.45], tl: 0.17, ex: 0.06, ey: -0.015, ez: 0.08, tb: 0.35, wag: 0.5, jz: 0.39 }),
   dog: Q({ st: 1.05, wd: 0.11, hy: -0.23, fy: 0.21, hz: 0.45, wx: 0.075, wh: 0.075, l1: 0.2, l2: 0.19, an: 0.09, neck: [0.27, 0.52], head: [0.36, 0.62], jaw: [0.4, 0.585], tail: [-0.31, 0.5], tl: 0.09, ex: 0.06, ey: -0.02, ez: 0.075, tb: 0.7, wag: 2.6, jz: 0.42 }),
   wolf: Q({ st: 1.15, wd: 0.12, hy: -0.26, fy: 0.24, hz: 0.47, wx: 0.085, wh: 0.08, l1: 0.21, l2: 0.2, an: 0.1, neck: [0.3, 0.52], head: [0.42, 0.58], jaw: [0.47, 0.54], tail: [-0.35, 0.5], tl: 0.13, ex: 0.06, ey: -0.02, ez: 0.085, tb: -0.62, wag: 0.6, jz: 0.44 }),
-  bear: Q({ rear: 1, st: 1.05, wd: 0.24, hy: -0.27, fy: 0.25, hz: 0.5, wx: 0.15, wh: 0.14, l1: 0.21, l2: 0.18, an: 0.1, neck: [0.34, 0.6], head: [0.46, 0.63], jaw: [0.54, 0.58], tail: [-0.42, 0.52], tl: 0.04, ex: 0.1, ey: -0.03, ez: 0.12, kb: -0.04, pb: -0.3, jz: 0.44 }),
-  mule: Q({ st: 1, wd: 0.22, hy: -0.27, fy: 0.27, hz: 0.52, wx: 0.17, wh: 0.17, l1: 0.23, l2: 0.22, an: 0.08, neck: [0.4, 0.58], head: [0.42, 0.6], jaw: [0.5, 0.56], tail: [-0.42, 0.6], tl: 0.04, ex: 0.08, ey: 0, ez: 0.1, bf: 1, kf: -0.02, kb: -0.05, pb: -0.1, pf: -0.1, jz: 0.5, sx: 0.02 }),
+  bear: Q({ slow: 1, rear: 1, st: 1.05, wd: 0.24, hy: -0.27, fy: 0.25, hz: 0.5, wx: 0.15, wh: 0.14, l1: 0.21, l2: 0.18, an: 0.1, neck: [0.34, 0.6], head: [0.46, 0.63], jaw: [0.54, 0.58], tail: [-0.42, 0.52], tl: 0.04, ex: 0.1, ey: -0.03, ez: 0.12, kb: -0.04, pb: -0.3, jz: 0.44 }),
+  mule: Q({ slow: 1, st: 1, wd: 0.22, hy: -0.27, fy: 0.27, hz: 0.52, wx: 0.17, wh: 0.17, l1: 0.23, l2: 0.22, an: 0.08, neck: [0.4, 0.58], head: [0.42, 0.6], jaw: [0.5, 0.56], tail: [-0.42, 0.6], tl: 0.04, ex: 0.08, ey: 0, ez: 0.1, bf: 1, kf: -0.02, kb: -0.05, pb: -0.1, pf: -0.1, jz: 0.5, sx: 0.02 }),
 };
 const quadMesh = {
   rat(M, [c, p, e], D) {
@@ -202,6 +205,8 @@ const MAN = { ...BIPED, ...CYBORG };
 export const BEAST = { ...OTHER, ...DRONE, warbike: OTHER.bike, ...MACHINE, ...MAN };
 for (const k in QD) BEAST[k] = { mesh: (M, c, b) => quadMesh[k](M, c, QD[k], b), bones: (S, a, t, c) => quadBones(S, QD[k], a, t, c), quad: QD[k].st };
 export const kindOf = (b) => (BEAST[b.v] ? b.v : BEAST[b.r] ? b.r : 'nano');
+// quanto avanza una creatura in un ciclo: ls = gambe da persona, in scala (vedi locomotion.js); st = lunghezza fissa, in misure del modello
+export function legsOf(b, run) { const k = kindOf(b), K = BEAST[k]; if (MAN[k]) return K.float ? {} : { ls: K.ls }; if (K.quad) { const g = quadGait(QD[k], run); return { st: (2 * g.S) / g.du }; } if (k === 'spider') return { st: 0.26 / 0.6 }; return {}; }
 export function beastMesh(b) { const K = BEAST[kindOf(b)], M = new Mesh(); if (K.build) return K.build(b, b.c); K.mesh(M, b.c, b); const m = M.build(); m.topB = M.topB ?? K.top; return m; }
 const CTX = { now: 0, id: 0, v: 0, turn: 0 };
 // i gesti che una creatura non ha diventano il più vicino che sa fare
