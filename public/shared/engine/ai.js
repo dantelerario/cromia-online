@@ -81,7 +81,7 @@ const M = {
   mobCast(m, t, d) {
     const h = m.skills.hacking || 0; m.nextSpell = this.now + rnd(2200, 4200);
     const cast = (sp, tid) => { const S = SPELLS[sp]; if (m.mana < S.mana) return false; m.casting = { sp, tid, at: this.now + 500 + 250 * S.c }; m.d = dirTo(m.x, m.y, t.x, t.y); this.say(m, `> ${S.w}`, 'spell'); this.anim(m, 'cast', 500 + 250 * S.c); this.snd(m, castSound(S.c)); return true; };
-    if (m.poison && chance(0.5)) return cast('cure', m.id); if (m.hits < m.maxHits * 0.45 && chance(0.45)) return cast(h > 55 ? 'gheal' : 'heal', m.id);
+    if (m.poison && chance(0.5)) return cast('cure', m.id); if (!m.nohl && m.hits < m.maxHits * 0.45 && chance(0.45)) return cast(h > 55 ? 'gheal' : 'heal', m.id);
     if (t.summon && h > 70 && chance(0.5)) return cast('dispel', t.id);
     const l = Object.keys(NUKES).filter((k) => circleMin(NUKES[k]) + 12 <= h && SPELLS[k].mana <= m.mana && !(k === 'poison' && t.poison) && !(k === 'paralyze' && t.para > this.now) && !(k === 'manadrain' && t.mana < 15)); if (!l.length) return false;
     l.sort((a, b) => NUKES[b] - NUKES[a]); return cast(pick(l.slice(0, 5)), t.id);

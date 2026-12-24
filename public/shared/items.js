@@ -65,45 +65,50 @@ def('trashbin', { n: 'inceneritore', w: 10, g: 'trash', h: 0x5a6a5a, cont: 'crat
 
 // --- Armi: danno [min, max], velocità, Forza richiesta (tabella T2A) ------------------------------
 const wp = (id, n, skill, min, max, spd, str, g, p, w, o = {}) =>
-  def(id, { n, w, g, p, ly: o.two ? 'lh' : 'rh', two: o.two ? 1 : 0, wp: { skill, min, max, spd, str, range: o.range || 1, ammo: o.ammo, kind: o.kind || g }, hp: 45, mat: 'ingot', ...(o.x || {}) });
+  def(id, { n, w, g, p, ly: o.two ? 'lh' : 'rh', two: o.two ? 1 : 0, wp: { skill, min, max, spd, str, range: o.range || 1, ammo: o.ammo, kind: o.kind || g, pen: o.pen || 0, aim: o.aim || 0 }, hp: 45, mat: 'ingot', ...(o.x || {}) });
 wp('knife', 'coltello a scatto', 'fencing', 3, 15, 55, 1, 'knife', 21, 1, { x: { blade: 1 } });
-wp('cutlass', 'machete a impulsi', 'swords', 6, 28, 45, 10, 'machete', 24, 8, { x: { blade: 1 } });
-wp('katana', 'monokatana', 'swords', 5, 26, 58, 10, 'katana', 33, 6, { x: { blade: 1, h: 0x7de8ff } });
-wp('armblade', 'lame da braccio', 'swords', 5, 27, 52, 15, 'armblade', 48, 4, { x: { blade: 1, h: 0xff4ad8 } });
-wp('scimitar', 'lama termica', 'swords', 4, 30, 43, 10, 'thermo', 36, 5, { x: { blade: 1, h: 0xff7a2a } });
-wp('broad', 'mannaia industriale', 'swords', 5, 29, 45, 25, 'cleaver', 35, 6, { x: { blade: 1 } });
-wp('longsword', 'lama monofilare', 'swords', 5, 33, 35, 25, 'mono', 55, 7, { x: { blade: 1, h: 0xff4ad8 } });
-wp('viking', 'lama al plasma', 'swords', 6, 34, 30, 40, 'plasma', 66, 6, { x: { blade: 1, h: 0xff4ad8 } });
-wp('axe', 'troncatrice a disco', 'swords', 6, 33, 37, 35, 'discsaw', 40, 4, { two: 1, x: { blade: 1, axe: 1 } });
-wp('battleaxe', 'ascia da irruzione', 'swords', 6, 38, 30, 40, 'breach', 47, 4, { two: 1, x: { blade: 1, axe: 1 } });
-wp('bardiche', 'motosega da combattimento', 'swords', 5, 43, 26, 40, 'chainsword', 60, 7, { two: 1, x: { blade: 1 } });
-wp('halberd', 'asta a vibrolama', 'swords', 5, 49, 25, 45, 'glaive', 74, 16, { two: 1, x: { blade: 1 } });
-wp('knuckles', 'tirapugni elettrico', 'maces', 6, 20, 52, 5, 'knuckles', 18, 2, { x: { h: 0x8ad0ff } });
-wp('club', 'mazza chiodata', 'maces', 8, 24, 40, 10, 'club', 16, 9);
-wp('mace', 'manganello elettrico', 'maces', 8, 32, 30, 20, 'stunbaton', 28, 14, { x: { h: 0x8ad0ff } });
-wp('maul', 'martello pneumatico', 'maces', 10, 30, 30, 20, 'pneu', 21, 10);
-wp('warhammer', 'maglio gravitazionale', 'maces', 8, 36, 31, 40, 'hammer', 39, 10, { two: 1, x: { h: 0xb090ff } });
-wp('qstaff', 'bastone telescopico', 'maces', 8, 28, 48, 30, 'staff', 19, 4, { two: 1, x: { mat: 'polymer' } });
-wp('blackstaff', 'bastone taser', 'maces', 8, 33, 35, 35, 'taserstaff', 34, 6, { two: 1, x: { mat: 'polymer', h: 0x40f0ff } });
-wp('kryss', 'stiletto neurale', 'fencing', 3, 28, 53, 10, 'stiletto', 32, 2, { x: { blade: 1, h: 0x7dffb0 } });
-wp('fork', 'pungolo ionico', 'fencing', 4, 32, 45, 35, 'prod', 32, 9, { x: { blade: 1 } });
-wp('shortspear', 'arpione corto', 'fencing', 4, 32, 50, 15, 'harpoon', 23, 4, { two: 1, x: { blade: 1 } });
-wp('spear', 'lancia ad arco voltaico', 'fencing', 2, 36, 46, 30, 'spear', 31, 7, { two: 1, x: { blade: 1, h: 0xffe14d } });
-wp('pistol', 'pistola automatica', 'guns', 5, 22, 32, 15, 'pistol', 38, 3, { range: 8, ammo: 'ammo' });
-wp('mpistol', 'mitra compatto', 'guns', 4, 18, 44, 20, 'mpistol', 44, 4, { range: 6, ammo: 'ammo' });
-wp('revolver', 'revolver pesante', 'guns', 9, 30, 22, 25, 'revolver', 48, 4, { range: 8, ammo: 'ammo' });
-wp('smart', 'pistola smart', 'guns', 6, 23, 30, 15, 'smart', 68, 3, { range: 10, ammo: 'cell', x: { h: 0xff4ad8 } });
-wp('smg', 'mitraglietta', 'guns', 9, 41, 20, 20, 'smg', 46, 6, { two: 1, range: 10, ammo: 'ammo' });
-wp('shotgun', 'fucile a pompa', 'guns', 10, 46, 15, 30, 'shotgun', 52, 7, { two: 1, range: 6, ammo: 'ammo' });
-wp('assault', 'fucile d’assalto', 'guns', 8, 36, 23, 35, 'assault', 62, 8, { two: 1, range: 10, ammo: 'ammo' });
-wp('rifle', 'fucile laser', 'guns', 8, 43, 18, 30, 'rifle', 50, 7, { two: 1, range: 11, ammo: 'cell', x: { h: 0xff4a6a } });
-wp('lmg', 'mitragliatrice pesante', 'guns', 8, 48, 18, 60, 'lmg', 84, 18, { two: 1, range: 9, ammo: 'ammo' });
-wp('sniper', 'fucile di precisione', 'guns', 14, 58, 8, 35, 'sniper', 88, 9, { two: 1, range: 13, ammo: 'ammo' });
-wp('tesla', 'fucile tesla', 'guns', 10, 40, 17, 35, 'tesla', 80, 9, { two: 1, range: 7, ammo: 'cell', x: { h: 0xa06aff } });
-wp('railgun', 'fucile a rotaia', 'guns', 11, 56, 10, 40, 'railgun', 75, 9, { two: 1, range: 11, ammo: 'cell', x: { h: 0x5aa8ff } });
+wp('cutlass', 'machete a impulsi', 'swords', 7, 27, 45, 10, 'machete', 24, 8, { x: { blade: 1 } });
+wp('katana', 'monokatana', 'swords', 6, 24, 58, 10, 'katana', 33, 6, { x: { blade: 1, h: 0x7de8ff } });
+wp('armblade', 'lame da braccio', 'swords', 6, 26, 52, 15, 'armblade', 48, 4, { x: { blade: 1, h: 0xff4ad8 } });
+wp('scimitar', 'lama termica', 'swords', 6, 30, 43, 10, 'thermo', 36, 5, { x: { blade: 1, h: 0xff7a2a } });
+wp('broad', 'mannaia industriale', 'swords', 8, 27, 44, 25, 'cleaver', 35, 6, { x: { blade: 1 } });
+wp('longsword', 'lama monofilare', 'swords', 11, 33, 35, 25, 'mono', 55, 7, { x: { blade: 1, h: 0xff4ad8 } });
+wp('viking', 'lama al plasma', 'swords', 14, 34, 30, 40, 'plasma', 66, 6, { x: { blade: 1, h: 0xff4ad8 } });
+wp('axe', 'troncatrice a disco', 'swords', 14, 30, 37, 35, 'discsaw', 40, 4, { two: 1, x: { blade: 1, axe: 1 } });
+wp('battleaxe', 'ascia da irruzione', 'swords', 17, 36, 30, 40, 'breach', 47, 4, { two: 1, x: { blade: 1, axe: 1 } });
+wp('bardiche', 'motosega da combattimento', 'swords', 20, 48, 26, 40, 'chainsword', 60, 7, { two: 1, x: { blade: 1 } });
+wp('halberd', 'asta a vibrolama', 'swords', 22, 50, 25, 45, 'glaive', 74, 16, { two: 1, x: { blade: 1 } });
+wp('knuckles', 'tirapugni elettrico', 'maces', 7, 19, 52, 5, 'knuckles', 18, 2, { x: { h: 0x8ad0ff } });
+wp('club', 'mazza chiodata', 'maces', 10, 24, 40, 10, 'club', 16, 9);
+wp('mace', 'manganello elettrico', 'maces', 12, 30, 30, 20, 'stunbaton', 28, 14, { x: { h: 0x8ad0ff } });
+wp('maul', 'martello pneumatico', 'maces', 13, 31, 30, 20, 'pneu', 21, 10);
+wp('warhammer', 'maglio gravitazionale', 'maces', 16, 35, 31, 40, 'hammer', 39, 10, { two: 1, x: { h: 0xb090ff } });
+wp('qstaff', 'bastone telescopico', 'maces', 9, 26, 46, 30, 'staff', 19, 4, { two: 1, x: { mat: 'polymer' } });
+wp('blackstaff', 'bastone taser', 'maces', 15, 33, 35, 35, 'taserstaff', 34, 6, { two: 1, x: { mat: 'polymer', h: 0x40f0ff } });
+wp('kryss', 'stiletto neurale', 'fencing', 4, 26, 53, 10, 'stiletto', 32, 2, { x: { blade: 1, h: 0x7dffb0 } });
+wp('fork', 'pungolo ionico', 'fencing', 6, 30, 45, 35, 'prod', 32, 9, { x: { blade: 1 } });
+wp('shortspear', 'arpione corto', 'fencing', 8, 32, 50, 15, 'harpoon', 23, 4, { two: 1, x: { blade: 1 } });
+wp('spear', 'lancia ad arco voltaico', 'fencing', 9, 35, 46, 30, 'spear', 31, 7, { two: 1, x: { blade: 1, h: 0xffe14d } });
+wp('pistol', 'pistola automatica', 'guns', 10, 28, 33, 15, 'pistol', 38, 3, { range: 8, ammo: 'ammo' });
+wp('mpistol', 'mitra compatto', 'guns', 9, 24, 45, 20, 'mpistol', 44, 4, { range: 6, ammo: 'ammo' });
+wp('revolver', 'revolver pesante', 'guns', 16, 36, 22, 25, 'revolver', 48, 4, { range: 8, ammo: 'ammo' });
+wp('smart', 'pistola smart', 'guns', 14, 30, 30, 15, 'smart', 68, 3, { range: 10, aim: 10, ammo: 'cell', x: { h: 0xff4ad8 } });
+wp('smg', 'mitraglietta', 'guns', 15, 33, 37, 20, 'smg', 46, 6, { two: 1, range: 8, pen: 0.15, ammo: 'ammo' });
+wp('shotgun', 'fucile a pompa', 'guns', 28, 54, 16, 30, 'shotgun', 52, 7, { two: 1, range: 6, ammo: 'ammo' });
+wp('assault', 'fucile d’assalto', 'guns', 20, 46, 24, 35, 'assault', 62, 8, { two: 1, range: 10, ammo: 'ammo' });
+wp('rifle', 'fucile laser', 'guns', 28, 56, 18, 30, 'rifle', 50, 7, { two: 1, range: 11, ammo: 'cell', x: { h: 0xff4a6a } });
+wp('lmg', 'mitragliatrice pesante', 'guns', 26, 54, 18, 60, 'lmg', 84, 18, { two: 1, range: 9, ammo: 'ammo' });
+wp('sniper', 'fucile di precisione', 'guns', 42, 66, 12, 35, 'sniper', 88, 9, { two: 1, range: 13, pen: 0.3, ammo: 'ammo' });
+wp('tesla', 'fucile tesla', 'guns', 28, 58, 17, 35, 'tesla', 80, 9, { two: 1, range: 7, ammo: 'cell', x: { h: 0xa06aff } });
+wp('railgun', 'fucile a rotaia', 'guns', 38, 62, 13, 40, 'railgun', 75, 9, { two: 1, range: 11, pen: 0.5, ammo: 'cell', x: { h: 0x5aa8ff } });
 def('ammo', { n: 'proiettile', np: 'proiettili', w: 0.05, st: 1, g: 'ammo', h: 0xd8a850, p: 2 });
 def('cell', { n: 'cella energetica', np: 'celle energetiche', w: 0.05, st: 1, g: 'cell', h: 0x46f0ff, p: 3 });
 
+// Quattro pezzi della stessa famiglia danno il suo pregio (tre per il composito, che ne ha solo tre)
+export const SETS = {
+  pelle: { n: 'sintopelle', d: 'non intralcia Ricarica Neurale né Furtività' }, kevlar: { n: 'kevlar', d: 'un quinto di danno in meno dai colpi a distanza, non fa rumore' }, fibra: { n: 'fibra', d: 'non fa rumore, Ricarica Neurale a metà' },
+  chitina: { n: 'chitina', d: 'metà delle tossine non attecchisce' }, composito: { n: 'composito', k: 3, d: 'un sesto di danno in meno dai programmi' }, esoscheletro: { n: 'esoscheletro', d: '40 kg di carico in più, non ti buttano a terra' },
+};
 // --- Armature: valore base, zona coperta, Forza richiesta, penalità Destrezza, medit (0/1) ---------
 const ar = (id, n, set, pos, val, str, dex, g, p, w, mat, o = {}) =>
   def(id, { n, w, g, p, h: o.h || 0x9aa4b8, ly: pos, ar: { val, str, dex, set, med: o.med ? 1 : 0 }, hp: 40, mat, dye: mat === 'leather' ? 1 : 0 });
@@ -120,19 +125,19 @@ ar('kev_hands', 'guanti in kevlar', 'kevlar', 'hands', 16, 25, 0, 'gloves', 79, 
 ar('kev_arms', 'bracciali in kevlar', 'kevlar', 'arms', 16, 25, 0, 'sleeves', 87, 4, 'leather', KEV);
 ar('kev_legs', 'pantaloni antiproiettile', 'kevlar', 'legs', 16, 35, 0, 'leggings', 103, 5, 'leather', KEV);
 ar('kev_torso', 'giubbotto antiproiettile', 'kevlar', 'torso', 16, 35, 0, 'vest', 128, 8, 'leather', KEV);
-ar('fib_hands', 'guanti in fibra', 'fibra', 'hands', 22, 20, -1, 'gloves', 93, 2, 'ingot');
-ar('fib_arms', 'bracciali in fibra', 'fibra', 'arms', 22, 20, -1, 'sleeves', 85, 15, 'ingot');
-ar('fib_legs', 'gambali in fibra', 'fibra', 'legs', 22, 20, -1, 'leggings', 90, 15, 'ingot');
-ar('fib_torso', 'piastre in fibra di carbonio', 'fibra', 'torso', 22, 20, -2, 'plate', 121, 15, 'ingot');
-ar('cmp_head', 'casco composito', 'composito', 'head', 28, 20, 0, 'helm', 17, 1, 'ingot');
-ar('cmp_legs', 'gambali compositi', 'composito', 'legs', 28, 20, -3, 'leggings', 149, 7, 'ingot');
-ar('cmp_torso', 'corazza composita', 'composito', 'torso', 28, 20, -5, 'plate', 143, 7, 'ingot');
-ar('plt_neck', 'collare esoscheletro', 'esoscheletro', 'neck', 40, 30, -1, 'gorget', 104, 2, 'ingot');
-ar('plt_hands', 'guanti esoscheletro', 'esoscheletro', 'hands', 40, 30, -2, 'gauntlets', 155, 2, 'ingot');
+ar('fib_hands', 'guanti in fibra', 'fibra', 'hands', 22, 20, 0, 'gloves', 93, 1, 'ingot');
+ar('fib_arms', 'bracciali in fibra', 'fibra', 'arms', 22, 20, 0, 'sleeves', 85, 4, 'ingot');
+ar('fib_legs', 'gambali in fibra', 'fibra', 'legs', 22, 20, -1, 'leggings', 90, 5, 'ingot');
+ar('fib_torso', 'piastre in fibra di carbonio', 'fibra', 'torso', 22, 20, -2, 'plate', 121, 6, 'ingot');
+ar('cmp_head', 'casco composito', 'composito', 'head', 28, 20, 0, 'helm', 60, 3, 'ingot');
+ar('cmp_legs', 'gambali compositi', 'composito', 'legs', 28, 20, -2, 'leggings', 149, 7, 'ingot');
+ar('cmp_torso', 'corazza composita', 'composito', 'torso', 28, 20, -3, 'plate', 143, 7, 'ingot');
+ar('plt_neck', 'collare esoscheletro', 'esoscheletro', 'neck', 40, 30, 0, 'gorget', 104, 2, 'ingot');
+ar('plt_hands', 'guanti esoscheletro', 'esoscheletro', 'hands', 40, 30, -1, 'gauntlets', 155, 2, 'ingot');
 ar('plt_arms', 'braccia esoscheletro', 'esoscheletro', 'arms', 40, 40, -2, 'pauldrons', 188, 5, 'ingot');
-ar('plt_head', 'casco esoscheletro', 'esoscheletro', 'head', 40, 40, -1, 'visorhelm', 21, 5, 'ingot');
-ar('plt_legs', 'gambe esoscheletro', 'esoscheletro', 'legs', 40, 60, -6, 'greaves', 218, 7, 'ingot');
-ar('plt_torso', 'busto esoscheletro', 'esoscheletro', 'torso', 40, 60, -8, 'plate', 243, 10, 'ingot');
+ar('plt_head', 'casco esoscheletro', 'esoscheletro', 'head', 40, 40, -1, 'visorhelm', 140, 5, 'ingot');
+ar('plt_legs', 'gambe esoscheletro', 'esoscheletro', 'legs', 40, 60, -4, 'greaves', 218, 7, 'ingot');
+ar('plt_torso', 'busto esoscheletro', 'esoscheletro', 'torso', 40, 60, -6, 'plate', 243, 10, 'ingot');
 const sh = (id, n, val, str, p, w, g, h) => def(id, { n, w, g, p, h, ly: 'lh', shield: 1, ar: { val, str, dex: 0, set: 'scudo', med: 1 }, hp: 45, mat: 'ingot' });
 sh('buckler', 'scudo da polso', 7, 15, 50, 5, 'buckler', 0x8a94a8);
 sh('riot', 'scudo antisommossa', 11, 20, 120, 6, 'poly', 0x9ad8f0);
@@ -263,33 +268,33 @@ fur('anvilitem', 'pressa da officina', 'anvil', 300, 0x7a8498, { blk: 1, w: 40 }
 wp('skinner', 'bisturi da recupero', 'swords', 1, 10, 40, 5, 'scalpel', 14, 1, { x: { blade: 1 } });
 wp('butcher', 'coltello da macello', 'swords', 2, 14, 40, 5, 'butcher', 13, 1, { x: { blade: 1 } });
 wp('chopper', 'trinciante da cucina', 'swords', 2, 13, 40, 10, 'chopper', 15, 2, { x: { blade: 1 } });
-wp('dblaxe', 'ascia a doppio disco', 'swords', 5, 35, 33, 45, 'twindisc', 52, 8, { two: 1, x: { blade: 1, axe: 1 } });
-wp('execaxe', 'mannaia termica', 'swords', 6, 33, 37, 35, 'thermaxe', 48, 8, { two: 1, x: { blade: 1, axe: 1, h: 0xff7a2a } });
-wp('lbaxe', 'ascia d’assedio', 'swords', 6, 38, 30, 40, 'siegeaxe', 55, 6, { two: 1, x: { blade: 1, axe: 1 } });
-wp('thaxe', 'ascia a impulsi', 'swords', 5, 39, 30, 35, 'pulseaxe', 58, 8, { two: 1, x: { blade: 1, axe: 1, h: 0x8ad0ff } });
-wp('waraxe', 'piccozza cinetica', 'maces', 9, 27, 40, 35, 'icepick', 42, 8, { x: { blade: 1 } });
-wp('hampick', 'becco da demolizione', 'maces', 6, 33, 30, 35, 'hampick', 46, 8);
-wp('warmace', 'mazza a massa variabile', 'maces', 10, 30, 32, 30, 'flange', 44, 17, { x: { h: 0xb090ff } });
-wp('gnarled', 'bastone di cavi', 'maces', 10, 30, 33, 20, 'cablestaff', 26, 3, { two: 1, x: { mat: 'polymer' } });
+wp('dblaxe', 'ascia a doppio disco', 'swords', 15, 34, 33, 45, 'twindisc', 52, 8, { two: 1, x: { blade: 1, axe: 1 } });
+wp('execaxe', 'mannaia termica', 'swords', 16, 31, 37, 35, 'thermaxe', 48, 8, { two: 1, x: { blade: 1, axe: 1, h: 0xff7a2a } });
+wp('lbaxe', 'ascia d’assedio', 'swords', 16, 37, 30, 40, 'siegeaxe', 55, 6, { two: 1, x: { blade: 1, axe: 1 } });
+wp('thaxe', 'ascia a impulsi', 'swords', 12, 41, 30, 35, 'pulseaxe', 58, 8, { two: 1, x: { blade: 1, axe: 1, h: 0x8ad0ff } });
+wp('waraxe', 'piccozza cinetica', 'maces', 10, 26, 40, 35, 'icepick', 42, 8, { x: { blade: 1 } });
+wp('hampick', 'becco da demolizione', 'maces', 13, 31, 30, 35, 'hampick', 46, 8, { pen: 0.35 });
+wp('warmace', 'mazza a massa variabile', 'maces', 13, 29, 32, 30, 'flange', 44, 17, { x: { h: 0xb090ff } });
+wp('gnarled', 'bastone di cavi', 'maces', 13, 33, 33, 20, 'cablestaff', 26, 3, { two: 1, x: { mat: 'polymer' } });
 wp('crook', 'bastone da richiamo', 'maces', 3, 12, 30, 10, 'crook', 22, 4, { two: 1, x: { mat: 'polymer', h: 0x7dff5a, u: 'herd' } });
-wp('pitchfork', 'forcone a induzione', 'fencing', 4, 16, 45, 15, 'trident', 24, 11, { two: 1, x: { blade: 1 } });
-wp('bow', 'arco a carrucole', 'guns', 8, 38, 22, 20, 'cbow', 46, 6, { two: 1, range: 10, ammo: 'arrow', x: { quiet: 1, mat: 'polymer' } });
-wp('xbow', 'balestra magnetica', 'guns', 9, 43, 17, 30, 'xbow', 58, 7, { two: 1, range: 9, ammo: 'arrow', x: { quiet: 1, mat: 'polymer' } });
+wp('pitchfork', 'forcone a induzione', 'fencing', 8, 22, 45, 15, 'trident', 24, 11, { two: 1, x: { blade: 1 } });
+wp('bow', 'arco a carrucole', 'guns', 22, 49, 24, 20, 'cbow', 46, 6, { two: 1, range: 10, ammo: 'arrow', x: { quiet: 1, mat: 'polymer' } });
+wp('xbow', 'balestra magnetica', 'guns', 30, 56, 17, 30, 'xbow', 58, 7, { two: 1, range: 9, ammo: 'arrow', x: { quiet: 1, mat: 'polymer' } });
 def('arrow', { n: 'freccia in carbonio', np: 'frecce in carbonio', w: 0.1, st: 1, g: 'arrows', h: 0x40f0ff, p: 3 });
 def('wand', { n: 'emettitore monouso', w: 1, g: 'wand', h: 0x40f0ff, p: 120, ly: 'rh', u: 'wand', wp: { skill: 'maces', min: 2, max: 8, spd: 35, str: 5, range: 1, kind: 'wand' }, hp: 30 });
 // --- Corazza biotech: chitina coltivata sul corpo di qualcun altro ---
 def('chitin', { n: 'placca di chitina', np: 'placche di chitina', w: 1, st: 1, g: 'chitin', h: 0x7a9a5a, p: 9 });
 const BIO = { h: 0x7a9a5a };
 ar('bio_hands', 'artigli di chitina', 'chitina', 'hands', 30, 40, -1, 'gauntlets', 71, 2, 'leather', BIO);
-ar('bio_arms', 'bracciali di chitina', 'chitina', 'arms', 30, 40, -2, 'pauldrons', 87, 4, 'leather', BIO);
-ar('bio_head', 'cranio di chitina', 'chitina', 'head', 30, 40, 0, 'helm', 40, 3, 'leather', BIO);
-ar('bio_legs', 'gambali di chitina', 'chitina', 'legs', 30, 40, -4, 'greaves', 118, 7, 'leather', BIO);
-ar('bio_torso', 'carapace di chitina', 'chitina', 'torso', 30, 40, -6, 'plate', 142, 11, 'leather', BIO);
+ar('bio_arms', 'bracciali di chitina', 'chitina', 'arms', 30, 40, -1, 'pauldrons', 87, 4, 'leather', BIO);
+ar('bio_head', 'cranio di chitina', 'chitina', 'head', 30, 40, 0, 'helm', 76, 3, 'leather', BIO);
+ar('bio_legs', 'gambali di chitina', 'chitina', 'legs', 30, 40, -3, 'greaves', 118, 7, 'leather', BIO);
+ar('bio_torso', 'carapace di chitina', 'chitina', 'torso', 30, 40, -4, 'plate', 142, 11, 'leather', BIO);
 // --- Elmi e scudi ---
-ar('hlm_street', 'casco da strada', 'composito', 'head', 20, 25, 0, 'helm', 18, 4, 'ingot', { h: 0xe8b83a });
-ar('hlm_optic', 'casco ottico', 'composito', 'head', 26, 40, 0, 'helm', 26, 5, 'ingot');
-ar('hlm_full', 'casco integrale', 'composito', 'head', 30, 40, 0, 'visorhelm', 32, 5, 'ingot', { h: 0x3a4a6a });
-ar('hlm_ant', 'casco con antenne', 'composito', 'head', 30, 40, 0, 'helm', 34, 5, 'ingot', { h: 0x5a6a5a });
+ar('hlm_street', 'casco da strada', 'composito', 'head', 20, 25, 0, 'helm', 32, 4, 'ingot', { h: 0xe8b83a });
+ar('hlm_optic', 'casco ottico', 'composito', 'head', 26, 40, 0, 'helm', 54, 5, 'ingot');
+ar('hlm_full', 'casco integrale', 'composito', 'head', 30, 40, 0, 'visorhelm', 78, 5, 'ingot', { h: 0x3a4a6a });
+ar('hlm_ant', 'casco con antenne', 'composito', 'head', 30, 40, 0, 'helm', 82, 5, 'ingot', { h: 0x5a6a5a });
 sh('sh_wood', 'scudo in polimero', 8, 20, 35, 5, 'woodsh', 0x7a6a5a);
 sh('sh_bronze', 'scudo di rottami', 10, 35, 66, 6, 'roundsh', 0xb08a50);
 sh('sh_metal', 'scudo in lamiera', 11, 45, 121, 6, 'roundsh', 0x8a94a8);
@@ -368,6 +373,21 @@ fur('aquarium', 'acquario mutante', 'aquarium', 280, 0x3aa0ff, { blk: 1, lt: 4 }
 fur('foldscreen', 'paravento a led', 'foldscr', 70, 0xff4ad8, { blk: 1 });
 fur('spinwheel', 'filatrice', 'spinwheel', 160, 0x8a94a8, { blk: 1, u: 'wheel', w: 20 });
 fur('loomitem', 'telaio da casa', 'loom', 220, 0x8a7a5a, { blk: 1, u: 'loom', w: 30 });
+
+// --- Sistemi classici: commesse, rubrica GPS, chip, nuclei di memoria, bolle di carico ---
+def('bod', { n: 'commessa', w: 1, g: 'bod', h: 0xffd84a, p: 0, u: 'bod' });
+def('gpsbook', { n: 'rubrica GPS', w: 1, g: 'gpsbook', h: 0x40f0ff, p: 380, u: 'gpsbook', dye: 1 });
+def('pchip', { n: 'chip di potenziamento', w: 0.1, g: 'pchip', h: 0xff4ad8, p: 0, u: 'pchip' });
+def('temper', { n: 'polvere di rinforzo', w: 1, g: 'temper', h: 0x8ad0ff, p: 0, u: 'temper', uses: 5 });
+def('petcore', { n: 'nucleo di memoria', w: 1, g: 'petcore', h: 0x7dff5a, p: 0, u: 'petcore' });
+def('commod', { n: 'bolla di carico', w: 1, g: 'bod', h: 0x8a94a8, p: 6, u: 'commod' });
+def('swnode', { n: 'nodo infestato', w: 255, g: 'swnode', h: 0xffe14d, blk: 1, lt: 6, u: 'swnode' });
+// --- Fine anno ---
+def('gift', { n: 'pacco di fine anno', w: 3, g: 'gift', h: 0xff3a5a, p: 0, cont: 'box' });
+def('snowpile', { n: 'mucchio di neve', w: 2, g: 'snowpile', h: 0xf0f8ff, p: 0, u: 'snowball' });
+def('globe', { n: 'sfera di neve', w: 1, g: 'globe', h: 0x40f0ff, p: 40, lt: 2, u: 'globe' });
+food('panettone', 'panettone sintetico', 'panettoni sintetici', 'panettone', 0xd89a4a, 30, 12);
+fur('xtree', 'albero di luci', 'xtree', 0, 0x3adf8a, { blk: 1, lt: 6 });
 
 def('field', { n: 'barriera', w: 0, g: 'field' });
 

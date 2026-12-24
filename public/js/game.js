@@ -113,6 +113,7 @@ export class Game {
     for (const m of this.mobs.values()) if (m.f & 256 && m.vis !== false) { const d = cheb(m.x, m.y, me.x, me.y); if (d <= 4) C.push([d / 2 + 0.6, () => this.use(m.id)]); } for (let y = -2; y <= 2; y++) for (let x = -2; x <= 2; x++) { const s = this.map.s(me.x + x, me.y + y); if (s && STATICS[s].use) C.push([Math.max(Math.abs(x), Math.abs(y)) + 0.3, () => this.send({ t: 'static', x: me.x + x, y: me.y + y })]); }
     if (!C.length) return this.sys('Non c’è niente da usare qui vicino.'); C.sort((a, b) => a[0] - b[0])[0][1]();
   }
+  m_sw(m) { const was = this.sw; this.sw = m.n ? m : null; this.ui.swBox(this.sw); if (this.sw && !was) this.sound.sting('found'); } m_swb(m) { this.ui.banner(m.b, m.a); this.sound.fx('chapter'); }
   m_trk(m) { this.track = m.x != null ? [m.x, m.y] : null; } m_music(m) { this.juke = m.k === 'off' ? null : m.k; this.jukeAt = this.me ? [this.me.x, this.me.y] : null; this.music(); } m_pong(m) { this.lag = Math.round(performance.now() - m.c); }
 
   // ============================================================ musica e ambiente

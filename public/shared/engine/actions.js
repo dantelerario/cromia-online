@@ -186,7 +186,7 @@ const M = {
       if (!ok) { this.sys(m, 'Non sei riuscito a creare l’oggetto e hai perso del materiale.', '#ffb03a'); this.snd(m, 'break'); return this.craftInv(m); }
       const T = ITEMS[r.out], o = {}; if (metal && !T.st) o.m = metal; if (r.spell) o.sp = r.spell; if (T.dye && r.res.cloth) { const c = this.lastCloth; if (c) o.h = c; }
       let q = 0; if (r.ex && (T.wp || T.ar || T.cloth || T.furn)) { const ex = clamp((sk - r.s[0] - 40) / 200 + (sk >= 100 ? 0.1 : 0), 0, 0.45); if (chance(ex)) q = 1; else if (ch < 0.6 && chance(0.15)) q = -1; } if (q) o.q = q; if (q === 1 && sk >= 100) o.by = m.name;
-      const it = this.give(m, r.out, r.n, o); this.crafted(m, it, r); if (T.hp && it.mhp) { it.mhp = it.hp = T.hp + q * 10 + (metal ? metal * 4 : 0); }
+      const it = this.give(m, r.out, r.n, o); this.crafted(m, it, r, tool); if (T.hp && it.mhp) { it.mhp = it.hp = T.hp + q * 10 + (metal ? metal * 4 : 0); }
       this.sys(m, q === 1 ? `Un lavoro eccezionale: ${recipeName(r)}.` : `Hai creato: ${recipeName(r)}.`, q === 1 ? '#ffe14d' : '#7de8ff'); this.snd(m, 'crafted'); this.craftInv(m);
     });
   },
@@ -274,7 +274,7 @@ M.near4Water = function near4Water(m) { for (let y = -3; y <= 3; y++) for (let x
 // ================================================================================================ abilità attive
 const SKILL_USE = {
   hiding(w, m) { m.nextSkill = w.now + 9000; for (const o of w.mobsNear(m.x, m.y, 8)) if (o.combatant === m.id && !o.dead && w.sees(o, m)) return w.sys(m, 'Non puoi nasconderti: qualcuno ti sta attaccando.'); if (w.check(m, 'hiding', 0, 100)) { m.war = 0; m.combatant = 0; m.hidden = 1; m.stealth = 0; w.sys(m, 'Ti sei nascosto bene.', '#7de8ff'); w.snd(m, 'cloak', 4); w.mobChanged(m); m.dSt = true; } else w.sys(m, 'Non riesci a nasconderti qui.'); },
-  stealth(w, m) { if (!m.hidden) return w.sys(m, 'Prima devi essere nascosto.'); if (w.skill(m, 'hiding') < 80) return w.sys(m, 'Non sei abbastanza bravo a nasconderti (serve 80).'); if (w.heavyArmor(m)) return w.sys(m, 'La tua armatura fa troppo rumore.'); m.nextSkill = w.now + 4000; if (w.check(m, 'stealth', 0, 100)) { m.stealth = Math.max(1, Math.floor(w.skill(m, 'stealth') / 5)); w.sys(m, `Ti muovi in silenzio: ${m.stealth} passi.`); } else { w.sys(m, 'Fai rumore e vieni scoperto.'); w.reveal(m); } },
+  stealth(w, m) { if (!m.hidden) return w.sys(m, 'Prima devi essere nascosto.'); if (w.skill(m, 'hiding') < 80) return w.sys(m, 'Non sei abbastanza bravo a nasconderti (serve 80).'); if (w.noisy(m)) return w.sys(m, 'La tua armatura fa troppo rumore.'); m.nextSkill = w.now + 4000; if (w.check(m, 'stealth', 0, 100)) { m.stealth = Math.max(1, Math.floor(w.skill(m, 'stealth') / 5)); w.sys(m, `Ti muovi in silenzio: ${m.stealth} passi.`); } else { w.sys(m, 'Fai rumore e vieni scoperto.'); w.reveal(m); } },
   meditation(w, m) { m.nextSkill = w.now + 5000; if (m.mana >= m.maxMana) return w.sys(m, 'La banda è già al massimo.'); if (w.heavyArmor(m)) return w.sys(m, 'La corazza scherma l’impianto: non puoi ricaricare.'); const r = w.eq(m, 'rh'); if ((r && r.t !== 'deck') || (w.eq(m, 'lh') && !ITEMS[w.eq(m, 'lh').t].shield)) return w.sys(m, 'Devi avere le mani libere.'); if (w.check(m, 'meditation', 0, 100)) { m.med = 1; w.mobChanged(m); w.sys(m, 'Avvii la ricarica neurale.', '#7de8ff'); w.snd(m, 'meditate', 6); } else w.sys(m, 'Troppo rumore sulla linea.'); },
   stealing(w, m) {
     w.target(m, { k: 'any' }, (r) => {

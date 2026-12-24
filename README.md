@@ -36,6 +36,25 @@ Ogni ambiente ha la sua aria: ombre di nuvole che attraversano il terreno, fosch
 
 Undici mezzi: quattro moto, quattro auto, una berlina a propulsori che passa anche sull'acqua bassa, una moto d'acqua e un peschereccio. Si comprano nei garage, si provano con un'anteprima 3D, si colorano. Ognuno ha la sua accelerazione, tenuta e velocità, soffre o no lo sterrato, consuma batteria e si ricarica alle colonnine. Nel bagagliaio si carica roba, sui sedili salgono gli amici, l'autoradio cambia stazione, il pilota automatico te lo porta dove sei. Se investi qualcuno lo senti, se sbatti il mezzo si rompe, se lo distruggono lo riprendi in garage pagando. Le auto parcheggiate per strada si rubano con un grimaldello; poi serve un ricettatore che ripulisca la targa.
 
+## Armi, corazze e mosse
+
+Ogni arma ha un suo posto. Quelle a una mano sono rapide e lasciano libero lo scudo, quelle a due mani picchiano più forte e più piano, le armi da fuoco tengono la distanza ma non sparano in corsa. A pari abilità nessuna domina le altre: i numeri escono da tornei di migliaia di duelli simulati con il motore vero, e un test controlla che restino nei limiti.
+
+**Mosse speciali.** Ogni arma ne ha due fra tredici (perforazione, emorragia, disarmo, disarcionamento, doppio colpo, blocco neurale…): la prima si usa da 70 nell'arma e in Tattica, la seconda da 90. Si armano con `,` e `.`, si pagano in banda solo se il colpo va a segno, e colpire con un'arma ricarica la banda. Perizia Armi le fa costare meno.
+
+**Corazze.** Quattro pezzi della stessa famiglia danno il suo pregio (al composito ne bastano tre).
+
+| Famiglia | Pregio |
+|---|---|
+| sintopelle | non intralcia Ricarica Neurale né Furtività |
+| kevlar | un quinto di danno in meno dai colpi a distanza, non fa rumore |
+| fibra | non fa rumore, Ricarica Neurale a metà |
+| chitina | metà delle tossine non attecchisce |
+| composito | un sesto di danno in meno dai programmi |
+| esoscheletro | 40 kg di carico in più, non ti buttano a terra |
+
+**Armi specializzate.** Fra le armi speciali alcune fanno danno doppio contro una famiglia di nemici: ragni e sciami, mech, IA corrotte, Razziatori, cannoniere, nuclei, rettili, cyberpsicopatici.
+
 ## Mare, mappe e tesori
 
 In barca si esce dalle acque basse: si pesca al largo, si tirano su capsule di soccorso che indicano un relitto, si gettano reti a impulsi e qualche volta risponde un kraken. Con un plotter si disegnano carte del posto, con segni e nomi. Le mappe del tesoro vanno decifrate con Cartografia, raggiunte e scavate col piccone: il forziere è chiuso, trappolato e sorvegliato.
@@ -43,6 +62,16 @@ In barca si esce dalle acque basse: si pesca al largo, si tirano su capsule di s
 ## Mestieri e vita sociale
 
 Quarantanove abilità e nove mestieri. Si semina e si raccoglie, si tosa, si fila, si tesse; ci si accampa per uscire al sicuro lontano da casa; si piazzano e si disinnescano trappole; si avvelena il cibo e lo si assaggia per scoprirlo; si legge un cadavere per sapere chi è stato. Quaderni da scrivere e sigillare, bacheche in ogni piazza, scacchi, dama e dadi, barbiere, mercenari a giornata, corporazioni di mestiere con sconti. CromiaSec ed Entropia sono due fazioni nemiche con gradi, scudi e pattuglie. Bracciali, anelli, orecchini, collane ed emettitori possono contenere programmi a cariche.
+
+**Commesse.** Metallurgici, armieri, sarti e assemblatori affidano ordini a chi ha la mano: dieci, quindici o venti pezzi fatti da te, a volte in un metallo preciso o solo eccezionali. Pagano in crediti, fama, polvere di rinforzo che allunga la vita dell'equipaggiamento, attrezzi runici che lasciano sempre qualcosa di speciale sul pezzo e, per gli ordini più grossi, chip di potenziamento.
+
+**Droni legati.** Un drone nutrito a lungo si lega a te: se lo distruggono resta il suo nucleo di memoria, da ricostruire con Riparazione Droni o in un garage.
+
+**In viaggio.** Una rubrica GPS tiene sedici tag e venti cariche di Rientro: si apre, si sceglie, si parte. Le bolle di carico trasformano una montagna di lingotti in un foglio, da riaprire in banca.
+
+## Settori infestati
+
+Cinque nodi dormono lontano dalle città; il terminale delle taglie li elenca e ne segna uno sulla mappa. Chi ne risveglia uno affronta quattro ondate e un capo che chiama rinforzi e carica colpi ad area, annunciati a terra per chi ha i riflessi di spostarsi. Le ondate crescono con il numero di chi combatte. In premio ci sono crediti che piovono, un'arma specializzata e i **chip di potenziamento**, che portano il tetto di un'abilità da 100 a 105, 110, 115 o 120.
 
 ## Storia, memorie ed eventi
 
@@ -55,6 +84,12 @@ Ogni sette-tredici minuti succede qualcosa: cade una capsula di rifornimenti, un
 I cittadini hanno da fare: vanno al bar, comprano al distributore, si siedono, giocano, parlano fra loro, si riparano dalla pioggia, commentano chi passa e scappano se si spara. I mercanti lavorano e salutano, gli agenti pattugliano e fermano anche le bestie che entrano in città.
 
 I nemici dello stesso gruppo si avvisano, accerchiano prendendo ognuno un lato, i tiratori tengono la distanza e cambiano posto dopo il colpo, gli hacker riparano i compagni. Chi è ferito si ritira verso i suoi e torna con loro; chi ti perde di vista va dove ti ha visto l'ultima volta. Spari ed esplosioni attirano chi è nei paraggi.
+
+## Novizi
+
+Un personaggio nuovo parte protetto: in superficie le creature non lo attaccano per prime, nessun giocatore può fargli del male (né lui a loro), e se muore un'unità medica lo raggiunge sul posto. Finisce dopo tre ore di gioco, quando un'abilità di combattimento arriva a 70, o quando ci rinuncia cliccando sull'icona NOV. Ogni giorno, per tutti, la prima ora di gioco vale una volta e mezza per le abilità.
+
+Dal 15 dicembre al 6 gennaio in ogni piazza c'è un albero di luci, e chi entra trova un pacco nello zaino.
 
 ## Incarichi e gruppi
 
@@ -106,6 +141,7 @@ Dalla pagina pubblicata la modalità solitaria funziona subito. Per collegarsi a
 | clic / doppio clic | guarda / usa, apri, parla, attacca se in guerra |
 | trascina | sposta oggetti, stacca le barre vita |
 | Tab, Spazio | guerra o pace, attacca il più vicino |
+| `,` e `.` | prima e seconda mossa speciale dell'arma |
 | 1–0 | barra rapida: ci trascini programmi, abilità e oggetti |
 | Q, T | bersaglio: te stesso, ultimo |
 | V, Z | usa ciò che hai più vicino (sali e scendi dai mezzi), prendi tutto dal contenitore aperto |
@@ -113,6 +149,8 @@ Dalla pagina pubblicata la modalità solitaria funziona subito. Per collegarsi a
 | G, N | gruppo, diario |
 | doppio clic sulla mappa | mette o toglie un segnaposto |
 | P I K L M J O H | personaggio, zaino, abilità, cyberdeck, mappa, registro, opzioni, guida |
+
+**Finestre.** In alto, accanto alla vita, ci sono gli effetti attivi con il tempo che resta. Ogni contenitore si può vedere sparso o a griglia ordinata, con la ricerca. Il registro (J) si filtra fra voci e sistema.
 
 **Macro.** Da Opzioni, *Macro e tasti*: una sequenza di azioni (programma, abilità, oggetto, frase, bersaglio, attesa) su un tasto a scelta o nella barra rapida.
 
@@ -132,6 +170,9 @@ Gesti: `[inchino`, `[saluta`, `[balla`, `[esulta`, `[indica`, `[ruggisci`, `[boh
 | `world.skillGain` | ritmo delle abilità: 1 è quello classico, 3 è rapido |
 | `world.loot`, `world.housePrice` | moltiplicatori di crediti e prezzo delle case |
 | `world.events` | `false` spegne gli eventi del mondo |
+| `world.young` | `false` toglie la protezione ai personaggi nuovi |
+| `world.fest` | `false` spegne alberi e pacchi di fine anno |
+| `world.bodMin`, `world.swarmMin` | minuti fra due commesse (20) e di riposo di un nodo infestato (25) |
 | `world.statLoss`, `world.murderLimit` | penalità e soglia per gli assassini |
 
 Nella console del server: `chi`, `annuncia <testo>`, `admin <account>`, `salva`, `esci`. In gioco gli amministratori scrivono `[aiuto` in chat per i comandi da Game Master.
@@ -149,6 +190,8 @@ public/shared/engine/   il motore: combattimento, hacking, IA, artigianato, case
                         story.js: trama e memorie; events.js: eventi e notizie
                         vehicles.js: mezzi; sea.js: mare, carte e tesori; trades.js: mestieri, abilità e programmi in più
                         social.js: fazioni, mercenari, libri, giochi; wild.js: fauna, fattorie, piastre dei sotterranei
+                        moves.js: mosse speciali; classic.js: commesse, rubrica, droni legati, novizi; swarm.js: infestazioni
+public/shared/moves.js  le mosse e quali ha ogni arma; classic.js: famiglie di nemici, commesse, ondate
 public/shared/vehicles.js  i mezzi e come si guidano
 public/shared/lore.js   i testi: personaggi, capitoli, memorie
 public/js/              client: renderer, interfaccia, audio
@@ -159,6 +202,7 @@ public/js/moves.js      gesti: lavoro, colpi, reazioni, morti, saluti; motion.js
 public/js/people.js     corpi, volti, capelli, vestiti, corazze; wardrobe.js: cappelli, maschere, gioielli; arms.js: armi e scudi
 public/js/beasts.js     quadrupedi e droni; fauna.js: fattoria, rettili, mostri marini; biped.js: mech; cyborgs.js: gang, androidi, cyborg; machines.js: cannoniere, sciami, IA
 public/js/vehicles.js   moto, auto e barche; drive.js: guida, cruscotto, fari e scie
+public/js/classicui.js  mosse, barra degli effetti, contenitori a griglia, schede del registro
 public/js/desk.js       macro, scacchiera, carte; models.js e things.js: oggetti e arredi
 public/js/fx.js         effetti dei programmi, colpi, barriere
 public/js/city.js       edifici, porte, auto; maker.js e citywork.js: chi li costruisce fuori dal filo principale
@@ -168,7 +212,7 @@ public/js/dsp.js        sintesi del suono; bank.js e bankfx.js: il banco degli e
 public/js/tracks.js     i brani; music.js: chi li suona; audio.js: miscelatore e spazio
 public/js/ambience.js   che musica e che suoni ha ogni luogo
 server/                 HTTP, WebSocket, account, salvataggi
-test/                   regole, ricette, programmi, messaggi casuali, server reale, modelli, suoni, trama, eventi, mezzi, mare, mestieri
+test/                   regole, ricette, programmi, messaggi casuali, server reale, modelli, suoni, trama, eventi, mezzi, mare, mestieri, mosse, commesse, infestazioni, bilanciamento
 ```
 
 Il motore è uno solo. Sul server decide tutto lui e il client manda soltanto intenzioni; in solitaria gira dentro la pagina e salva in IndexedDB. La mappa nasce da un seme fisso, quindi client e server la calcolano uguale senza scaricarla.
@@ -176,6 +220,7 @@ Il motore è uno solo. Sul server decide tutto lui e il client manda soltanto in
 - **Aggiungere un oggetto:** una riga in `shared/items.js`, ed eventualmente la ricetta in `shared/craft.js`.
 - **Una creatura:** una voce in `shared/mobs.js` e il terreno in cui compare nella tabella `FAUNA` di `shared/terrain.js`. Il campo `v` del corpo sceglie il modello in `js/beasts.js`, `js/fauna.js`, `js/biped.js`, `js/cyborgs.js` o `js/machines.js`; se manca si usa `r`.
 - **Un vestito o un'arma:** la forma in `js/people.js`, `js/wardrobe.js` o `js/arms.js`. Con `as` un vestito riprende il taglio di un altro.
+- **Un'infestazione:** una voce in `SWARMS` di `shared/classic.js`, con ondate e capo.
 - **Un mezzo:** numeri in `shared/vehicles.js`, forma in `js/vehicles.js`.
 - **Una città o un sotterraneo:** `shared/atlas.js`; per la forma del continente, `shared/geo.js`. Se la geografia cambia, aumenta `MAP_VER`: i salvataggi vecchi si convertono da soli.
 - **Un capitolo o una memoria:** `shared/lore.js`.
@@ -188,6 +233,6 @@ Il motore è uno solo. Sul server decide tutto lui e il client manda soltanto in
 
 ## Differenze da UO
 
-Le regole ricalcano quelle del 1999. Restano fuori i dislivelli del terreno e i piani superiori calpestabili (il mondo è piatto, le scale portano ai sotterranei), gli oggetti impilati in altezza dentro le case, un continente separato come le Terre Perdute (le sue creature sono sparse nel nostro) e il backgammon. Le fazioni sono una via di mezzo fra le gilde dell'Ordine e del Caos e quelle venute dopo.
+Le regole ricalcano quelle del 1999, con quello che è arrivato subito dopo: mosse delle armi, commesse, legame con gli animali, infestazioni con i loro premi, protezione dei novizi. Restano fuori i dislivelli del terreno e i piani superiori calpestabili (il mondo è piatto, le scale portano ai sotterranei), gli oggetti impilati in altezza dentro le case, un continente separato come le Terre Perdute (le sue creature sono sparse nel nostro) e il backgammon. Le fazioni sono una via di mezzo fra le gilde dell'Ordine e del Caos e quelle venute dopo.
 
 In più ci sono i mezzi a motore, la storia, gli eventi del mondo, gli incarichi, la barra rapida, le barre vita sopra le creature e i numeri del danno; barre e numeri si spengono dalle opzioni.

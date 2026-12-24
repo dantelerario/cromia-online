@@ -8,7 +8,7 @@ import { MAP_H, OVER_W } from '../public/shared/const.js';
 let base = null;
 
 export function makeWorld(cfg = {}) {
-  base = base || genWorld(); const w = new World({ map: base.view(), events: false, ...cfg }); w.errors = []; w.error = (k, e) => w.errors.push(`${k}: ${e.stack}`);
+  base = base || genWorld(); const w = new World({ map: base.view(), events: false, extras: false, fest: false, ...cfg }); w.errors = []; w.error = (k, e) => w.errors.push(`${k}: ${e.stack}`);
   let clock = w.now; w.run = (ms) => { for (let i = 0; i < ms; i += 50) { clock += 50; w.tick(clock); } };
   w.quiet = () => { for (const d of w.defs) d.n = 0; for (const d of w.idefs) d.n = 0; for (const m of [...w.mobs.values()]) if (!m.pl && !m.npc) w.removeMob(m); };
   return w;

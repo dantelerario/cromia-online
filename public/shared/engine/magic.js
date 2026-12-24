@@ -23,13 +23,15 @@ const M = {
     if (m.mana < sp.mana) return this.sys(m, 'Banda insufficiente.');
     if (!shard && !this.hasRegs(m, sp)) return this.sys(m, 'Ti mancano dei componenti.');
     const s = this.sess(m); if (s && s.tgt) { s.tgt = null; this.out(s, { t: 'tgt', id: 0 }); }
-    const c = shard ? Math.max(1, sp.c - 2) : sp.c, ms = castMs(c);
+    const c = shard ? Math.max(1, sp.c - 2) : sp.c, ms = Math.round(castMs(c) * (m.pl && this.now < (m.protect || 0) ? 1.15 : 1));
     m.casting = { sp: id, at: this.now + ms, shard: shard ? shard.id : 0 }; this.endMed(m); this.reveal(m);
     this.say(m, `> ${sp.w}`, 'spell'); this.anim(m, 'cast', ms); this.snd(m, castSound(sp.c)); if (s) this.out(s, { t: 'cast', ms });
   },
   hasRegs(m, sp) { const need = {}; for (const r of sp.regs) need[r] = (need[r] || 0) + 1; return Object.entries(need).every(([r, n]) => this.count(m, r) >= n); },
+  // Schermatura: quanto spesso il colpo non interrompe. Conta chi conosce la rete, non basta lanciarla
+  guardCast(m) { return m.pl ? Math.min(0.6, (this.skill(m, 'evalint') + this.skill(m, 'meditation') + this.skill(m, 'inscribe')) / 450) : 0.5; },
   disturb(m) {
-    if (!m.casting) return; if (this.now < (m.protect || 0)) return;
+    if (!m.casting) return; if (this.now < (m.protect || 0) && chance(this.guardCast(m))) return;
     m.casting = null; m.nextCast = this.now + 500; this.sys(m, 'Colpo subito durante la compilazione: il programma è fallito.', '#ff5a7a'); this.fx('fizzle', { x: m.x, y: m.y }); this.snd(m, 'fizzle'); const s = this.sess(m); if (s) this.out(s, { t: 'cast', ms: 0 });
   },
   castTick(m) {
@@ -54,12 +56,12 @@ const M = {
 
   spellScalar(m, t) { const e = this.skill(m, 'evalint'), r = this.skill(t, 'resist'), h = this.skill(m, 'hacking'); this.check(m, 'evalint', 0, 120); let s = e > r ? 1 + (e - r) / 500 : 1 + (e - r) / 200; s += (h - 100) / 400; if (!t.pl && m.pl) s *= 2; return Math.max(0.2, s); },
   resisted(m, t, sp) {
-    const c = sp.c - 1, r = this.skill(t, 'resist'), p = Math.max(r / 5, r - ((this.skill(m, 'hacking') - 20) / 5 + (1 + c) * 5)) / 200;
+    const c = sp.c - 1, r = this.skill(t, 'resist'), p = Math.max(r / 5, r - ((this.skill(m, 'hacking') - 20) / 5 + (1 + c) * 5)) / 160;
     const mx = (1 + c) * 10 + (1 + c / 6) * 25; if (r < mx) this.check(t, 'resist', 0, mx); if (p <= 0) return false;
     const ok = chance(p); if (ok) this.sys(t, 'Senti il tuo firewall respingere l’attacco.', '#7de8ff'); return ok;
   },
   reflectFix(m, t) { if (t.reflect && t !== m) { t.reflect = 0; this.fx('shield', { x: t.x, y: t.y, id: t.id, c: 2 }); this.sys(t, 'Le contromisure hanno rispedito il programma al mittente.'); return [t, m]; } return [m, t]; },
-  spellDmg(m, t, sp, base, mult = 1) { let d = base * mult; if (this.resisted(m, t, sp)) d *= 0.75; d *= this.spellScalar(m, t); this.damage(t, d, m, 'magic'); },
+  spellDmg(m, t, sp, base, mult = 1) { let d = base * mult; if (this.resisted(m, t, sp)) d *= 0.6; d *= this.spellScalar(m, t); if (this.setOf(t) === 'composito') d *= 5 / 6; this.damage(t, d, m, 'magic'); },
 
   runSpell(m, sp, r) {
     const f = SP[sp.id]; if (!f) return; let t = r.m, a = m;
@@ -111,7 +113,8 @@ const buff = (tag, stats, sgn) => (w, m, t, r, sp) => {
 };
 const bolt = (id, snd, k2, delay = 80) => (w, m, t, r, sp) => { w.fx('proj', { x: m.x, y: m.y, to: [t.x, t.y], tid: t.id, k2 }); w.snd(m, snd); w.after(delay + dist(m, t) * 45, () => { if (!t.dead && !t.gone) w.spellDmg(m, t, sp, rnd(...DMG[id])); }); };
 function* area(w, m, r, rad) { for (const t of [...w.mobsNear(r.x, r.y, rad)]) if (t !== m && !t.dead && !t.gone && w.canSee(m, t) && !(t.owner && t.owner === m.id) && !t.vendor && !t.invul && (m.pl ? !t.npc : t.pl || t.owner)) yield t; }
-const openTag = (w, m, r) => { const i = r.i; if (!i || i.t !== 'gpstag') { w.sys(m, 'Serve un tag GPS.'); return null; } if (!i.rx) { w.sys(m, 'Questo tag è vuoto.'); return null; } if (w.root(i) !== m && dist(m, i) > 3) { w.sys(m, 'È troppo lontano.'); return null; } return i; };
+// un tag GPS, o la voce scelta di una rubrica
+const openTag = (w, m, r) => { const i = r.i; if (!i || (i.t !== 'gpstag' && i.t !== 'gpsbook')) { w.sys(m, 'Serve un tag GPS o una rubrica.'); return null; } const q = w.tagOf(i); if (!q) { w.sys(m, i.t === 'gpsbook' ? 'La rubrica è vuota.' : 'Questo tag è vuoto.'); return null; } if (w.root(i) !== m && dist(m, i) > 3) { w.sys(m, 'È troppo lontano.'); return null; } return { rx: q[0], ry: q[1] }; };
 
 const SP = {
   clumsy: buff('dex-', ['dex'], -1), feeble: buff('int-', ['int'], -1), weaken: buff('str-', ['str'], -1), curse: buff('curse', ['str', 'dex', 'int'], -1),

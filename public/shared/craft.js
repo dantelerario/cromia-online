@@ -103,7 +103,7 @@ add('tinker', 'Componenti', [
 add('tinker', 'Trappole e fusti', [['trap_dart', { ingot: 1, spring: 1 }, [30, 80]], ['trap_poi', { ingot: 1, p_poi: 1 }, [40, 90]], ['trap_exp', { ingot: 1, p_exp: 1 }, [55, 105]], ['keg', { ingot: 6, polymer: 6, vial: 10 }, [75, 100]]]);
 add('tinker', 'Gioielli', [['earrings', { ingot: 2, gem: 1 }, [55, 95]], ['bracelet', { ingot: 3, gem: 1 }, [58, 98]], ['necklace', { ingot: 2, fibra: 2, gem: 1 }, [60, 100]]]);
 add('tinker', 'Dispositivi', [
-  ['deck', { ingot: 4, circuit: 6 }, [50, 100]], ['gpstag', { ingot: 1, circuit: 2 }, [45, 95]], ['visor', { ingot: 2, circuit: 3 }, [55, 95]], ['shades', { ingot: 1, gem: 1 }, [35, 75]],
+  ['deck', { ingot: 4, circuit: 6 }, [50, 100]], ['gpstag', { ingot: 1, circuit: 2 }, [45, 95]], ['gpsbook', { ingot: 4, circuit: 8, gem: 1 }, [55, 105], { ex: false }], ['visor', { ingot: 2, circuit: 3 }, [55, 95]], ['shades', { ingot: 1, gem: 1 }, [35, 75]],
   ['torch', { ingot: 1 }, [10, 50]], ['ring', { ingot: 3, gem: 1 }, [60, 100]], ['clock', { ingot: 3, spring: 1 }, [40, 80]], ['spyglass', { ingot: 4, circuit: 1 }, [60, 100]], ['sextant', { ingot: 4, circuit: 2 }, [55, 95]], ['dice', { ingot: 1 }, [5, 45]], ['keytar', { ingot: 6, circuit: 8, polymer: 4 }, [65, 105]], ['drumpad', { ingot: 4, circuit: 6 }, [55, 95]],
 ]);
 

@@ -116,6 +116,6 @@ const M = {
     this.trySwing(m);
   },
   strafe(m, t) { const k = dirTo(m.x, m.y, t.x, t.y), L = [(k + 2) & 7, (k + 6) & 7, (k + 3) & 7, (k + 5) & 7].sort(() => Math.random() - 0.5); for (const d of L) { const x = m.x + DX[d], y = m.y + DY[d]; let c = 0; for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (this.map.blocked(x + a, y + b)) c++; if (c && this.mstep(m, d)) return true; } return this.mstep(m, L[0]); },
-  healPal(m) { const h = m.skills.hacking || 0; if (h < 50 || m.mana < 15 || !chance(0.35)) return false; for (const o of this.kin(m, 9)) if (o.hits < o.maxHits * 0.55 && this.sees(m, o)) { m.nextSpell = this.now + rnd(2600, 4600); const sp = h > 65 ? 'gheal' : 'heal'; m.casting = { sp, tid: o.id, at: this.now + 1000 }; m.d = dirTo(m.x, m.y, o.x, o.y); this.say(m, `> ${SPELLS[sp].w}`, 'spell'); this.anim(m, 'cast', 1000); this.snd(m, 'cast'); return true; } return false; },
+  healPal(m) { const h = m.skills.hacking || 0; if (h < 50 || m.mana < 15 || !chance(0.35)) return false; for (const o of this.kin(m, 9)) if (!o.nohl && o.hits < o.maxHits * 0.55 && this.sees(m, o)) { m.nextSpell = this.now + rnd(2600, 4600); const sp = h > 65 ? 'gheal' : 'heal'; m.casting = { sp, tid: o.id, at: this.now + 1000 }; m.d = dirTo(m.x, m.y, o.x, o.y); this.say(m, `> ${SPELLS[sp].w}`, 'spell'); this.anim(m, 'cast', 1000); this.snd(m, 'cast'); return true; } return false; },
 };
 export default (W) => Object.assign(W.prototype, M);

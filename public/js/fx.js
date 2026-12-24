@@ -4,7 +4,7 @@ import { SIZE } from './motion.js';
 
 const R = Math.random, { sin, cos, PI, abs, min, max, floor, hypot } = Math, TAU = PI * 2;
 // proiettili: colore, dimensione
-const PROJ = { spike: [0x40f0ff, 1.5], fire: [0xff8a2a, 2], energy: [0xb04aff, 3], breath: [0xff8a3a, 3], bomb: [0xff4a6a, 2] };
+const PROJ = { spike: [0x40f0ff, 1.5], fire: [0xff8a2a, 2], energy: [0xb04aff, 3], breath: [0xff8a3a, 3], bomb: [0xff4a6a, 2], snow: [0xf0f8ff, 2.4] };
 // armi da fuoco: colore, colpi per volta, scia (tracer, beam, arc, smart), bossolo
 const GUN = { pistol: [0xffe0a0, 1], revolver: [0xffd070, 1], smg: [0xffe0a0, 3], mpistol: [0xffe0a0, 3], assault: [0xffe8b0, 3], lmg: [0xffc860, 4], shotgun: [0xffd890, 6], smart: [0xff4ad8, 1, 'smart'], rifle: [0xff4a6a, 1, 'beam'], sniper: [0xfff0c0, 1, 'long'], railgun: [0x5aa8ff, 1, 'beam'], tesla: [0xa06aff, 1, 'arc'] };
 const FIELD = { fire: 0xff7a2a, poison: 0x7dff3a, para: 0xffe14d, energy: 0x5aa8ff, wall: 0xffb03a, gate: 0x8a5aff };
@@ -53,6 +53,9 @@ export class FX {
       case 'rez': case 'derez': S({ k: q.k, life: q.n ? 420 : 720, c: q.k === 'rez' ? CY : 0x8a94ff, w: q.w, n: q.n || 34 }); this.flash(x, y, 4, q.k === 'rez' ? CY : 0x8a5aff, 500, 0.8); break;
       case 'cloak': S({ k: 'cloak', life: 800, c: 0x9ae8ff, w: q.w }); break; case 'access': S({ k: 'label', life: 900, c: 0x5affc0, w: 'ACCESS OK' }); break;
       case 'boom': this.flash(x, y, 7, 0xff9a3a, 520, 1.3); this.burst(x, y, 18, 46, [0xffe08a, 0xff8a2a, 0xff4a1a, 0x8a3a5a], 3.4, 720, 2); S({ k: 'ring', m: null, a: [x, y, 4], life: 380, c: 0xffb060, r: 52 }); S({ k: 'blast', m: null, a: [x, y, 20], life: 620, c: 0xff9a3a, s: 1 }); for (let i = 0; i < 12; i++) this.part(x, y, 14, (R() - 0.5) * 6, (R() - 0.5) * 6, 40 + R() * 90, 2200, [0x4a4658, 0x6a5a58, 0x8a4a3a][i % 3], 1.2 + R() * 1.8, 170, 'chunk'); this.mark('scorch', x, y, 0, 26000, 1.5); this.smoke(x, y, 14, 14, 0x3a3444); this.source(x, y, 2600, 160, (q) => this.part(q.x + (R() - 0.5) * 0.8, q.y + (R() - 0.5) * 0.8, 4, 0.1, -0.1, 22, 1700, 0x46404e, 1.2, -4, 'smoke')); this.r.shake = max(this.r.shake, 7); break;
+      case 'doom': S({ k: 'doom', m: null, life: q.ms || 1500, c: q.c || 0xff4a5a, r: q.r || 2 }); break;
+      case 'snowfall': this.source(q.x + 0.5, q.y + 0.5, 6000, 40, (o) => { for (let i = 0; i < 2; i++) this.part(o.x + (R() - 0.5) * 7, o.y + (R() - 0.5) * 7, 90 + R() * 30, 0.15, 0, -14, 3200, 0xffffff, 0.45 + R() * 0.4, 6, 'glow'); }); break;
+      case 'drip': this.burst(x, y, 24, 7, [0xb01830, 0xff3a4a, 0x7a1020], 1, 520, 2); break;
       case 'spark': this.burst(x, y, 26, 16, [0xffffff, 0x60e0ff, 0xffe14d], 2.2, 380); this.flash(x, y, 3, 0x80e0ff, 180); break; case 'parry': this.burst(x, y, 30, 9, [0xffffff, 0xffd080], 1.8, 260); break;
       case 'puff': this.burst(x, y, 16, 26, [0x8a7ab8, 0x5a4a8a, 0xc0b0e0], 1.4, 700, 2, -14); break; case 'fizzle': S({ k: 'label', life: 800, c: 0xff4a6a, w: 'ERR 0x' + HX[floor(R() * 16)] + HX[floor(R() * 16)], gl: 1 }); this.burst(x, y, 34, 10, [0x6a6a8a, 0xff5a8a], 1.1, 400, 1, 30); break;
       case 'scan': S({ k: 'radar', m: null, life: 1200, c: q.c ? 0x5affc0 : CY, r: q.c ? 70 : 120 }); this.flash(x, y, 5, CY, 500, 0.6); break; case 'para': S({ k: 'locks', life: 1500, c: 0xffe14d }); this.flash(x, y, 3, 0xffe14d, 500, 0.8); break;
@@ -160,6 +163,8 @@ const WORK = {
 const DRAW = {
   // vampa: stella allungata nella direzione del colpo
   muz(F, W, s, { k, X, Y, c }) { const d = [(s.u[0] - s.u[1]) * 22, (s.u[0] + s.u[1]) * 11], l = hypot(...d) || 1, ux = d[0] / l, uy = d[1] / l, z = s.s * (1 - k * 0.5); W.globalAlpha = 1 - k; const g = puff('glow', s.c); W.drawImage(g, X - 13 * z + ux * 4, Y - 13 * z + uy * 4, 26 * z, 26 * z); W.fillStyle = '#fff8e0'; for (const [a, L, w] of [[0, 17, 2.6], [0.55, 9, 1.8], [-0.55, 9, 1.8], [1.5, 5, 1.4], [-1.5, 5, 1.4]]) { const q = L * z * (0.8 + rn(s.sd + a) * 0.5), x = ux * cos(a) - uy * sin(a), y = uy * cos(a) + ux * sin(a); W.beginPath(); W.moveTo(X - y * w * z, Y + x * w * z); W.lineTo(X + x * q, Y + y * q); W.lineTo(X + y * w * z, Y - x * w * z); W.fill(); } void c; },
+  // bersaglio a terra di un colpo caricato: si riempie, poi arriva
+  doom(F, W, s, { k, c, now }) { const [x, y] = s.a, R0 = s.r + 0.5, dia = (r) => { const p = [[-r, -r], [r, -r], [r, r], [-r, r]].map(([a, b]) => F.P([x + a, y + b, 1])); W.beginPath(); p.forEach((q, i) => (i ? W.lineTo(q[0], q[1]) : W.moveTo(q[0], q[1]))); W.closePath(); }; W.globalAlpha = 0.1 + 0.05 * sin(now * 0.02); W.fillStyle = c; dia(R0); W.fill(); W.globalAlpha = 0.2; dia(R0 * k); W.fill(); W.globalAlpha = 0.9; W.strokeStyle = c; W.lineWidth = 2; dia(R0); W.stroke(); W.lineWidth = 1; W.strokeStyle = '#ffffff'; dia(R0 * k); W.stroke(); },
   // scia dei fanali di un'auto in volo
   tail(F, W, s, { k, X, Y, c }) { const p = F.P(s.b); W.globalAlpha = (1 - k) * 0.5; F.line(W, [[X, Y], p], c, 3 * (1 - k) + 0.5); },
   // palla di fuoco: un nucleo bianco che si apre in lingue arancioni

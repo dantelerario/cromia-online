@@ -21,10 +21,13 @@ import installParty from './party.js';
 import installStory from './story.js';
 import installEvents from './events.js';
 import installVehicles, { veh } from './vehicles.js';
+import installMoves from './moves.js';
 import installSea from './sea.js';
 import installTrades from './trades.js';
 import installSocial from './social.js';
 import installWild from './wild.js';
+import installClassic from './classic.js';
+import installSwarm from './swarm.js';
 import installMigrate from './migrate.js';
 
 const SW = Math.ceil(MAP_W / SECTOR), SH = Math.ceil(MAP_H / SECTOR);
@@ -44,7 +47,7 @@ export class World {
     this.iSec = Array.from({ length: SW * SH }, () => new Set());
     this.mSec = Array.from({ length: SW * SH }, () => new Set());
     this.blkTiles = new Map(); this.active = new Set(); this.nextActive = 0; this.nextSlow = 0; this.fields = new Map(); this.harvest = new Map();
-    this.rain = false; this.initSpawns(); this.initNpcs(); this.initDoors(); this.initStory(); this.initVehicles(); this.initSocial(); this.initWild();
+    this.rain = false; this.initSpawns(); this.initNpcs(); this.initDoors(); this.initStory(); this.initVehicles(); this.initSocial(); this.initWild(); this.initSwarms(); this.festTick(true);
     this.after(60000, () => this.weather());
   }
 
@@ -147,7 +150,7 @@ export class World {
     const m = s.mob;
     if (m) {
       if (m.dSt) { m.dSt = false; s.q.push(this.statPkt(m)); }
-      if (s.dSk && s.dSk.size) { const k = {}; for (const id of s.dSk) k[id] = [m.skills[id] || 0, m.locks[id] || 0]; s.dSk.clear(); s.q.push({ t: 'sk', k }); }
+      if (s.dSk && s.dSk.size) { const k = {}; for (const id of s.dSk) k[id] = this.skPkt(m, id); s.dSk.clear(); s.q.push({ t: 'sk', k }); }
     }
     if (s.q.length) { const q = s.q; s.q = []; s.send(q); }
   }
@@ -292,27 +295,29 @@ export class World {
   }
   skill(m, k) { return m.skills[k] || 0; }
   weight(m) { let w = 0; const add = (it) => { w += itemWeight(it); if (it.items && it.t !== 'bankbox') for (const c of it.items) { const o = this.items.get(c); if (o) add(o); } }; for (const l in m.equip) { const it = this.items.get(m.equip[l]); if (it) add(it); } return Math.round(w); }
-  maxWeight(m) { return 40 + Math.floor(3.5 * this.stat(m, 'str')); }
+  maxWeight(m) { return 40 + Math.floor(3.5 * this.stat(m, 'str')) + (this.setOf(m) === 'esoscheletro' ? 40 : 0); }
+
+  skPkt(m, k) { const c = m.caps?.[k]; return c ? [m.skills[k] || 0, m.locks[k] || 0, c] : [m.skills[k] || 0, m.locks[k] || 0]; }
 
   // Prova di abilità con crescita (formula classica: più sei alto e più è facile, meno impari)
-  check(m, k, min, max, noGain) {
+  check(m, k, min, max, noGain, f) {
     const v = this.skill(m, k); if (v < min) return false;
     if (v >= max) return true;
-    const c = (v - min) / (max - min), ok = Math.random() < c; if (!noGain) this.gain(m, k, c, ok); return ok;
+    const c = (v - min) / (max - min), ok = Math.random() < c; if (!noGain) this.gain(m, k, c, ok, f); return ok;
   }
   checkP(m, k, c) { c = clamp(c, 0, 1); const ok = Math.random() < c; this.gain(m, k, c, ok); return ok; }
   total(m) { let t = 0; for (const k of SKILL_IDS) t += m.skills[k] || 0; return t; }
-  gain(m, k, c, ok) {
+  gain(m, k, c, ok, f = 1) {
     if (!m.pl || m.dead) return;
-    const v = this.skill(m, k), tot = this.total(m);
+    const v = this.skill(m, k), tot = this.total(m), cap = this.capOf(m, k);
     let g = ((SKILL_CAP - tot) / SKILL_CAP + (100 - v) / 100) / 2; g = (g + (1 - c) * (ok ? 0.5 : 0.2)) / 2; g = Math.max(0.01, g) * this.cfg.skillGain;
     const lock = m.locks[k] || 0;
-    if (lock === 0 && v < 100 && (v < 10 || Math.random() < g)) {
+    if (lock === 0 && v < cap && (v < 10 || Math.random() < g * f)) {
       let add = v < 10 ? rnd(1, 4) / 10 : 0.1;
       if (tot + add > SKILL_CAP) { const down = SKILL_IDS.find((q) => q !== k && m.locks[q] === 1 && (m.skills[q] || 0) >= add); if (down) { m.skills[down] = Math.round((m.skills[down] - add) * 10) / 10; this.sess(m)?.dSk?.add(down); } else add = 0; }
-      if (add) { m.skills[k] = Math.min(100, Math.round((v + add) * 10) / 10); const s = this.sess(m); if (s) { (s.dSk = s.dSk || new Set()).add(k); this.out(s, { t: 'up', k, v: m.skills[k] }); } }
+      if (add) { m.skills[k] = Math.min(cap, Math.round((v + add) * 10) / 10); const s = this.sess(m); if (s) { (s.dSk = s.dSk || new Set()).add(k); this.out(s, { t: 'up', k, v: m.skills[k] }); } }
     }
-    const w = SKILLS[k].g; ['str', 'dex', 'int'].forEach((q, i) => { if (Math.random() < (w[i] / 33.3) * this.cfg.statGain) this.gainStat(m, q); });
+    const w = SKILLS[k].g; ['str', 'dex', 'int'].forEach((q, i) => { if (Math.random() < (w[i] / 33.3) * this.cfg.statGain * f) this.gainStat(m, q); });
   }
   gainStat(m, k) {
     if ((m.slock[k] || 0) !== 0 || m[k] >= STAT_MAX) return;
@@ -537,7 +542,7 @@ export class World {
     if (!this.mobs.has(m.id)) this.addMob(m); this.wakeAt(m.x, m.y);
     this.recalc(m); m.loginAt = this.now;
     this.out(s, { t: 'enter', id: m.id, x: m.x, y: m.y, d: m.d, time: this.now - this.epoch, rain: this.rain, admin: s.admin ? 1 : 0, v: VERSION, pk: m.equip.pack });
-    this.out(s, { t: 'sk', k: Object.fromEntries(SKILL_IDS.map((k) => [k, [m.skills[k] || 0, m.locks[k] || 0]])) });
+    this.out(s, { t: 'sk', k: Object.fromEntries(SKILL_IDS.map((k) => [k, this.skPkt(m, k)])) });
     this.refreshView(s); this.out(s, this.mobPkt(m, m)); this.regionCheck(m, s); m.dSt = true; this.sys(m, this.cfg.motd, '#ff7ae0');
     for (const o of this.mobs.values()) if (o.owner === m.id && !o.pl) this.showMob(s, o);
     const n = [...this.sessions].filter((q) => q.mob).length; this.sys(m, n > 1 ? `Giocatori collegati: ${n}.` : 'Sei l’unico collegato in questo momento.', '#9aa4c8');
@@ -599,7 +604,7 @@ export class World {
   reserialMob(id) { const m = this.mobs.get(id); this.mobs.delete(id); const n = this.id(); this.mSec[this.secOf(m.x, m.y)].delete(id); m.id = n; this.mobs.set(n, m); this.mSec[this.secOf(m.x, m.y)].add(n); for (const l in m.equip) { const it = this.items.get(m.equip[l]); if (it) it.c = n; } }
 }
 
-const SKIP = new Set(['s', 'aggr', 'mods', 'casting', 'trade', 'lingerT', 'hold', 'arCache', 'path', 'dSt', 'inner', 'poison', 'pals', 'spawn', 'bt', 'pass', 'vg', 'auto']);
+const SKIP = new Set(['s', 'aggr', 'mods', 'casting', 'trade', 'lingerT', 'hold', 'arCache', 'path', 'dSt', 'inner', 'poison', 'pals', 'spawn', 'bt', 'pass', 'vg', 'auto', 'bled', 'mv', 'mort', 'noArm', 'noMount', 'bookT', 'slT', 'setC']);
 function clean(o) { const r = {}; for (const k in o) if (!SKIP.has(k) && o[k] !== undefined && typeof o[k] !== 'function') r[k] = o[k]; return r; }
 
 // Ogni messaggio del client passa da qui: il server ricontrolla sempre tutto.
@@ -626,6 +631,7 @@ const HANDLERS = {
   atk(w, m, q) { const o = w.mobs.get(q.id); if (o) { m.war = 1; w.attack(m, o); m.dSt = true; w.mobChanged(m); } },
   cast(w, m, q) { w.castSpell(m, q.sp); },
   skill(w, m, q) { w.useSkill(m, q.k); },
+  buff(w, m, q) { if (q.k === 'yg') w.youngGump(m); },
   tgt(w, m, q, s) { const T = s.tgt; if (!T || T.id !== q.id) return; s.tgt = null; if (q.cancel) { if (T.opt.onCancel) T.opt.onCancel(); return; } T.cb(w.resolveTarget(m, q, T.opt)); },
   gump(w, m, q, s) { const g = s.gumps.get(q.id); if (!g) return; s.gumps.delete(q.id); if (g.cb) g.cb(q.b, q.v || {}); },
   lock(w, m, q) { const v = clamp(q.v | 0, 0, 2); if (SKILLS[q.k]) { m.locks[q.k] = v; m.s.dSk.add(q.k); } else if (['str', 'dex', 'int'].includes(q.k)) { m.slock[q.k] = v; m.dSt = true; } },
@@ -638,6 +644,7 @@ const HANDLERS = {
   lootall(w, m, q, s) { w.lootAll(m, q.id, s); },
   party(w, m) { w.partyMenu(m); },
   vcall(w, m) { w.callVeh(m); },
+  mv(w, m, q) { w.armMove(m, q.i ? 1 : 0); },
   stow(w, m) { let n = 0; for (const l of ['rh', 'lh']) { const it = w.eq(m, l); if (it) { w.giveItem(m, it); n = 1; } } if (n) { w.snd(m, 'equip', 6); w.lookChanged(m); } },
   horn(w, m) { w.horn(m); },
   gb(w, m, q) { w.gameMove(m, q); },
@@ -647,4 +654,4 @@ const HANDLERS = {
   quit(w, m, q, s) { w.logout(s); s.known.clear(); s.open.clear(); s.gumps.clear(); s.tgt = null; w.sendChars(s); },
 };
 
-installCombat(World); installMagic(World); installAI(World); installActions(World); installNpc(World); installHousing(World); installCommands(World); installZones(World); installBrain(World); installCitizens(World); installContracts(World); installParty(World); installStory(World); installEvents(World); installVehicles(World); installSea(World); installTrades(World); installSocial(World); installWild(World); installMigrate(World);
+installCombat(World); installMagic(World); installAI(World); installActions(World); installNpc(World); installHousing(World); installCommands(World); installZones(World); installBrain(World); installCitizens(World); installContracts(World); installParty(World); installStory(World); installEvents(World); installVehicles(World); installMoves(World); installSea(World); installTrades(World); installSocial(World); installWild(World); installClassic(World); installSwarm(World); installMigrate(World);

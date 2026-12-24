@@ -1,7 +1,7 @@
 // Combattimento, notorietà, criminalità, morte e resurrezione.
 import { strike, shotSound, material, bulletHit } from '../sounds.js';
 import { NOTO, dist, rnd, chance, clamp, dirTo } from '../const.js';
-import { ITEMS, METALS } from '../items.js';
+import { ITEMS, METALS, SETS } from '../items.js';
 import { MOBS } from '../mobs.js';
 import { SKILL_IDS } from '../skills.js';
 
@@ -84,10 +84,12 @@ const M = {
   armor(m) {
     if (!m.pl) return MOBS[m.tp]?.va || 0;
     if (m.arCache != null) return m.arCache + (m.arBonus || 0);
-    let v = 0; for (const l in AR_SCALE) { const it = this.eq(m, l); if (it) v += this.pieceAR(it) * AR_SCALE[l]; }
+    m.setC = undefined; let v = 0; for (const l in AR_SCALE) { const it = this.eq(m, l); if (it) v += this.pieceAR(it) * AR_SCALE[l]; }
     const s = this.shield(m); if (s) v += this.pieceAR(s) * 0.5 * (0.2 + this.skill(m, 'parry') / 125);
     m.arCache = v; return v + (m.arBonus || 0);
   },
+  // famiglia di corazza che si porta: servono almeno quattro pezzi uguali
+  setOf(m) { if (!m.pl) return null; if (m.arCache != null && m.setC !== undefined) return m.setC; const n = {}; let r = null; for (const l in AR_SCALE) { const k = ITEMS[this.eq(m, l)?.t]?.ar?.set; if (k && SETS[k] && (n[k] = (n[k] || 0) + 1) >= (SETS[k].k || 4)) r = k; } this.armor(m); return (m.setC = r); },
   pieceAR(it) {
     const a = ITEMS[it.t].ar; if (!a) return 0;
     let v = a.val + (it.m ? METALS[it.m].ar : 0) + (it.q || 0) * a.val * 0.2 + (it.mg?.a ? it.mg.a * 2 : 0);
@@ -96,7 +98,7 @@ const M = {
   wear(it, m) { if (!it || it.bl || !it.mhp || !chance(0.04)) return; it.hp--; if (it.hp <= 0) { this.sys(m, `${ITEMS[it.t].n}: distrutto!`, '#ff5a7a'); this.snd(m, 'break'); this.del(it); } else if (it.hp === 5) this.sys(m, `${ITEMS[it.t].n}: sta per rompersi.`, '#ffb03a'); m.arCache = null; m.dSt = true; },
 
   fightSkill(m) { const w = this.weapon(m); const k = w ? ITEMS[w.t].wp.skill : 'wrestling'; return m.pl || m.skills[k] ? k : 'wrestling'; },
-  swingDelay(m) { const w = this.weapon(m), sp = m.pl ? (w ? ITEMS[w.t].wp.spd : 30) : w ? Math.max(28, ITEMS[w.t].wp.spd) : 30; return clamp((15000 / Math.max(1, Math.floor((m.stam + 100) * sp))) * 1000, 900, 9000); },
+  swingDelay(m) { const w = this.weapon(m), sp = m.pl ? (w ? ITEMS[w.t].wp.spd : 30 + this.skill(m, 'wrestling') / 5) : w ? Math.max(28, ITEMS[w.t].wp.spd) : 30; return clamp((15000 / Math.max(1, Math.floor((m.stam + 100) * sp))) * 1000, 900, 9000); },
   range(m) { if (!m.pl) return MOBS[m.tp].range || MOBS[m.tp].reach || 1; const w = this.weapon(m); return w ? ITEMS[w.t].wp.range : 1; },
 
   // Prova a colpire il bersaglio attuale (chiamata a ogni ciclo)
@@ -107,7 +109,7 @@ const M = {
     if (d > 18 && m.pl) { m.combatant = 0; return; }
     if (d > r || !this.canSee(m, t) || !this.sees(m, t)) return;
     const w = this.weapon(m), W = w ? ITEMS[w.t].wp : null, ranged = m.pl ? !!W?.ammo : r > 1 && !MOBS[m.tp].reach;
-    if (ranged && this.now - (m.movedAt || 0) < 500) return;
+    const run = ranged && this.now - (m.movedAt || 0) < 500; m.mvRun = 0; if (run) { if (m.mv !== 'moving' || !this.takeMove(m, w, 1)) return; m.mvRun = 1; }
     if (!this.harmful(m, t)) { m.combatant = 0; return; }
     m.d = dirTo(m.x, m.y, t.x, t.y);
     if (m.pl && W?.ammo) { if (!this.consume(m, W.ammo, 1)) { m.nextSwing = this.now + 1500; this.sys(m, `Hai finito: ${ITEMS[W.ammo].np}.`); return; } }
@@ -118,42 +120,50 @@ const M = {
     // il colpo arriva quando la lama (o il proiettile) arriva davvero
     this.after(ranged ? 40 + d * 9 : kind === 'atk2' ? 295 : 210, () => this.land(m, t, w, ranged, r));
   },
-  land(m, t, w, ranged, r) {
-    if (m.dead || m.gone || t.dead || t.gone || (w && this.items.get(w.id) !== w) || dist(m, t) > r + 2) return; const W = w ? ITEMS[w.t].wp : null;
+  land(m, t, w, ranged, r, echo) {
+    if (m.dead || m.gone || t.dead || t.gone || (w && this.items.get(w.id) !== w) || dist(m, t) > r + 2) return; const W = w ? ITEMS[w.t].wp : null, run = m.mvRun; if (!echo) m.mvRun = 0;
     // probabilità di colpire
     const ak = this.fightSkill(m), dk = this.fightSkill(t), av = this.skill(m, ak), dv = this.skill(t, dk);
-    const hitB = w?.mg?.h ? w.mg.h * 5 : 0, c = clamp((av + hitB + 50) / ((dv + 50) * 2), 0.02, 1);
-    if (m.pl) this.gain(m, ak, c, true);
-    if (Math.random() > c) { if (ranged) this.snd(t, 'miss'); else if (w && this.weapon(t) && !ITEMS[this.weapon(t).t].wp.ammo && chance(0.35)) { this.anim(t, 'parry'); this.snd(t, 'clash'); } else if (chance(0.6)) { this.anim(t, 'dodge'); this.snd(t, 'dodge', 8); } if (t.pl) this.gain(t, dk, 1 - c, true); return; }
-    let dmg;
+    const hitB = (w?.mg?.h ? w.mg.h * 5 : 0) + (W?.aim || 0) - (run ? 20 : 0), c = clamp((av + hitB + 50) / ((dv + 50) * 2), 0.02, 1);
+    const slow = clamp(this.swingDelay(m) / 2200, 1, 4); // le armi lente insegnano di più a ogni colpo
+    if (m.pl) this.gain(m, ak, c, true, slow);
+    if (Math.random() > c) { if (W?.ammo === 'arrow' && !echo) this.spentArrow(t, 1); if (ranged) this.snd(t, 'miss'); else if (w && this.weapon(t) && !ITEMS[this.weapon(t).t].wp.ammo && chance(0.35)) { this.anim(t, 'parry'); this.snd(t, 'clash'); } else if (chance(0.6)) { this.anim(t, 'dodge'); this.snd(t, 'dodge', 8); } if (t.pl) this.gain(t, dk, 1 - c, true); return; }
+    let dmg; const mv = m.pl && !echo ? (run ? 'moving' : this.takeMove(m, w)) : null;
     if (m.pl) {
-      const [a, b] = W ? [W.min, W.max] : [1, 4 + Math.floor(this.skill(m, 'wrestling') / 12)], tac = this.skill(m, 'tactics'), an = this.skill(m, 'anatomy');
-      this.check(m, 'tactics', 0, 120); this.check(m, 'anatomy', 0, 120);
+      const fist = this.skill(m, 'wrestling'), [a, b] = W ? [W.min, W.max] : [2 + Math.floor(fist / 16), 4 + Math.floor(fist / 6)], tac = this.skill(m, 'tactics'), an = this.skill(m, 'anatomy');
+      this.check(m, 'tactics', 0, 120, false, slow); this.check(m, 'anatomy', 0, 120, false, slow);
       dmg = rnd(a, b); dmg += dmg * ((tac - 50) / 100);
       let mod = this.stat(m, 'str') / 500 + an / 500 + (an >= 100 ? 0.1 : 0);
-      if (w && ITEMS[w.t].axe) { const l = this.skill(m, 'lumber'); mod += l / 500 + (l >= 100 ? 0.1 : 0); }
-      dmg += dmg * mod; dmg *= 1 + (w?.q || 0) * 0.15; if (w) dmg += (w.m ? METALS[w.m].dmg : 0) + (w.mg?.d ? w.mg.d * 2 - 1 : 0); dmg /= t.pl ? 2 : 1.6;
+      if (w && ITEMS[w.t].axe) { const l = this.skill(m, 'lumber'); mod += l / 500; }
+      dmg += dmg * mod; dmg *= 1 + (w?.q || 0) * 0.15; if (w) dmg += (w.m ? METALS[w.m].dmg : 0) + (w.mg?.d ? w.mg.d * 2 - 1 : 0); if (w?.mg?.sl) dmg *= this.slay(m, w, t); dmg /= t.pl ? 2 : ranged || (w && ITEMS[w.t].two) ? 1.85 : 1.65;
+      if (echo) dmg *= 0.85; if (mv === 'crush') dmg *= 1.5; else if (mv === 'shadow') dmg *= 1.2;
       // colpi speciali delle armi a due mani
-      if (W && ITEMS[w.t].two && !ranged && chance(an / 400)) {
+      if (W && !mv && ITEMS[w.t].two && !ranged && chance(an / 400)) {
         if (W.skill === 'maces') { dmg *= 1.5; this.over(t, '*colpo devastante*', '#ffb03a'); this.sys(m, 'Colpo devastante!', '#ffb03a'); }
         else if (W.skill === 'fencing') { this.paralyze(t, 4000); this.sys(m, 'Colpo paralizzante!', '#ffb03a'); }
         else { this.addMod(t, 'conc', 'int', -Math.floor(t.int / 2), 30000); this.sys(m, 'Commozione cerebrale!', '#ffb03a'); }
       }
       if (W?.skill === 'maces') { t.stam = Math.max(0, t.stam - rnd(3, 5)); t.dSt = true; }
       if (w) this.wear(w, m);
-    } else dmg = rnd(...MOBS[m.tp].dmg);
+    } else dmg = rnd(...MOBS[m.tp].dmg) * (m.bk || 1) * (this.now < (m.weakT || 0) ? 0.6 : 1);
+    const raw = dmg, thru = mv === 'pierce' ? 0.15 : 1 - (W?.pen || 0); // pen: quanta corazza l’arma ignora
     // difesa: scudo e armatura della zona colpita
     const sh = this.shield(t);
-    if (sh && t.pl) { const ar = this.pieceAR(sh), pc = clamp((this.skill(t, 'parry') + 10 - ar * 1.5) / 100, 0.02, 0.8); if (this.checkP(t, 'parry', pc)) { dmg -= ranged ? ar : ar / 2; this.anim(t, 'parry'); this.snd(t, 'parry'); this.near(t.x, t.y, { t: 'fx', k: 'parry', x: t.x, y: t.y, id: t.id }); this.wear(sh, t); } }
-    if (t.pl) { const r0 = Math.random(), l = PARTS.find((p) => r0 < p[1])[0], pc = this.eq(t, l); if (pc && ITEMS[pc.t].ar) { const v = this.pieceAR(pc); dmg -= v * (0.15 + Math.random() * 0.2); this.wear(pc, t); } if (t.arBonus) dmg -= t.arBonus * 0.2 * Math.random(); }
-    else { const va = MOBS[t.tp]?.va || 0; dmg -= va * (0.1 + Math.random() * 0.15); }
-    dmg = Math.max(1, Math.round(dmg));
+    if (sh && t.pl) { const ar = this.pieceAR(sh), pc = clamp((this.skill(t, 'parry') + 10 - ar * 1.5) / 100, 0.02, 0.8); if (this.checkP(t, 'parry', pc)) { dmg -= ar * (ranged ? 0.7 : 0.5); this.anim(t, 'parry'); this.snd(t, 'parry'); this.near(t.x, t.y, { t: 'fx', k: 'parry', x: t.x, y: t.y, id: t.id }); this.wear(sh, t); } }
+    if (t.pl) { const r0 = Math.random(), l = PARTS.find((p) => r0 < p[1])[0], pc = this.eq(t, l); if (pc && ITEMS[pc.t].ar) { const v = this.pieceAR(pc); dmg -= v * (0.2 + Math.random() * 0.2) * thru; this.wear(pc, t); } if (t.arBonus) dmg -= t.arBonus * 0.2 * Math.random(); }
+    else { const va = MOBS[t.tp]?.va || 0; dmg -= va * (0.1 + Math.random() * 0.15) * thru; }
+    if (ranged && this.setOf(t) === 'kevlar') dmg *= 0.8;
+    dmg = Math.max(1, Math.round(Math.max(dmg, raw * 0.2))); // nessuna difesa ferma tutto: un quinto passa sempre
     { const mt = material(t.pl ? 0 : t.tp, this.eq(t, 'torso')?.t); this.snd(t, ranged ? bulletHit(mt) : `h_${strike(w?.t, m.tp)[1]}_${mt}`); }
     // scudo reattivo
     if (!ranged && t.reactive > 0) { const abs = Math.min(t.reactive, Math.ceil(dmg * 0.6)); t.reactive -= abs; dmg = Math.max(1, dmg - abs); this.fx('short', { x: m.x, y: m.y, id: m.id }); this.fx('shield', { x: t.x, y: t.y, id: t.id, q: 1 }); this.damage(m, Math.max(1, Math.floor(abs / 3)), t, 'reactive'); if (t.reactive <= 0) this.sys(t, 'Lo scudo reattivo si è esaurito.'); }
-    if (w && w.pt && w.pc > 0) { w.pc--; if (chance(0.5)) this.poisonMob(t, w.pt, m); if (w.pc <= 0) { w.pt = 0; this.sys(m, 'La tossina sulla lama è finita.'); } this.itemChanged(w); }
+    if (w && w.pt && w.pc > 0) { w.pc--; if (mv === 'infect') this.poisonMob(t, Math.min(4, w.pt + 1), m); else if (chance(0.5)) this.poisonMob(t, w.pt, m); if (w.pc <= 0) { w.pt = 0; this.sys(m, 'La tossina sulla lama è finita.'); } this.itemChanged(w); }
     const T = MOBS[m.tp]; if (!m.pl && T?.poison && chance(0.35)) this.poisonMob(t, T.poison, m);
     this.damage(t, dmg, m, ranged ? 'ranged' : 'melee');
+    // chi colpisce con un’arma recupera un po’ di banda: è quella che paga le mosse
+    if (m.pl && !echo && m.mana < m.maxMana) { m.mana = Math.min(m.maxMana, m.mana + (w ? 1 : 0.4) * this.swingDelay(m) / 1000); m.dSt = true; }
+    if (W?.ammo === 'arrow' && !echo) this.spentArrow(t);
+    if (mv && mv !== 'moving') this.moveHit(m, t, w, mv, dmg, ranged, r);
   },
 
   damage(t, n, from, type = 'magic') {
@@ -170,7 +180,7 @@ const M = {
   heal(t, n) { if (t.dead) return; t.hits = Math.min(t.maxHits, t.hits + Math.round(n)); this.hitsChanged(t); },
   paralyze(t, ms) { if (t.gm) return; t.para = this.now + ms; t.dSt = true; this.mobChanged(t); this.after(ms + 30, () => { if (!t.gone && this.now >= t.para) { this.mobChanged(t); t.dSt = true; } }); },
   poisonMob(t, lv, from) {
-    if (t.dead || t.gm || MOBS[t.tp]?.poison >= lv || MOBS[t.tp]?.undead || t.poison?.lv >= lv) return false;
+    if (t.dead || t.gm || MOBS[t.tp]?.poison >= lv || MOBS[t.tp]?.undead || t.poison?.lv >= lv) return false; if (this.setOf(t) === 'chitina' && chance(0.5)) { this.sys(t, 'La chitina respinge la tossina.', '#7dff5a'); return false; }
     const P = POISON[lv], p = (t.poison = { lv, n: P.n, from: from ? this.owner(from).id : 0 }); t.dSt = true; this.mobChanged(t); this.over(t, '*ha un’aria malata*', '#7dff5a'); this.sys(t, `Sei avvelenato da una tossina ${POISON_NAMES[lv]}!`, '#7dff5a');
     const beat = () => { if (t.poison !== p || t.dead || t.gone) return; const src = this.mobs.get(p.from) || t; this.damage(t, Math.min(26, Math.max(P.min, 1 + t.hits * P.sc)), src, 'poison'); if (--p.n <= 0) this.curePoison(t); else this.after(P.iv, beat); };
     this.after(P.iv, beat); return true;
@@ -252,7 +262,7 @@ const M = {
       if (!m.poison && m.hits < m.maxHits) { m.rH = (m.rH || 0) + dt / (m.food > 5 ? 8000 : 13000); if (m.rH >= 1) { m.rH -= 1; m.hits++; this.hitsChanged(m); } }
       if (m.stam < m.maxStam) { const over = this.weight(m) > this.maxWeight(m); m.rS = (m.rS || 0) + dt / (over ? 9000 : m.food > 5 ? 2200 : 3500); if (m.rS >= 1) { m.rS -= 1; m.stam++; m.dSt = true; } }
       if (m.mana < m.maxMana) {
-        const med = this.skill(m, 'meditation'), heavy = this.heavyArmor(m), base = 7000, r = heavy ? base : base - (this.stat(m, 'int') + med * 3) * 13; let iv = Math.max(1300, r); if (m.med && !heavy) iv /= 2;
+        const med = this.skill(m, 'meditation'), load = this.medLoad(m), heavy = load === 1, base = 7000, r = base - (this.stat(m, 'int') + med * 3) * 13 * (1 - load); let iv = Math.max(1300, r); if (m.med && !heavy) iv /= 2;
         m.rM = (m.rM || 0) + dt / iv; if (m.rM >= 1) { m.rM -= 1; m.mana++; m.dSt = true; if (chance(0.2)) this.check(m, 'meditation', 0, 100); if (m.mana >= m.maxMana && m.med) { this.endMed(m); this.sys(m, 'Sei in pace con la rete.'); } }
       }
       if (n > (m.nextFood || 0)) { if (m.nextFood) { m.food = Math.max(0, m.food - 1); if (m.food === 4) this.sys(m, 'Hai fame.'); if (m.food === 0) this.sys(m, 'Stai morendo di fame!', '#ff5a7a'); } m.nextFood = n + 5 * 60000; }
@@ -261,6 +271,9 @@ const M = {
     // gli omicidi si estinguono con 8 ore di gioco ciascuno
     if (m.kills > 0 && m.played - (m.killAt || 0) > 8 * 3600000) { m.kills--; m.killAt = m.played; this.mobChanged(m); m.dSt = true; }
   },
+  noisy(m) { for (const l in AR_SCALE) { const a = ITEMS[this.eq(m, l)?.t]?.ar; if (a && !a.med && !['kevlar', 'fibra'].includes(a.set)) return true; } return false; },
+  // 0 niente intralcio, 0.5 fibra, 1 pesante
+  medLoad(m) { let r = 0; for (const l in AR_SCALE) { const a = ITEMS[this.eq(m, l)?.t]?.ar; if (a && !a.med) r = Math.max(r, a.set === 'fibra' ? 0.5 : 1); } return r; },
   heavyArmor(m) { for (const l in AR_SCALE) { const it = this.eq(m, l); if (it && ITEMS[it.t].ar && !ITEMS[it.t].ar.med) return true; } return false; },
 };
 export default (W) => Object.assign(W.prototype, M);

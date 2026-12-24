@@ -22,7 +22,7 @@ export function mapEl(q, g) {
 
 // ---------------------------------------------------------------- macro
 const WINS = [['P', 'Scheda del personaggio', 'KeyP'], ['I', 'Zaino', 'KeyI'], ['L', 'Cyberdeck', 'KeyL'], ['K', 'Abilità', 'KeyK'], ['M', 'Mappa', 'KeyM'], ['N', 'Diario', 'KeyN']];
-const CMDS = { spell: ['Esegui programma', 'spell'], skill: ['Usa abilità', 'skill'], item: ['Usa o impugna oggetto', 'item'], say: ['Di’', 'text'], self: ['Bersaglio: te stesso'], last: ['Bersaglio: l’ultimo'], near: ['Attacca il più vicino'], again: ['Attacca l’ultimo'], stow: ['Riponi le armi'], war: ['Passa a guerra o pace'], lastobj: ['Riusa l’ultimo oggetto'], lastspell: ['Ripeti l’ultimo programma'], handy: ['Usa ciò che è vicino, sali o scendi'], loot: ['Prendi tutto'], win: ['Apri o chiudi finestra', 'win'], pause: ['Aspetta (millisecondi)', 'num'] };
+const CMDS = { spell: ['Esegui programma', 'spell'], skill: ['Usa abilità', 'skill'], item: ['Usa o impugna oggetto', 'item'], say: ['Di’', 'text'], self: ['Bersaglio: te stesso'], last: ['Bersaglio: l’ultimo'], near: ['Attacca il più vicino'], again: ['Attacca l’ultimo'], stow: ['Riponi le armi'], mv1: ['Prima mossa speciale'], mv2: ['Seconda mossa speciale'], war: ['Passa a guerra o pace'], lastobj: ['Riusa l’ultimo oggetto'], lastspell: ['Ripeti l’ultimo programma'], handy: ['Usa ciò che è vicino, sali o scendi'], loot: ['Prendi tutto'], win: ['Apri o chiudi finestra', 'win'], pause: ['Aspetta (millisecondi)', 'num'] };
 const KN = (k) => (!k ? 'nessun tasto' : k.replace(/(Key|Digit)(?=\w)/, '').replace('Numpad', 'Tn ').replace('Backquote', '\\').replace('Space', 'Spazio')), RES = /^(Key[WASD]|Arrow|Tab|Enter|NumpadEnter|Escape|Shift|Control|Alt|Meta)/;
 export const comboOf = (e) => (e.ctrlKey ? 'Ctrl+' : '') + (e.altKey ? 'Alt+' : '') + (e.shiftKey ? 'Maiusc+' : '') + e.code;
 
@@ -49,7 +49,7 @@ export const DESK = {
       switch (k) {
         case 'spell': if (SPELLS[v]) g.castSpell(v); break; case 'skill': g.send({ t: 'skill', k: v }); break; case 'item': g.send({ t: 'usetype', i: v }); break; case 'say': if (v) g.send({ t: 'say', x: String(v).slice(0, 160) }); break;
         case 'self': if (await tgt()) g.answer({ mob: g.meId }); break; case 'last': if (await tgt()) { if (g.last.tgt) g.answer(g.last.tgt); else return g.sys('Non hai ancora un ultimo bersaglio.'); } break;
-        case 'near': this.hotkey('Space'); break; case 'again': if (g.last.atk) g.send({ t: 'atk', id: g.last.atk }); break; case 'stow': g.send({ t: 'stow' }); break; case 'war': g.war(!g.st.war); break; case 'lastobj': this.hotkey('KeyE'); break; case 'lastspell': this.hotkey('KeyR'); break; case 'handy': g.handy(); break; case 'loot': this.hotkey('KeyZ'); break; case 'win': this.hotkey(WINS.find((q) => q[0] === v)?.[2] || 'KeyP'); break; default:
+        case 'near': this.hotkey('Space'); break; case 'again': if (g.last.atk) g.send({ t: 'atk', id: g.last.atk }); break; case 'stow': g.send({ t: 'stow' }); break; case 'mv1': this.useMove(0); break; case 'mv2': this.useMove(1); break; case 'war': g.war(!g.st.war); break; case 'lastobj': this.hotkey('KeyE'); break; case 'lastspell': this.hotkey('KeyR'); break; case 'handy': g.handy(); break; case 'loot': this.hotkey('KeyZ'); break; case 'win': this.hotkey(WINS.find((q) => q[0] === v)?.[2] || 'KeyP'); break; default:
       }
       await wait(60);
     }
