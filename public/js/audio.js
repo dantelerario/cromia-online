@@ -12,8 +12,9 @@ export function layers(k) {
   if (BANK[k]) return [k]; if (MIX[k]) return MIX[k]; const p = k.split('_');
   if (p[0] === 'h') return [`hw_${p[1]}`, `hm_${p[2]}`].filter((q) => BANK[q]); if (p[0] === 'mob' || p[0] === 'die') { const v = `v_${p[1]}_${p[0] === 'die' ? 'die' : 'alert'}`; return BANK[v] ? [v] : p[0] === 'die' ? ['v_male_die'] : []; } return [];
 }
-const FAR = { boom: 3, thunder: 4, quake: 4, g_railgun: 2, g_shotgun: 1.6, v_dragon_alert: 3, v_dragon_die: 3, v_demon_alert: 2.4, v_demon_die: 2.4, v_howl_alert: 2, v_mech_alert: 2, v_mech_die: 2, flame: 1.7, alarm: 2, fallmech: 1.6, build: 1.6 };
-const WARM = ['st_hard', 'st_grass', 'st_grav', 'st_metal', 'st_sand', 'st_armor', 'ui_open', 'ui_close', 'ui_click', 'sw_blade', 'sw_fist', 'sw_katana', 'hw_cut', 'hw_fist', 'hm_flesh', 'hm_metal', 'v_male_hurt', 'v_male_atk', 'v_female_hurt', 'draw_blade', 'draw_fist', 'sheathe', 'pick', 'drop', 'bag', 'door', 'coins', 'cast', 'dodge', 'miss', 'g_pistol', 'v_male_die', 'fall', 'heal'];
+const VOW = { a: 0, à: 0, e: 1, è: 1, é: 1, i: 2, ì: 2, o: 3, ò: 3, u: 4, ù: 4 };
+const FAR = { boom: 3, podfall: 5, thunder: 4, quake: 4, g_railgun: 2, g_shotgun: 1.6, v_dragon_alert: 3, v_dragon_die: 3, v_demon_alert: 2.4, v_demon_die: 2.4, v_howl_alert: 2, v_mech_alert: 2, v_mech_die: 2, flame: 1.7, alarm: 2, fallmech: 1.6, build: 1.6 };
+const WARM = ['sy_m', 'sy_f', 'st_hard', 'st_grass', 'st_grav', 'st_metal', 'st_sand', 'st_armor', 'ui_open', 'ui_close', 'ui_click', 'sw_blade', 'sw_fist', 'sw_katana', 'hw_cut', 'hw_fist', 'hm_flesh', 'hm_metal', 'v_male_hurt', 'v_male_atk', 'v_female_hurt', 'draw_blade', 'draw_fist', 'sheathe', 'pick', 'drop', 'bag', 'door', 'coins', 'cast', 'dodge', 'miss', 'g_pistol', 'v_male_die', 'fall', 'heal'];
 const ROOMS = { open: { open: 0.2 }, street: { street: 0.5, open: 0.12 }, valley: { valley: 0.6 }, room: { room: 0.5 }, cave: { cave: 0.75 } };
 const idle = (f) => (window.requestIdleCallback ? requestIdleCallback(f, { timeout: 900 }) : setTimeout(f, 60));
 
@@ -56,12 +57,19 @@ export class Sound {
   fx(k, dx = 0, dy = 0, o = {}) { const l = layers(k); let ok = 0; for (const q of l) ok = this.one(q, dx, dy, o) || ok; return ok; }
   one(k, dx, dy, o) {
     const c = this.ctx; if (!c || c.state === 'closed' || (c.state !== 'running' && !this.off) || this.opt.sfx <= 0) return 0; const B = BANK[k], far = FAR[k] || 1, now = this.off ? c.currentTime * 1000 : performance.now(), d = Math.hypot(dx, dy); if (d > 22 * Math.min(2, far)) return 0; if (now - (this.last[k] || -1e9) < (o.gap ?? 38)) return 0; this.last[k] = now; if (this.live > 42 && d > 3) return 0;
-    let i = Math.floor(Math.random() * B.n); if (B.n > 1 && i === this.vi[k]) i = (i + 1) % B.n; this.vi[k] = i; const s = c.createBufferSource(), g = c.createGain(), p = c.createStereoPanner(), t = c.currentTime + (o.at || 0); s.buffer = this.sample(k, i); s.playbackRate.value = (o.r || 1) * (B.w < 0.3 ? 1 : 0.95 + Math.random() * 0.1);
-    g.gain.value = ((o.v ?? 1) * (o.wall ? 0.5 : 1)) / (1 + (d / (4.6 * far)) ** 1.7); p.pan.value = Math.max(-0.85, Math.min(0.85, (dx - dy) / 15)); const cut = Math.min(o.wall ? 780 : 20000, 21000 * Math.exp(-d / (9 * far))); let n = s; if (cut < 15000) { const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = Math.max(400, cut); f.Q.value = 0.5; n.connect(f); n = f; } n.connect(g); g.connect(p); p.connect(this.sfx);
+    let i = o.i ?? Math.floor(Math.random() * B.n); if (o.i === undefined && B.n > 1 && i === this.vi[k]) i = (i + 1) % B.n; this.vi[k] = i; const s = c.createBufferSource(), g = c.createGain(), p = c.createStereoPanner(), t = c.currentTime + (o.at || 0); s.buffer = this.sample(k, i); s.playbackRate.value = (o.r || 1) * (B.w < 0.3 ? 1 : 0.95 + Math.random() * 0.1);
+    g.gain.value = ((o.v ?? 1) * (o.wall ? 0.5 : 1)) / (1 + (d / (4.6 * far)) ** 1.7); p.pan.value = Math.max(-0.85, Math.min(0.85, (dx - dy) / 15)); const cut = Math.min(o.wall ? 780 : 20000, 21000 * Math.exp(-d / (9 * far))); let n = s; if (cut < 15000) { const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = Math.max(400, cut); f.Q.value = 0.5; n.connect(f); n = f; } if (o.radio) { const f = c.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 1650; f.Q.value = 1.1; n.connect(f); n = f; g.gain.value *= 1.7; } n.connect(g); g.connect(p); p.connect(this.sfx);
     const w = B.w * (0.5 + Math.min(1.3, d / 8)); if (w > 0.2) { const q = c.createGain(); q.gain.value = w * 0.55; p.connect(q); q.connect(this.send); } this.live++; s.onended = () => { this.live--; }; s.start(t); return 1;
   }
   // voce di una creatura: state idle, alert, atk, hurt, die
   voice(v, state, dx, dy, o = {}) { if (!hasVoice(v)) return 0; return this.fx(`v_${v}_${state}`, dx, dy, { gap: 120, ...o }); }
+
+  // parlato: una sillaba per vocale, con l'altezza propria di ciascuno e l'intonazione della frase. o: { b, id }
+  speak(o, x, dx, dy, q = {}) {
+    if (!this.ctx || this.opt.voices === false) return 0; const now = performance.now(), d = Math.hypot(dx, dy); if (d > 13) return 0; this.spk = (this.spk || []).filter((t) => now - t < 1100); if (this.spk.length > 2 && d > 3) return 0; this.spk.push(now);
+    const L = x.toLowerCase(), f = o.b.f ? 'sy_f' : 'sy_m', id = o.id || 1, own = (0.87 + ((id * 13) % 27) / 100) / (o.b.s || 1) ** 0.4, ask = x.includes('?'), hot = x.includes('!'), M = q.max || 12; let t = q.at || 0, n = 0;
+    for (let i = 0; i < L.length && n < M; i++) { const c = L[i], v = VOW[c]; if (c === ' ') t += 0.028; else if ('.,;:!?…'.includes(c)) t += 0.17; if (v === undefined || VOW[L[i + 1]] !== undefined) continue; const end = i > L.length * 0.7 || n > M - 4, p = own * (1 + 0.075 * Math.sin(n * 2.1 + id) + (ask && end ? 0.16 : end ? -0.07 : 0.02) + (hot ? 0.08 : 0)); this.one(f, dx, dy, { i: v + ('sfzcgvrlmn'.includes(L[i - 1] || ' ') ? 5 : 0), r: p, v: (q.v ?? 1) * (0.72 + Math.random() * 0.3) * (d < 1 ? 0.8 : 1), at: t, gap: -1, wall: q.wall, radio: q.radio }); t += 0.1 + Math.random() * 0.035; n++; } return n;
+  }
 
   // --- sottofondi continui: { nome: volume }. Chi non c'è più sfuma
   beds(want) {

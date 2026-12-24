@@ -33,6 +33,7 @@ export const SHOPS = {
   trainer: { ti: 'istruttore', cl: [0x8a2a2a, 0xffffff], sell: ['qstaff', 'buckler', 'medikit', 'trainer'], buy: [], teach: ['swords', 'maces', 'fencing', 'guns', 'wrestling', 'tactics', 'parry', 'anatomy', 'healing'] },
   fisher: { ti: 'pescatore', cl: [0x3a5a7a, 0x3aa0ff], sell: ['rod', 'fishsteak', 'rawfish'], buy: ['fish', 'rawfish', 'fishsteak'], teach: ['fishing'] },
   fence: { ti: 'ricettatore', cl: [0x2a1a3a, 0xb04aff], sell: ['lockpick', 'p_poi_l', 'p_poi', 'p_exp', 'hood', 'knife', 'kryss', 'knuckles', 'armblade', 'mpistol', 'vendordeed'], buy: [...melee, ...guns, ...plate, ...soft, ...GEM, 'deck', 'gpstag', 'ring', 'visor', 'circuit'], teach: ['stealing', 'snooping', 'hiding', 'stealth', 'lockpick', 'poison'] },
+  smuggler: { ti: 'contrabbandiera', cl: [0x1a1a24, 0xff3a5a], sell: ['p_heal_g', 'p_cure_g', 'p_exp', 'p_str', 'p_agi', 'lockpick', 'cell', 'ammo', 'medikit', 'gpstag', ...GEM], shards: 8, buy: [...melee, ...guns, ...plate, ...GEM, 'ring', 'visor', 'deck'], teach: ['lockpick', 'hiding', 'stealth'] },
   wanderhealer: { ti: 'medico errante', cl: [0xd8e0e0, 0x5affc0], sell: ['medikit', 'p_heal_l', 'p_cure_l'], buy: [], teach: ['healing', 'anatomy'] },
 };
 const toCity = (i) => (i === 4 ? 'al Covo dei Senza Nome' : `${/^A/.test(CITIES[i].n) ? 'ad' : 'a'} ${CITIES[i].n}`);
@@ -89,7 +90,7 @@ const M = {
   buyItems(m, id, l) {
     const v = this.mobs.get(id); if (!v || !v.vendor || v.vendor === 'player' || dist(m, v) > 8 || m.dead || !Array.isArray(l)) return; const st = this.stockOf(v); let tot = 0; const ok = [];
     for (const [k, c] of l.slice(0, 40)) { const n = clamp(Math.floor(+c || 0), 0, 999); if (!n) continue; if (String(k).startsWith('sp:')) { const sp = k.slice(3); if (!v.shardL?.includes(sp)) continue; const q = Math.min(n, 20); tot += q * (SPELLS[sp].c * 13 + 1); ok.push(['shard', q, { sp }]); } else { const S = st[k]; if (!S) continue; const q = Math.min(n, S.n); if (!q) continue; tot += q * this.price(k); ok.push([k, q]); } }
-    if (!tot) return; if (!this.pay(m, tot)) return this.say(v, 'Non hai abbastanza crediti.'); for (const [t, n, o] of ok) { if (st[t] && !o) st[t].n -= n; if (ITEMS[t].st) this.give(m, t, n, o || {}); else for (let i = 0; i < Math.min(n, 60); i++) this.give(m, t, 1, o || {}); } this.say(v, `In totale ${tot} crediti. Grazie per l’acquisto.`); this.snd(m, 'coins');
+    if (!tot) return; if (!this.pay(m, tot)) return this.say(v, 'Non hai abbastanza crediti.'); for (const [t, n, o] of ok) { if (st[t] && !o) st[t].n -= n; if (ITEMS[t].st) this.give(m, t, n, o || {}); else for (let i = 0; i < Math.min(n, 60); i++) this.give(m, t, 1, o || {}); } { const R = m.reg || (m.reg = {}), k = `${v.city}.${v.vt || v.vendor}`; R[k] = (R[k] || 0) + 1; const cut = R[k] > 8 ? Math.floor(tot * 0.05) : 0; if (cut) this.payout(m, cut); this.say(v, `In totale ${tot} crediti. ${cut ? `Per te ${cut} indietro: sei di casa.` : 'Grazie per l’acquisto.'}`); } this.snd(m, 'coins');
   },
   sellItems(m, id, l) {
     const v = this.mobs.get(id); if (!v || !v.vendor || v.vendor === 'player' || dist(m, v) > 8 || m.dead || !Array.isArray(l)) return; const S = SHOPS[v.vt || v.vendor]; let tot = 0;

@@ -84,6 +84,7 @@ const M = {
     if (o) {
       if (o === m) { if (m.mount && !m.war) return this.dismount(m); return this.paperdoll(m, m, m.s); }
       if (!this.canSee(m, o)) return; if (m.war && !m.dead && !o.vendor) return this.attack(m, o);
+      if (o.hero && !m.dead) return this.heroTalk(m, o);
       if (o.vendor && !m.dead) return dist(m, o) <= 6 ? this.vendorMenu(m, o) : this.sys(m, 'È troppo lontano.');
       if (o.owner === m.id && !o.pl && !m.dead) { if (MOBS[o.tp].mount) return this.mountUp(m, o); if (o.equip.pack && dist(m, o) <= 2) return this.openCont(m, this.items.get(o.equip.pack), `Carico di ${this.nameOf(o)}`); }
       if (MOBS[o.tp]?.mount && !o.owner) return this.sys(m, 'Non puoi montarla: prima devi domarla o comprarne una.');
@@ -97,14 +98,14 @@ const M = {
     if (root.pl && root !== m) return this.snoop(m, root, it); if (root.equip && root !== m && root.owner !== m.id) return;
     if (!this.reach(m, it)) return this.sys(m, 'Non ci arrivi.');
     if (it.t === 'door') return this.useDoor(m, it); if (it.lock && T.u && !this.canUse(it, m)) return this.sys(m, 'Non hai accesso a questo oggetto.');
-    if (it.items) return this.openBox(m, it);
+    if (it.t === 'memory') return this.readMemory(m, it.mi, it); if (it.items) return this.openBox(m, it);
     const u = USE[T.u]; if (u) { if (T.u !== 'deck') this.reveal(m); return u(this, m, it, T); }
     if (T.ly && root === m) { if (it.c === m.id) { if (T.blade) return this.carve(m, it); return; } if (this.equip(m, it)) this.snd(m, 'equip'); }
   },
   openBox(m, it) {
     if (it.lk) { this.sys(m, 'È chiuso a chiave.'); this.snd(m, 'locked'); return; } if (it.sec && !this.canAccess(it, m)) return this.sys(m, 'È un contenitore protetto.');
     if (it.trap) { const p = it.trap; it.trap = 0; this.fx('boom', { x: m.x, y: m.y }); this.snd(m, 'trap'); this.snd(m, 'boom'); this.sys(m, 'Era una trappola!', '#ff5a7a'); this.damage(m, 10 + p * 12, m, 'trap'); if (m.dead) return; }
-    if (it.fix) this.chestOpened(it); this.openCont(m, it); this.snd(m, it.t === 'corpse' ? 'cloth' : ITEMS[it.t].cont === 'pack' || it.t === 'bag' ? 'bag' : 'box', 8);
+    if (it.t === 'pod') this.podOpened(m, it); if (it.fix) this.chestOpened(it); this.openCont(m, it); this.snd(m, it.t === 'corpse' ? 'cloth' : ITEMS[it.t].cont === 'pack' || it.t === 'bag' ? 'bag' : 'box', 8);
   },
   snoop(m, o, it) {
     if (dist(m, o) > 1) return this.sys(m, 'È troppo lontano.'); if (!it.items) return; if (it.t === 'bankbox') return; if (this.now < (m.nextSkill || 0)) return this.sys(m, 'Devi aspettare un momento.'); m.nextSkill = this.now + 1000;

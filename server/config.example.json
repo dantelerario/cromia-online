@@ -18,6 +18,7 @@
     "statLoss": true,
     "decayMin": 10,
     "lingerSec": 60,
+    "events": true,
     "maxCharsPerAccount": 5,
     "motd": "Benvenuto a Cromia. Occhio ai vicoli.",
     "admins": []

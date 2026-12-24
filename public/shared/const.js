@@ -1,5 +1,5 @@
 // Costanti condivise da client, server e modalità solo.
-export const VERSION = '1.6.0';
+export const VERSION = '1.7.0';
 export const GAME_NAME = 'CROMIA ONLINE';
 
 // Mondo: a sinistra la superficie, a destra (x >= OVER_W) i sotterranei.

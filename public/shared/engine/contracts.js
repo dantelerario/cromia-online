@@ -7,7 +7,7 @@ import { SHOPS } from './npc.js';
 
 // prede per grado di difficoltà
 const PREY = [['mongbat', 'headless', 'zombie', 'boar', 'snake'], ['skeleton', 'orc', 'ratman', 'wolf', 'lizard', 'thug'], ['orccap', 'orcmage', 'gunner', 'spider', 'ettin', 'gargoyle', 'runner', 'ghoul'], ['ogre', 'troll', 'earthele', 'fireele', 'waterele', 'lich', 'runnerlord', 'sentinel', 'turretbot'], ['daemon', 'drake', 'lichlord', 'dragon']];
-const NESTS = [[['zombie', 3], ['headless', 2], 'skeleton'], [['orc', 3], ['ratman', 1], 'orccap'], [['orc', 3], ['gunner', 2], ['orcmage', 1], 'orccap'], [['thug', 3], ['gunner', 3], ['runner', 2], 'runnerlord'], [['gargoyle', 3], ['sentinel', 1], ['lich', 1], 'daemon']];
+export const NESTS = [[['zombie', 3], ['headless', 2], 'skeleton'], [['orc', 3], ['ratman', 1], 'orccap'], [['orc', 3], ['gunner', 2], ['orcmage', 1], 'orccap'], [['thug', 3], ['gunner', 3], ['runner', 2], 'runnerlord'], [['gargoyle', 3], ['sentinel', 1], ['lich', 1], 'daemon']];
 const BOSS = ['Mandibola', 'Zero Assoluto', 'Il Contabile', 'Ruggine', 'Mamma Voltaggio', 'Sette Dita', 'Il Pastore', 'Vetro', 'Culla', 'Statico'], PARCEL = ['un cuore sintetico in ghiaccio', 'un disco senza etichetta', 'una partita di occhi di ricambio', 'documenti di carta vera', 'un seme, forse l’ultimo', 'una cassetta che ticchetta', 'schede madri ancora calde', 'un pacco che nessuno ha chiesto'];
 const NEEDS = [['polymer', 40, 3], ['ore', 24, 6], ['ingot', 20, 9], ['leather', 12, 9], ['fish', 8, 11], ['cloth', 20, 5], ['circuit', 10, 14], ['spring', 10, 13]], RANKS = [[0, 'Novellino'], [3, 'Affidabile'], [10, 'Professionista'], [25, 'Specialista'], [60, 'Leggenda delle bacheche']];
 const al = (n) => (/^[aeiou]/i.test(n) ? `all’${n}` : /^(s[^aeiouy]|z|gn|ps)/i.test(n) ? `allo ${n}` : `al ${n}`), del = (n) => (n.startsWith('Il ') ? `del ${n.slice(3)}` : `di ${n}`), toward = (i) => (i === 4 ? 'al Covo dei Senza Nome' : `${/^A/.test(CITIES[i].n) ? 'ad' : 'a'} ${CITIES[i].n}`);
@@ -56,7 +56,7 @@ const M = {
   endJob(m, ok) {
     const J = m.ctr; if (!J) return; m.ctr = null; for (const id of J.mobs || []) { const o = this.mobs.get(id); if (o && !o.dead && !ok) this.deleteMob(o); } for (const it of [...this.deep(this.pack(m))]) if (it.t === 'parcel' && it.job === m.id) this.del(it);
     if (!ok) { this.sys(m, `Incarico abbandonato: ${J.n}.`, '#ff9a5a'); return this.jobPkt(m); } m.ctrN = (m.ctrN || 0) + 1; this.payout(m, J.pay); this.award(m, Math.min(m.fame + 300 + J.lv * 500, 3000 + J.lv * 3500), Math.min(m.karma + 300 + J.lv * 200, 6000)); this.sys(m, `Incarico completato: ${J.n}. ${J.pay} crediti accreditati.`, '#5affc0'); const s = this.sess(m); if (s) this.out(s, { t: 'jobok', n: J.n, pay: J.pay }); this.snd(m, 'coins', 6);
-    if (J.k !== 'need' && chance(0.12 + J.lv * 0.1)) { const it = this.randomLoot(J.lv + 1); this.giveItem(m, it); this.sys(m, 'C’era anche un extra per te. Controlla lo zaino.', '#40f0ff'); } const r = RANKS.find((q) => q[0] === m.ctrN); if (r) this.sys(m, `Nuovo grado sulle bacheche: ${r[1]}.`, '#ffe14d'); this.jobPkt(m); m.dSt = true;
+    if (J.k !== 'need' && chance(0.12 + J.lv * 0.1)) { const it = this.randomLoot(J.lv + 1); this.giveItem(m, it); this.sys(m, 'C’era anche un extra per te. Controlla lo zaino.', '#40f0ff'); } if (J.k === 'nest') this.gossip(`${m.name} ha ripulito la banda ${del(J.boss)}.`, J.lv > 2); else if (J.k === 'hunt' && J.lv > 2) this.gossip(`${m.name} ha chiuso una caccia che nessuno voleva: ${J.n.slice(8)}.`); const r = RANKS.find((q) => q[0] === m.ctrN); if (r) this.sys(m, `Nuovo grado sulle bacheche: ${r[1]}.`, '#ffe14d'); this.jobPkt(m); m.dSt = true;
   },
 
   // --- Avanzamento -----------------------------------------------------------------------------------------------------------------
@@ -86,5 +86,5 @@ export default (W) => {
   Object.assign(W.prototype, M); const { kill, playerTick, logout } = W.prototype;
   W.prototype.logout = function bye(s) { const J = s.mob?.ctr; if (J?.mobs) { for (const id of J.mobs) { const o = this.mobs.get(id); if (o && !o.dead) this.deleteMob(o); } J.mobs = []; } return logout.call(this, s); };
   W.prototype.kill = function killed(t, by) { const D = !t.pl && !t.owner && !t.npc && t.dmgBy; kill.call(this, t, by); if (D) this.jobKill(t, D); };
-  W.prototype.playerTick = function tick(m, s) { playerTick.call(this, m, s); this.jobTick(m, s); this.partyTick(m, s); };
+  W.prototype.playerTick = function tick(m, s) { playerTick.call(this, m, s); this.jobTick(m, s); this.partyTick(m, s); this.storyTick(m, s); };
 };

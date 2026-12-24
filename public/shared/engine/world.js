@@ -18,6 +18,8 @@ import installBrain from './brain.js';
 import installCitizens from './citizens.js';
 import installContracts from './contracts.js';
 import installParty from './party.js';
+import installStory from './story.js';
+import installEvents from './events.js';
 import installMigrate from './migrate.js';
 
 const SW = Math.ceil(MAP_W / SECTOR), SH = Math.ceil(MAP_H / SECTOR);
@@ -37,7 +39,7 @@ export class World {
     this.iSec = Array.from({ length: SW * SH }, () => new Set());
     this.mSec = Array.from({ length: SW * SH }, () => new Set());
     this.blkTiles = new Map(); this.active = new Set(); this.nextActive = 0; this.nextSlow = 0; this.fields = new Map(); this.harvest = new Map();
-    this.rain = false; this.initSpawns(); this.initNpcs(); this.initDoors();
+    this.rain = false; this.initSpawns(); this.initNpcs(); this.initDoors(); this.initStory();
     this.after(60000, () => this.weather());
   }
 
@@ -68,7 +70,7 @@ export class World {
   error(where, err) { console.error(`[mondo:${where}]`, err); }
 
   weather() {
-    this.rain = !this.rain && chance(0.6);
+    this.rain = !this.rain && this.ev?.k !== 'sky' && chance(0.6);
     this.cast({ t: 'weather', rain: this.rain });
     this.after(rnd(120, 420) * 1000, () => this.weather());
   }
@@ -355,7 +357,7 @@ export class World {
     };
   }
   fullTitle(m, g) {
-    const a = []; if (g) a.push(`[${m.gtitle ? m.gtitle + ', ' : ''}${g.abbr}]`); const t = skillTitle(m.skills); if (t) a.push(t); return a.join(' ');
+    const a = []; if (g) a.push(`[${m.gtitle ? m.gtitle + ', ' : ''}${g.abbr}]`); const t = skillTitle(m.skills); if (t) a.push(t); if (m.deed) a.push(`· ${m.deed}`); return a.join(' ');
   }
   statPkt(m) {
     return {
@@ -629,9 +631,10 @@ const HANDLERS = {
   help(w, m) { w.helpStuck(m); },
   lootall(w, m, q, s) { w.lootAll(m, q.id, s); },
   party(w, m) { w.partyMenu(m); },
+  diary(w, m, q) { w.diary(m, q.k === 'news' ? 'news' : undefined); },
   paper(w, m, q, s) { const o = w.mobs.get(q.id); if (o) w.paperdoll(m, o, s); },
   ping(w, m, q, s) { w.out(s, { t: 'pong', c: q.c }); },
   quit(w, m, q, s) { w.logout(s); s.known.clear(); s.open.clear(); s.gumps.clear(); s.tgt = null; w.sendChars(s); },
 };
 
-installCombat(World); installMagic(World); installAI(World); installActions(World); installNpc(World); installHousing(World); installCommands(World); installZones(World); installBrain(World); installCitizens(World); installContracts(World); installParty(World); installMigrate(World);
+installCombat(World); installMagic(World); installAI(World); installActions(World); installNpc(World); installHousing(World); installCommands(World); installZones(World); installBrain(World); installCitizens(World); installContracts(World); installParty(World); installStory(World); installEvents(World); installMigrate(World);

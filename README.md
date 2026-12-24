@@ -28,6 +28,16 @@ Tutto è in scala con una persona alta due caselle: un piano è alto tre, le por
 
 Di notte le facciate si riflettono sull'asfalto, di più quando piove; porte e vetrine allargano la loro luce sul marciapiede, i lampioni hanno un cono, e ogni figura prende colore e direzione dalle due luci più forti che ha attorno. Le armi lasciano scie continue, i colpi spostano chi li riceve, volano bossoli, scintille e schegge, a terra restano macchie, fori e bruciature che poi sbiadiscono. In città ogni tanto passa un'auto volante; durante i temporali arrivano lampi e tuoni.
 
+## Aria e vita minuta
+
+Ogni ambiente ha la sua aria: ombre di nuvole che attraversano il terreno, foschia nelle paludi e nei boschi all'alba e al tramonto, raggi di sole fra gli alberi, foglie, braci nella cenere, aurora sulle nevi. In città ci sono strisce pedonali, tombini che sbuffano vapore e cartacce, piccioni che si alzano in volo quando arrivi, topi di notte, droni che portano pacchi; fuori passano stormi, farfalle, pesci che saltano. Si spegne tutto da Opzioni.
+
+## Storia, memorie ed eventi
+
+**Il segnale** è una trama in 13 capitoli: comincia da una radio che suona da sola al Bar Frequenza di Cromia e porta fra città, sotterranei e accampamenti, con cinque personaggi da incontrare e tre finali. Una freccia azzurra indica la prossima tappa. Per il continente sono sparse 24 **memorie**, piccoli schermi lasciati da chi è passato prima. Trama, memorie e notizie stanno nel diario (N).
+
+Ogni sette-tredici minuti succede qualcosa: cade una capsula di rifornimenti, una città resta al buio e arrivano i saccheggiatori, si avvista un bersaglio raro, una stazione viene occupata, passa una contrabbandiera, il cielo si apre. CromiaNews lo annuncia e la gente ne parla. La gente parla anche di te: riconosce chi ha fatto un'impresa, e dopo un po' di acquisti i mercanti ti trattano da cliente abituale e ti scontano qualcosa.
+
 ## La gente e i nemici
 
 I cittadini hanno da fare: vanno al bar, comprano al distributore, si siedono, giocano, parlano fra loro, si riparano dalla pioggia, commentano chi passa e scappano se si spara. I mercanti lavorano e salutano, gli agenti pattugliano e fermano anche le bestie che entrano in città.
@@ -40,7 +50,7 @@ Ai terminali delle taglie si accettano incarichi, uno alla volta: caccia, nidi c
 
 ## Suono
 
-Tutto è sintetizzato, campione per campione. I passi cambiano con il terreno e con chi cammina; ogni impatto unisce il suono dell'arma a quello del materiale colpito; le voci hanno una gola con formanti. I suoni lontani si smorzano, quelli dietro un muro arrivano ovattati, l'eco dipende dal posto: strada, valle, stanza, caverna. Ogni bioma e ogni sotterraneo ha il suo sottofondo.
+Tutto è sintetizzato, campione per campione. I passi cambiano con il terreno e con chi cammina; ogni impatto unisce il suono dell'arma a quello del materiale colpito; le voci hanno una gola con formanti. Chi parla si sente: ogni frase diventa sillabe, con l'altezza propria di quella persona e l'intonazione della frase; dove c'è gente c'è brusio. I suoni lontani si smorzano, quelli dietro un muro arrivano ovattati, l'eco dipende dal posto: strada, valle, stanza, caverna. Ogni bioma e ogni sotterraneo ha il suo sottofondo.
 
 I brani sono 36: città, territori, sotterranei, bar, combattimenti. In modalità guerra (Tab) il brano del posto si carica di tamburi, basso e chitarre alla battuta successiva; quando ci si batte entra un tema di combattimento, diverso fra città, natura e sotterranei, con uno apposta per i nemici più grossi. Di notte le musiche si alleggeriscono.
 
@@ -87,7 +97,7 @@ Dalla pagina pubblicata la modalità solitaria funziona subito. Per collegarsi a
 | 1–0 | barra rapida: ci trascini programmi, abilità e oggetti |
 | Q, T | bersaglio: te stesso, ultimo |
 | V, Z | usa ciò che hai più vicino, prendi tutto dal contenitore aperto |
-| G | gruppo |
+| G, N | gruppo, diario |
 | doppio clic sulla mappa | mette o toglie un segnaposto |
 | P I K L M J O H | personaggio, zaino, abilità, cyberdeck, mappa, registro, opzioni, guida |
 
@@ -106,6 +116,7 @@ Gesti: `[inchino`, `[saluta`, `[balla`, `[esulta`, `[indica`, `[ruggisci`, `[boh
 | `saveMinutes`, `backups` | frequenza dei salvataggi e copie conservate |
 | `world.skillGain` | ritmo delle abilità: 1 è quello classico, 3 è rapido |
 | `world.loot`, `world.housePrice` | moltiplicatori di crediti e prezzo delle case |
+| `world.events` | `false` spegne gli eventi del mondo |
 | `world.statLoss`, `world.murderLimit` | penalità e soglia per gli assassini |
 
 Nella console del server: `chi`, `annuncia <testo>`, `admin <account>`, `salva`, `esci`. In gioco gli amministratori scrivono `[aiuto` in chat per i comandi da Game Master.
@@ -120,6 +131,8 @@ public/shared/atlas.js  città, sotterranei, strade, regioni, tipi di terreno
 public/shared/geo.js    forma del continente, rilievi, fiumi, clima
 public/shared/engine/   il motore: combattimento, hacking, IA, artigianato, case, gilde
                         brain.js: creature e nemici; citizens.js: gente e guardie; contracts.js: incarichi; party.js: gruppi
+                        story.js: trama e memorie; events.js: eventi e notizie
+public/shared/lore.js   i testi: personaggi, capitoli, memorie
 public/js/              client: renderer, interfaccia, audio
 public/js/stage.js      motore 3D (WebGL2, con ripiego sul processore)
 public/js/mesh.js       costruttore di modelli; bones.js e rig.js: scheletro e pose
@@ -130,11 +143,12 @@ public/js/beasts.js     quadrupedi e droni; biped.js: mech; cyborgs.js: gang, an
 public/js/fx.js         effetti dei programmi, colpi, barriere
 public/js/city.js       edifici, porte, auto; maker.js e citywork.js: chi li costruisce fuori dal filo principale
 public/js/light.js      riflessi, chiazze di luce, coni, ombre degli edifici
+public/js/air.js        nebbie, nuvole, aurora; life.js: animali di strada e dettagli delle vie
 public/js/dsp.js        sintesi del suono; bank.js e bankfx.js: il banco degli effetti
 public/js/tracks.js     i brani; music.js: chi li suona; audio.js: miscelatore e spazio
 public/js/ambience.js   che musica e che suoni ha ogni luogo
 server/                 HTTP, WebSocket, account, salvataggi
-test/                   regole, ricette, programmi, messaggi casuali, server reale, modelli, suoni
+test/                   regole, ricette, programmi, messaggi casuali, server reale, modelli, suoni, trama, eventi
 ```
 
 Il motore è uno solo. Sul server decide tutto lui e il client manda soltanto intenzioni; in solitaria gira dentro la pagina e salva in IndexedDB. La mappa nasce da un seme fisso, quindi client e server la calcolano uguale senza scaricarla.
@@ -143,6 +157,8 @@ Il motore è uno solo. Sul server decide tutto lui e il client manda soltanto in
 - **Una creatura:** una voce in `shared/mobs.js` e il terreno in cui compare nella tabella `FAUNA` di `shared/terrain.js`. Il campo `v` del corpo sceglie il modello in `js/beasts.js`, `js/biped.js`, `js/cyborgs.js` o `js/machines.js`; se manca si usa `r`.
 - **Un vestito o un'arma:** la forma in `js/people.js` o `js/arms.js`.
 - **Una città o un sotterraneo:** `shared/atlas.js`; per la forma del continente, `shared/geo.js`. Se la geografia cambia, aumenta `MAP_VER`: i salvataggi vecchi si convertono da soli.
+- **Un capitolo o una memoria:** `shared/lore.js`.
+- **Un evento del mondo:** una funzione `ev_nome` in `shared/engine/events.js`, più il nome nella lista di `eventTick`.
 - **Un'animazione:** le pose di base sono in `js/rig.js`, i gesti in `js/moves.js`; la scelta di quando usarle è in `js/motion.js`.
 - **Un brano:** accordi e melodia in `js/tracks.js`; dove si sente lo decidono `shared/atlas.js` (città e sotterranei) e `js/ambience.js` (biomi).
 - **Un effetto:** una ricetta in `js/bank.js` o `js/bankfx.js`. Che suono fa ogni arma e su quale materiale: `shared/sounds.js`.
