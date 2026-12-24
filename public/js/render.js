@@ -186,7 +186,7 @@ carOf(v, dir, wear, fly = 0) { const key = `car${wear}${v}${dir}${fly ? 'f' : ''
   }
   carShadow(c) { return this.small(`cs${c.w}`, () => { const w = c.w, h = c.h, W = (w + h) * 22 + 60, cv = newCanvas(W, (w + h) * 11 + 40), g = cv.getContext('2d'), q = { shc: 1, w: W, h: cv.height, ox: h * 22 + 10, oy: 10 }; g.setTransform(22, 11, -22, 11, q.ox, q.oy); g.fillStyle = '#000'; g.fillRect(0.02, 0.05, w + 0.5, h - 0.05); g.fillRect(0.4, -0.35, w + 0.6, h); q.c = cv; return q; }); }
   drawItem(it, s, now) {
-    const T = ITEMS[it.i]; if (!T) return; const X = this.sx(it.x, it.y), Y = this.sy(it.x, it.y) + 11; let q;
+    const T = ITEMS[it.i], F = this.fx.fall; if (!T || (it.i === 'pod' && F && now < F[2] && F[0] === it.x && F[1] === it.y)) return; const X = this.sx(it.x, it.y), Y = this.sy(it.x, it.y) + 11; let q;
     if (it.i === 'field') return this.fx.field(it, X, Y, s, now, this); if (it.i === 'corpse') { q = this.figs.corpse(it, now); if (!q) return; this.pushFig(it.fellT ? s + 1 : s + 0.7, q, X, Y); this.shadows.push([q, X, Y]); this.picks.push({ c: q, x: X, y: Y, it, d: s + 0.7 }); return; }
     q = this.itemSprite(T.g, it.h, 4, 1, T.furn || T.blk || ['bankbox', 'chest', 'locker', 'guildstone', 'sign', 'campfire'].includes(T.g) ? 'furn' : T.ly && !T.wp ? it.i : ''); const big = T.furn || T.blk || T.cont, off = big ? 0 : ((it.id * 7) % 5) - 2; this.push(s + (T.flat ? 0.2 : 0.98), q, X + off * 2, Y + (big ? 0 : (it.id % 3) - 1)); this.picks.push({ q, x: X + off * 2 - q.ox, y: Y - q.oy, it, d: s + 0.98 }); if (T.lt) this.light(it.x, it.y, T.lt, it.h, 0.75, 12); if (T.g === 'memory' && Math.random() < 0.035) this.fx.part(it.x + 0.5, it.y + 0.5, 10, (Math.random() - 0.5) * 0.2, (Math.random() - 0.5) * 0.2, 16, 1700, it.h, 1, -4, 'glow');
   }
