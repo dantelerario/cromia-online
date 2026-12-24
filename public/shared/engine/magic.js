@@ -1,8 +1,7 @@
 // Hacking: lancio dei programmi, resistenze, barriere, evocazioni, viaggi GPS.
-import { MAP_W, NOTO, dist, cheb, rnd, chance, clamp, dirTo, DX, DY } from '../const.js';
+import { MAP_W, dist, cheb, rnd, chance, clamp } from '../const.js';
 import { ITEMS } from '../items.js';
 import { SPELLS, circleMin, circleMax, castMs } from '../spells.js';
-import { MOBS } from '../mobs.js';
 import { castSound } from '../sounds.js';
 
 const key = (x, y) => y * MAP_W + x;

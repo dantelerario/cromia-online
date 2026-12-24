@@ -45,11 +45,12 @@ export const amp = (m) => max(0.35, min(1, m.v / (m.gait === 'run' ? 4 : 2)));
 // quello che serve a pose() per i passi di una persona
 export const SIZE = 1.16; // un po' più grandi delle caselle: si leggono meglio
 export const paces = (m) => ({ run: m.rb || 0, st: (m.st || 1) / (SIZE * (m.b.s || 1)) });
-const CYCLE = { stand: 2560, war: 900, ride: 1100, rideM: 520, cast: 760, medit: 4300, sit: 5200 }, HUMAN = new Set([...Object.keys(KEYS), ...GESTURES, 'shoot', 'cast', 'hit', 'die']), BEAST = new Set(['atk', 'atk2', 'shoot', 'cast', 'hit', 'hitl', 'hith', 'roar', 'dodge', ...DEATHS]), IDLE_W = IDLES.reduce((s, q) => s + q[2], 0);
+const CYCLE = { stand: 2560, war: 1180, ride: 1100, rideM: 520, cast: 760, medit: 4300, sit: 5200 }, HUMAN = new Set([...Object.keys(KEYS), ...GESTURES, 'shoot', 'cast', 'hit', 'die']), BEAST = new Set(['atk', 'atk2', 'shoot', 'cast', 'hit', 'hitl', 'hith', 'roar', 'dodge', ...DEATHS]), IDLE_W = IDLES.reduce((s, q) => s + q[2], 0);
 // Restituisce { a: animazione, t: frazione del ciclo o avanzamento, A: ampiezza, once: gesto che si fa una volta }
 export function animation(m, now) {
   const man = m.b.r === 'human', riding = m.f & 8, loop = (a) => ({ a, t: ((now + m.id * 131) % CYCLE[a]) / CYCLE[a], A: 1 });
-  if (m.an && now < m.anT + m.anD) { const S = man ? HUMAN : BEAST, a = S.has(m.an) ? m.an : man ? 'slash' : 'atk'; return a === 'cast' ? { a, t: ((now - m.anT) % 760) / 760, A: 1, once: 1 } : { a, t: max(0, min(1, (now - m.anT) / m.anD)), A: 1, once: 1 }; }
+  if (m.hs) { if (now < m.hs[0]) now = m.hs[0]; now = now < m.hs[0] + m.hs[1] ? m.hs[0] : now - m.hs[1]; if (now > m.anT + m.anD) m.hs = null; } // il colpo che arriva si «inchioda» un istante
+  if (m.an && now < m.anT + m.anD) { const S = man ? HUMAN : BEAST, a = S.has(m.an) ? m.an : man ? 'slash' : 'atk'; if (KEYS[a]) { const u = max(0, min(1, (now - m.anT) / m.anD)); return { a, t: u < 0.4 ? u * 1.3 : 0.52 + (u - 0.4) * 0.8, A: 1, once: 1 }; } return a === 'cast' ? { a, t: ((now - m.anT) % 760) / 760, A: 1, once: 1 } : { a, t: max(0, min(1, (now - m.anT) / m.anD)), A: 1, once: 1 }; }
   if (riding && man) return loop(m.v > 1.2 ? 'rideM' : 'ride');
   if (m.moving) return { a: m.gait, t: m.ph, A: m.legs ? paces(m) : amp(m) };
   if (man && !m.b.ghost) { if (m.f & 512) return loop('medit'); if (m.sit && !(m.f & 1)) return loop('sit'); }

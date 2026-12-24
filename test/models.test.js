@@ -23,3 +23,11 @@ test('persone: capelli, barbe, ogni oggetto indossabile e ogni posa', () => {
 test('oggetti: icona e modello a terra per ciascuno, vestiti compresi', () => {
   for (const T of Object.values(ITEMS)) { if (!T.g || ['bankbox', 'corpse', 'door', 'field'].includes(T.id)) continue; for (const ico of [true, false]) valid(itemSolid(T.g, T.h || 0x888888, 3, ico, T.id), `${T.id} ${ico ? 'icona' : 'a terra'}`); }
 });
+
+test('edifici e auto: modelli completi, in scala con una persona alta due unità', async () => {
+  const { buildingMesh, carMesh, floorsOf, FLOOR, DOOR } = await import('../public/js/city.js'), { bakeData } = await import('../public/js/stage.js'), { genWorld } = await import('../public/shared/map.js'), m = genWorld(), seen = new Set();
+  assert.ok(DOOR > 2.2 && FLOOR > DOOR + 0.4); const fin = (q, n) => { assert.ok(q && q.n > 60, n); const f = new Float32Array(q.buf); for (let i = 0; i < q.n; i++) for (let k = 0; k < 3; k++) assert.ok(Number.isFinite(f[i * 8 + k]), n); assert.ok(q.box.every(Number.isFinite) && q.zs > 0, n); };
+  for (const b of m.buildings) { if (!b) continue; const k = `${b.st}${b.tower ? 't' + (b.seed % 4) : b.type}`; if (seen.has(k)) continue; seen.add(k); const q = buildingMesh(b); fin(q, k); assert.ok(q.box[3] - q.box[2] > floorsOf(b) * FLOOR * 0.8, k); } assert.ok(seen.size > 20);
+  globalThis.ImageData = globalThis.ImageData || class { constructor(w, h) { this.width = w; this.height = h; this.data = new Uint8ClampedArray(w * h * 4); } };
+  for (let v = 0; v < 8; v++) for (let d = 0; d < 4; d++) for (const [w, f] of [[0, 0], [1, 0], [0, 1]]) { const q = carMesh(v, d, w, f); fin(q, `auto ${v}${d}${w}${f}`); if (d === 0) { const P = bakeData(q); assert.ok(P.hit.some(Boolean) && P.a.length === P.w * P.h * 4); } }
+});

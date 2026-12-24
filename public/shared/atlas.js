@@ -33,6 +33,8 @@ ds('loom', { n: 'telaio automatico' }); ds('target', { n: 'bersaglio da tiro', u
 ds('pine', { n: 'pino di fibra', chop: 1 }); ds('oak', { n: 'quercia sintetica', chop: 1 }); ds('palm', { n: 'palma al neon', chop: 1, lt: [2, 0xff4ad8, 0.4] }); ds('jungle', { n: 'albero rampicante', chop: 1 }); ds('birch', { n: 'betulla chiara', chop: 1 });
 ds('iceshard', { n: 'lama di ghiaccio', lt: [2, 0x9ae8ff, 0.45] }); ds('snowrock', { n: 'masso innevato', mine: 1 }); ds('redrock', { n: 'roccia arenaria', mine: 1 }); ds('fern', { n: 'felce', blk: 0 }); ds('reed', { n: 'canne', blk: 0 }); ds('mushroom', { n: 'funghi luminosi', blk: 0, lt: [2, 0x5affc0, 0.5] });
 ds('pad', { n: 'pedana di trasferimento', blk: 0, lt: [5, 0x40f0ff, 0.9] }); ds('campfire', { n: 'fuoco da campo', lt: [6, 0xff8a3a, 1], heat: 1 }); ds('tent', { n: 'tenda' }); ds('ruin', { n: 'muro diroccato' }); ds('solar', { n: 'pannello solare' }); ds('bigmast', { n: 'torre radio', lt: [4, 0xff3a3a, 0.7] }); ds('tomb', { n: 'lapide digitale', lt: [2, 0x40f0ff, 0.4] }); ds('billboard', { n: 'cartellone olografico', lt: [6, 0xff4ad8, 0.8] }); ds('pump', { n: 'colonnina di ricarica', lt: [3, 0x7dff5a, 0.7] }); ds('turbine', { n: 'turbina eolica', lt: [3, 0xff3a3a, 0.4] });
+// automobili: 4 caselle per 2. La prima casella porta il modello, le altre servono solo a occupare il posto
+ds('wreckb', { n: 'carcassa d’auto', mine: 1, g: null }); ds('car', { n: 'auto parcheggiata', lt: [3, 0xff4ad8, 0.35] }); ds('carb', { n: 'auto parcheggiata', g: null }); ds('moto', { n: 'moto da rottamare', mine: 1 });
 export const STATICS = st;
 
 // `at` è il centro; `lit` decide il carattere dei blocchi liberi: t = torri, h = case, p = parchi.

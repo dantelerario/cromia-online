@@ -23,22 +23,22 @@ function ramp(h) {
 // Costruttore di modelli. Coordinate locali: x = destra, y = avanti, z = alto.
 export class Model {
   // la direzione può essere frazionaria: serve a far girare i personaggi senza scatti
-  constructor(dir = 3, scale = 1) { const a = (dir * Math.PI) / 4; this.p = []; this.s = scale; this.fx = Math.sin(a); this.fy = -Math.cos(a); this.pre = null; }
+  constructor(dir = 3, scale = 1, tall = 1) { const a = (dir * Math.PI) / 4; this.p = []; this.s = scale; this.tl = tall; this.fx = Math.sin(a); this.fy = -Math.cos(a); this.pre = null; }
   // locale -> spazio vista (u destra, v alto, w verso chi guarda)
   pt(x, y, z) {
-    if (this.pre) [x, y, z] = this.pre(x, y, z); const s = this.s; x *= s; y *= s; z *= s;
+    if (this.pre) [x, y, z] = this.pre(x, y, z); const s = this.s; x *= s; y *= s; z *= s * this.tl;
     const wx = -this.fy * x + this.fx * y, wy = this.fx * x + this.fy * y, q = (wx + wy) * R2; return [(wx - wy) * R2, z * C30 - q * 0.5, q * C30 + z * 0.5];
   }
   vec(x, y, z) { const a = this.pt(0, 0, 0), b = this.pt(x, y, z); return [b[0] - a[0], b[1] - a[1], b[2] - a[2]]; }
   sph(x, y, z, r, c, o) { const q = this.pt(x, y, z); this.p.push({ k: 0, c: q, r: r * this.s, h: c, ...o }); return this; }
   // capsula fra due punti, anche rastremata
   cap(a, b, ra, rb, c, o) { const A = this.pt(...a), B = this.pt(...b); this.p.push({ k: 4, c: A, b: B, r: ra * this.s, r2: rb * this.s, h: c, ...o }); return this; }
-  axes(rot) { let X = [1, 0, 0], Y = [0, 1, 0], Z = [0, 0, 1]; if (rot) { const [rx, ry, rz] = rot, f = (v) => { let [x, y, z] = v, t; if (rx) { t = y * Math.cos(rx) - z * Math.sin(rx); z = y * Math.sin(rx) + z * Math.cos(rx); y = t; } if (ry) { t = x * Math.cos(ry) + z * Math.sin(ry); z = -x * Math.sin(ry) + z * Math.cos(ry); x = t; } if (rz) { t = x * Math.cos(rz) - y * Math.sin(rz); y = x * Math.sin(rz) + y * Math.cos(rz); x = t; } return [x, y, z]; }; X = f(X); Y = f(Y); Z = f(Z); } return [X, Y, Z].map((v) => { const q = this.vec(...v), l = Math.hypot(...q) || 1; return [q[0] / l, q[1] / l, q[2] / l]; }); }
+  axes(rot) { let X = [1, 0, 0], Y = [0, 1, 0], Z = [0, 0, 1]; if (rot) { const [rx, ry, rz] = rot, f = (v) => { let [x, y, z] = v, t; if (rx) { t = y * Math.cos(rx) - z * Math.sin(rx); z = y * Math.sin(rx) + z * Math.cos(rx); y = t; } if (ry) { t = x * Math.cos(ry) + z * Math.sin(ry); z = -x * Math.sin(ry) + z * Math.cos(ry); x = t; } if (rz) { t = x * Math.cos(rz) - y * Math.sin(rz); y = x * Math.sin(rz) + y * Math.cos(rz); x = t; } return [x, y, z]; }; X = f(X); Y = f(Y); Z = f(Z); } this.k3 = [1, 1, 1]; return [X, Y, Z].map((v, i) => { const q = this.vec(...v), l = Math.hypot(...q) || 1; this.k3[i] = l; return [q[0] / l, q[1] / l, q[2] / l]; }); }
   // scatola: centro, semi-lati, rotazione
-  box(x, y, z, hx, hy, hz, c, o = {}) { const e = this.axes(o.rot); this.p.push({ k: 1, c: this.pt(x, y, z), e, d: [hx * this.s, hy * this.s, hz * this.s], h: c, ...o }); return this; }
-  ell(x, y, z, a, b, d, c, o = {}) { const e = this.axes(o.rot); this.p.push({ k: 2, c: this.pt(x, y, z), e, d: [a * this.s, b * this.s, d * this.s], h: c, ...o }); return this; }
+  box(x, y, z, hx, hy, hz, c, o = {}) { const e = this.axes(o.rot); this.p.push({ k: 1, c: this.pt(x, y, z), e, d: [hx * this.k3[0], hy * this.k3[1], hz * this.k3[2]], h: c, ...o }); return this; }
+  ell(x, y, z, a, b, d, c, o = {}) { const e = this.axes(o.rot); this.p.push({ k: 2, c: this.pt(x, y, z), e, d: [a * this.k3[0], b * this.k3[1], d * this.k3[2]], h: c, ...o }); return this; }
   // cilindro lungo l'asse z locale (ruotabile)
-  cyl(x, y, z, r, hh, c, o = {}) { const e = this.axes(o.rot); this.p.push({ k: 3, c: this.pt(x, y, z), e, d: [r * this.s, (o.r2 || r) * this.s, hh * this.s], h: c, ...o }); return this; }
+  cyl(x, y, z, r, hh, c, o = {}) { const e = this.axes(o.rot); this.p.push({ k: 3, c: this.pt(x, y, z), e, d: [(r * (this.k3[0] + this.k3[1])) / 2, ((o.r2 || r) * (this.k3[0] + this.k3[1])) / 2, hh * this.k3[2]], h: c, ...o }); return this; }
   render(opt) { return rasterize(this.p, opt); }
 }
 

@@ -22,6 +22,22 @@ I colpi si alternano secondo l'arma impugnata e il danno arriva quando la lama a
 
 Senza scheda video il gioco parte lo stesso: disegna gli stessi modelli con il processore, a dettaglio ridotto. Il dettaglio si regola in Opzioni; su *Automatico* scende da solo se il computer non tiene il passo.
 
+## Città, luci ed effetti
+
+Tutto è in scala con una persona alta due caselle: un piano è alto tre, le porte si varcano senza chinarsi, le auto occupano 4 × 2 caselle e nelle discariche ci si gira attorno. Palazzi, torri, vetrine, insegne, auto e porte scorrevoli sono modelli costruiti dal codice in un filo separato, così camminando non si perde un fotogramma. Quando un edificio copre il personaggio si apre un varco attorno a lui e il resto della città resta intero.
+
+Di notte le facciate si riflettono sull'asfalto, di più quando piove; porte e vetrine allargano la loro luce sul marciapiede, i lampioni hanno un cono, e ogni figura prende colore e direzione dalle due luci più forti che ha attorno. Le armi lasciano scie continue, i colpi spostano chi li riceve, volano bossoli, scintille e schegge, a terra restano macchie, fori e bruciature che poi sbiadiscono. In città ogni tanto passa un'auto volante; durante i temporali arrivano lampi e tuoni.
+
+## La gente e i nemici
+
+I cittadini hanno da fare: vanno al bar, comprano al distributore, si siedono, giocano, parlano fra loro, si riparano dalla pioggia, commentano chi passa e scappano se si spara. I mercanti lavorano e salutano, gli agenti pattugliano e fermano anche le bestie che entrano in città.
+
+I nemici dello stesso gruppo si avvisano, accerchiano prendendo ognuno un lato, i tiratori tengono la distanza e cambiano posto dopo il colpo, gli hacker riparano i compagni. Chi è ferito si ritira verso i suoi e torna con loro; chi ti perde di vista va dove ti ha visto l'ultima volta. Spari ed esplosioni attirano chi è nei paraggi.
+
+## Incarichi e gruppi
+
+Ai terminali delle taglie si accettano incarichi, uno alla volta: caccia, nidi con un capo da ripulire, consegne fra città (qualcuno proverà a prendersi il pacco), forniture. Una freccia porta sul posto; la paga cresce con la reputazione. Fino a sei persone possono formare un gruppo: si vedono vita e posizione, si parla con `/p` e la caccia vale per tutti quelli vicini.
+
 ## Suono
 
 Tutto è sintetizzato, campione per campione. I passi cambiano con il terreno e con chi cammina; ogni impatto unisce il suono dell'arma a quello del materiale colpito; le voci hanno una gola con formanti. I suoni lontani si smorzano, quelli dietro un muro arrivano ovattati, l'eco dipende dal posto: strada, valle, stanza, caverna. Ogni bioma e ogni sotterraneo ha il suo sottofondo.
@@ -70,6 +86,9 @@ Dalla pagina pubblicata la modalità solitaria funziona subito. Per collegarsi a
 | Tab, Spazio | guerra o pace, attacca il più vicino |
 | 1–0 | barra rapida: ci trascini programmi, abilità e oggetti |
 | Q, T | bersaglio: te stesso, ultimo |
+| V, Z | usa ciò che hai più vicino, prendi tutto dal contenitore aperto |
+| G | gruppo |
+| doppio clic sulla mappa | mette o toglie un segnaposto |
 | P I K L M J O H | personaggio, zaino, abilità, cyberdeck, mappa, registro, opzioni, guida |
 
 Parole che funzionano parlando: `compra`, `vendi`, `insegna`, `banca`, `ritira 500`, `guardie`, `tutti seguitemi`, `tutti attaccate`, `blocca questo`, `proteggi questo`.
@@ -100,6 +119,7 @@ public/shared/          dati e regole, usati da server e browser
 public/shared/atlas.js  città, sotterranei, strade, regioni, tipi di terreno
 public/shared/geo.js    forma del continente, rilievi, fiumi, clima
 public/shared/engine/   il motore: combattimento, hacking, IA, artigianato, case, gilde
+                        brain.js: creature e nemici; citizens.js: gente e guardie; contracts.js: incarichi; party.js: gruppi
 public/js/              client: renderer, interfaccia, audio
 public/js/stage.js      motore 3D (WebGL2, con ripiego sul processore)
 public/js/mesh.js       costruttore di modelli; bones.js e rig.js: scheletro e pose
@@ -108,6 +128,8 @@ public/js/moves.js      gesti: lavoro, colpi, reazioni, morti, saluti; motion.js
 public/js/people.js     corpi, volti, capelli, vestiti, corazze; arms.js: armi e scudi
 public/js/beasts.js     quadrupedi e droni; biped.js: mech; cyborgs.js: gang, androidi, cyborg; machines.js: cannoniere, sciami, IA
 public/js/fx.js         effetti dei programmi, colpi, barriere
+public/js/city.js       edifici, porte, auto; maker.js e citywork.js: chi li costruisce fuori dal filo principale
+public/js/light.js      riflessi, chiazze di luce, coni, ombre degli edifici
 public/js/dsp.js        sintesi del suono; bank.js e bankfx.js: il banco degli effetti
 public/js/tracks.js     i brani; music.js: chi li suona; audio.js: miscelatore e spazio
 public/js/ambience.js   che musica e che suoni ha ogni luogo

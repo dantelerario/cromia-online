@@ -15,7 +15,7 @@ export class GameMap {
     this.bld = new Uint16Array(MAP_W * MAP_H);
     this.buildings = [null];
     this.tele = new Map();
-    this.gates = []; this.npcs = []; this.zones = []; this.doors = []; this.chests = []; this.levels = [];
+    this.gates = []; this.npcs = []; this.cars = new Map(); this.zones = []; this.doors = []; this.chests = []; this.levels = [];
     this.houses = new Map(); this.hmap = new Map();
   }
   g(x, y) { return x < 0 || y < 0 || x >= MAP_W || y >= MAP_H ? 0 : this.ground[idx(x, y)]; }
@@ -51,8 +51,11 @@ export class GameMap {
   }
   addHouse(h) {
     h.inner = HOUSE_TYPES[h.type].inner; this.houses.set(h.id, h);
-    for (let y = 0; y < h.h; y++) for (let x = 0; x < h.w; x++) this.hmap.set(idx(h.x + x, h.y + y), h.id);
+    for (let y = 0; y < h.h; y++) for (let x = 0; x < h.w; x++) { if (this.stat[idx(h.x + x, h.y + y)]) this.tow(h.x + x, h.y + y); this.hmap.set(idx(h.x + x, h.y + y), h.id); }
   }
+  // l'auto che occupa questa casella, e come toglierla di mezzo
+  carAt(x, y) { for (let b = 0; b < 4; b++) for (let a = 0; a < 4; a++) { const c = this.cars.get(idx(x - a, y - b)); if (c && x < c.x + c.w && y < c.y + c.h) return c; } return null; }
+  tow(x, y) { const c = this.carAt(x, y); if (!c) return; for (let b = 0; b < c.h; b++) for (let a = 0; a < c.w; a++) this.stat[idx(c.x + a, c.y + b)] = 0; this.cars.delete(idx(c.x, c.y)); }
   removeHouse(id) {
     const h = this.houses.get(id); if (!h) return;
     for (let y = 0; y < h.h; y++) for (let x = 0; x < h.w; x++) this.hmap.delete(idx(h.x + x, h.y + y));
@@ -223,10 +226,33 @@ export function genWorld(seed = WORLD_SEED) {
     d.exits = exits;
   });
 
+  parkCars(m);
+
   // 7. Popolazione della superficie
   m.chests = m.chests.filter((c) => !m.blocked(c.x, c.y)); populate(m, seed); m.nz = null;
   const roadPts = m.roads.flatMap((r) => r.p.slice(6, -6)); for (let k = 0; k < 34; k++) { const [x, y] = roadPts[ri(0, roadPts.length - 1)]; m.npcs.push({ v: 'wanderhealer', x: Math.floor(x), y: Math.floor(y), city: -1, w: 20, free: 1 }); }
+  // folla: più fitta attorno alla piazza, sparsa nelle strade lontane
+  for (const c of CITIES) { const px = c.plaza ? c.plaza.x + 9 : c.cx, py = c.plaza ? c.plaza.y + 9 : c.cy, N = 10 + Math.round(c.kx * c.ky * 1.1); for (let k = 0, i = 0; k < N && i < N * 6; i++) { const h = (s) => hash2(c.id * 97 + i, s, 47), R = i % 5 < 3 ? 26 : 200, x = Math.round(px + (h(1) - 0.5) * 2 * R), y = Math.round(py + (h(2) - 0.5) * 2 * R); if (x < c.x + 1 || y < c.y + 1 || x >= c.x + c.w - 1 || y >= c.y + c.h - 1 || m.blocked(x, y) || m.bld[idx(x, y)]) continue; k++; m.npcs.push({ v: 'citizen', x, y, city: c.id, w: 12 }); } }
   return m;
+}
+
+// Automobili vere, lunghe quattro caselle: le carcasse si allargano dove c'è spazio, in città qualcuna è parcheggiata lungo la strada.
+// Il giro attorno deve restare percorribile: un'auto non chiude mai un passaggio.
+function parkCars(m) {
+  const busy = new Set([...m.npcs, ...m.chests, ...m.gates].map((q) => idx(q.x, q.y))); for (const d of m.doors) for (let y = 0; y < 4; y++) for (let x = -1; x < 2; x++) busy.add(idx(d.x + x, d.y + y)); for (const c of CITIES) if (c.plaza) for (let y = -1; y < 20; y++) for (let x = -1; x < 20; x++) busy.add(idx(c.plaza.x + x, c.plaza.y + y));
+  const free = (x, y, own) => { const i = idx(x, y), s = m.stat[i]; return x > 1 && y > 1 && x < OVER_W - 2 && y < MAP_H - 2 && !GBLOCK[m.ground[i]] && !m.bld[i] && (i === own || !s || !st[s].blk); };
+  const fits = (x0, y0, w, h, own) => {
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = idx(x0 + x, y0 + y); if (!free(x0 + x, y0 + y, own) || busy.has(i) || (i !== own && m.stat[i]) || m.ground[i] === G.SHALLOW || m.ground[i] === G.BRIDGE) return false; }
+    const ring = []; for (let x = -1; x <= w; x++) ring.push(free(x0 + x, y0 - 1)); for (let y = 0; y < h; y++) ring.push(free(x0 + w, y0 + y)); for (let x = w; x >= -1; x--) ring.push(free(x0 + x, y0 + h)); for (let y = h - 1; y >= 0; y--) ring.push(free(x0 - 1, y0 + y)); let arcs = 0; for (let i = 0; i < ring.length; i++) if (ring[i] && !ring[(i + ring.length - 1) % ring.length]) arcs++; return arcs <= 1 && ring.some(Boolean);
+  };
+  const put = (x0, y0, w, h, k, wear) => { for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) m.setS(x0 + x, y0 + y, wear ? S.wreckb : S.carb); m.setS(x0, y0, wear ? S.wreck : S.car); m.cars.set(idx(x0, y0), { x: x0, y: y0, w, h, v: Math.floor(k * 64), dir: (w === 4 ? 0 : 1) + (Math.floor(k * 1000) & 1) * 2, wear }); };
+  const L = []; for (let i = 0, n = m.stat.length; i < n; i++) if (m.stat[i] === S.wreck) L.push(i);
+  for (const i of L) {
+    if (m.stat[i] !== S.wreck) continue; const x = i % MAP_W, y = (i / MAP_W) | 0, k = hash2(x, y, 61); let ok = false; if (x < OVER_W && !m.bld[i] && hash2(x, y, 63) > 0.06) for (let q = 0; q < 4 && !ok; q++) { const hor = (k < 0.5) === q < 2, w = hor ? 4 : 2, h = hor ? 2 : 4, x0 = x - (q & 1 ? w - 1 : 0), y0 = y - (q & 1 ? h - 1 : 0); if (fits(x0, y0, w, h, i)) { put(x0, y0, w, h, k, 1); ok = true; } } if (!ok) m.stat[i] = S.moto;
+  }
+  for (const c of CITIES) for (let by = 0; by <= c.ky; by++) for (let bx = 0; bx <= c.kx; bx++) for (const hor of [true, false]) {
+    const k = hash2(c.x + bx * 24, c.y + by * 24, hor ? 81 : 82); if (k > 0.5 || (hor ? bx >= c.kx : by >= c.ky)) continue; const a = 7 + Math.floor(k * 22), lane = 1 + (Math.floor(k * 4000) & 1), x0 = c.x + bx * 24 + (hor ? a : lane), y0 = c.y + by * 24 + (hor ? lane : a), w = hor ? 4 : 2, h = hor ? 2 : 4; if (fits(x0, y0, w, h, -1)) put(x0, y0, w, h, (k * 7.13) % 1, c.id === 4 ? 1 : 0);
+  }
 }
 
 // Piazza centrale: fontana, terminali, panchine

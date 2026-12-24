@@ -1,12 +1,11 @@
 // Creature: generazione, bottino, comportamento, droni domati.
-import { MAP_W, DX, DY, dist, cheb, rnd, chance, pick, clamp, dirTo } from '../const.js';
-import { ITEMS, METALS } from '../items.js';
+import { DX, DY, dist, cheb, rnd, chance, pick, clamp, dirTo } from '../const.js';
+import { ITEMS } from '../items.js';
 import { MOBS } from '../mobs.js';
 import { SPELLS, SPELL_IDS, circleMin } from '../spells.js';
 import { CITIES } from '../map.js';
 import { castSound } from '../sounds.js';
 
-const key = (x, y) => y * MAP_W + x;
 export const NAMES_M = ['Rocco', 'Dario', 'Ivan', 'Kenji', 'Marco', 'Nico', 'Sasha', 'Teo', 'Bruno', 'Zeno', 'Luca', 'Milo', 'Orso', 'Vasco', 'Elia', 'Tito', 'Ciro', 'Remo', 'Yuri', 'Hiro', 'Dante', 'Sirio', 'Axel', 'Leon'];
 export const NAMES_F = ['Nadia', 'Iris', 'Vera', 'Luna', 'Mika', 'Sonia', 'Giada', 'Yuki', 'Irma', 'Zoe', 'Dalia', 'Rita', 'Asia', 'Nora', 'Ada', 'Lena', 'Kira', 'Bianca', 'Selene', 'Livia', 'Tara', 'Alma'];
 export const SKINS = [0xf0c8a0, 0xd8a080, 0xb87a58, 0x8a5a40, 0x6a4230, 0xe8b898, 0xc89878];
@@ -60,33 +59,16 @@ const M = {
   },
 
   // --- Movimento ------------------------------------------------------------------------------------------------------
-  mstep(m, d) { return this.passable(m, m.x, m.y, d) && !this.occupied(m, m.x + DX[d], m.y + DY[d]) && !this.lawBlock(m, d) && this.step(m, d, (m.pace || 400) < 300); },
   lawBlock(m, d) { if (m.owner || m.npc) return false; const x = m.x + DX[d], y = m.y + DY[d]; if (this.map.houseAt(x, y) && !this.map.houseAt(m.x, m.y)) return true; return !!this.map.b(x, y) && !this.map.b(m.x, m.y); },
   toward(m, x, y, near = 1) {
     if (cheb(m.x, m.y, x, y) <= near) return true;
-    if (m.path && m.path.length && m.ptx === x && m.pty === y) { const d = m.path.shift(); if (this.mstep(m, d)) return true; m.path = null; }
+    if (m.path && m.path.length && m.ptx === x && m.pty === y) { const d = m.path.shift(), a = m.x, b = m.y; if (this.mstep(m, d)) { if (m.x === a && m.y === b) m.path.unshift(d); return true; } m.path = null; } // se si è fermato ad aprire una porta, il passo resta da fare
     const d = dirTo(m.x, m.y, x, y), s = chance(0.5) ? 1 : -1; const before = cheb(m.x, m.y, x, y);
     if (!m.stuck || m.stuck < 3) for (const k of [0, s, -s, 2 * s, -2 * s]) { const q = (d + k + 8) % 8; if (this.mstep(m, q)) { if (cheb(m.x, m.y, x, y) >= before) m.stuck = (m.stuck || 0) + 1; else m.stuck = 0; return true; } }
-    m.stuck = 0; if (this.now < (m.nextPath || 0)) return false; m.nextPath = this.now + 1500; m.path = this.findPath(m, x, y, near); m.ptx = x; m.pty = y; if (m.path && m.path.length) return this.mstep(m, m.path.shift()); return false;
-  },
-  findPath(m, tx, ty, near = 1, limit = 700) {
-    const open = [[cheb(m.x, m.y, tx, ty), 0, m.x, m.y]], from = new Map([[key(m.x, m.y), -1]]), cost = new Map([[key(m.x, m.y), 0]]); let n = 0;
-    while (open.length && n++ < limit) {
-      let bi = 0; for (let i = 1; i < open.length; i++) if (open[i][0] < open[bi][0]) bi = i; const [, g, x, y] = open.splice(bi, 1)[0];
-      if (cheb(x, y, tx, ty) <= near) { const p = []; let cx = x, cy = y; for (;;) { const d = from.get(key(cx, cy)); if (d < 0) break; p.unshift(d); cx -= DX[d]; cy -= DY[d]; } return p; }
-      for (let d = 0; d < 8; d++) { if (!this.passable(m, x, y, d)) continue; const nx = x + DX[d], ny = y + DY[d], k = key(nx, ny), c = g + (d & 1 ? 1.4 : 1); if (c >= (cost.get(k) ?? 1e9) || this.occupied(m, nx, ny)) continue; cost.set(k, c); from.set(k, d); open.push([c + cheb(nx, ny, tx, ty), c, nx, ny]); }
-    }
-    return null;
+    m.stuck = 0; if (this.now < (m.nextPath || 0)) return false; m.nextPath = this.now + 1500; m.path = this.findPath(m, x, y, near); m.ptx = x; m.pty = y; return m.path?.length ? this.toward(m, x, y, near) : false;
   },
   away(m, t) { const d = dirTo(t.x, t.y, m.x, m.y); for (const k of [0, 1, -1, 2, -2]) if (this.mstep(m, (d + k + 8) % 8)) return true; return false; },
-  wander(m, r = 10) { m.nextMove = this.now + rnd(900, 3200); if (chance(0.4)) return; const h = m.home; let d = rnd(0, 7); if (h && cheb(m.x, m.y, h[0], h[1]) > r) d = dirTo(m.x, m.y, h[0], h[1]); this.mstep(m, d); },
 
-  aggro(t, from, amt) {
-    if (t.dead || t === from) return; t.sleep = 0; this.active.add(t.id);
-    if (t.npc) { if (t.tp === 'guard') return; t.flee = this.now + 8000; t.fleeFrom = from.id; if (chance(0.3)) this.say(t, pick(['Aiuto!', 'Guardie!', 'Lasciami stare!'])); return; }
-    if (t.owner) { if (t.order === 'stay' && chance(0.5)) return; if (!t.combatant && from.id !== t.owner) t.combatant = from.id; return; }
-    const cur = this.mobs.get(t.combatant); if (!cur || cur.dead || dist(t, cur) > 12 || (chance(0.25) && amt > 5) || (from.pl && !cur.pl && chance(0.15))) { t.combatant = from.id; t.provoked = 0; }
-  },
   hostile(m, o) {
     if (o === m || o.dead || o.gone || o.hidden || o.gm || o.vendor || o.invul || (o.npc && !o.escortOf)) return false; if (o.escortOf) return m.order !== 'wild';
     if (m.order === 'wild') return o.id !== m.owner && !(o.owner && o.owner === m.owner && o.owner) && o.tp !== m.tp;
@@ -94,33 +76,7 @@ const M = {
   },
   acquire(m, r = 10) { let b = null, bd = 99; for (const o of this.mobsNear(m.x, m.y, r)) { if (!this.hostile(m, o)) continue; const d = dist(m, o) + (o.pl ? 0 : 1); if (d < bd && this.canSee(m, o) && this.sees(m, o)) { b = o; bd = d; } } return b; },
 
-  // --- Cervello ---------------------------------------------------------------------------------------------------------------
-  think(m) {
-    const n = this.now, T = MOBS[m.tp]; if (n < (m.nextThink || 0)) return; m.nextThink = n + 80;
-    if (n > (m.regT || 0)) { m.regT = n + 2500; m.regN = (m.regN || 0) + 1; if (!m.poison && m.hits < m.maxHits && m.regN % 3 === 0) { m.hits = Math.min(m.maxHits, m.hits + 1 + Math.floor(m.maxHits / 150)); this.hitsChanged(m); } m.mana = Math.min(m.maxMana, m.mana + 2 + Math.floor(m.maxMana / 60)); m.stam = Math.min(m.maxStam, m.stam + 5); }
-    if (n < (m.para || 0)) return;
-    if (m.casting) { this.castTick(m); if (m.casting) return; }
-    if (n < (m.calm || 0)) { if (n > (m.nextMove || 0)) this.wander(m, 6); return; }
-    if (m.npc) return this.npcThink(m);
-    if (m.owner && m.order !== 'wild') return this.petThink(m, T);
-    let t = this.mobs.get(m.combatant); if (t && (t.dead || t.gone || t.hidden || dist(m, t) > 18)) { t = null; m.combatant = 0; m.path = null; }
-    if (!t && n > (m.nextScan || 0)) { m.nextScan = n + 700 + rnd(0, 400); if ((T.ai !== 'animal' || T.aggro) && !T.passive) { t = this.acquire(m, m.order === 'wild' ? 8 : 10); if (t) { m.combatant = t.id; this.anim(m, T.human ? 'point' : 'roar', T.human ? 1000 : 1300); if (T.say && chance(0.4)) this.say(m, pick(T.say)); else this.snd(m, 'mob_' + (T.human && m.female ? 'female' : T.snd), 20); } } }
-    if (!t) { if (n > (m.nextMove || 0)) this.wander(m, 12); return; }
-    this.fight(m, t, T);
-  },
-  fight(m, t, T) {
-    const n = this.now, d = dist(m, t); m.war = 1;
-    const low = m.hits < m.maxHits * 0.18; if (low && (T.ai === 'animal' || (T.human && !T.heals)) && !m.provoked && !m.owner) { if (!m.flee) m.flee = n + 6000; if (n < m.flee) { if (n > (m.nextMove || 0)) { m.nextMove = n + (T.spd || 400); this.away(m, t); } return; } }
-    if (T.heals && m.hits < m.maxHits * 0.5 && n > (m.nextHeal || 0)) { m.nextHeal = n + 11000; this.heal(m, 25); this.over(m, '*si applica una benda*', '#c0c8e0'); }
-    if (T.breath && d <= 9 && d > 1 && n > (m.nextBreath || 0) && this.sees(m, t)) { m.nextBreath = n + rnd(9000, 15000); m.d = dirTo(m.x, m.y, t.x, t.y); this.anim(m, 'cast', 800); this.fx('proj', { x: m.x, y: m.y, to: [t.x, t.y], tid: t.id, k2: 'breath' }); this.snd(m, 'flame'); this.after(350 + d * 40, () => { if (!t.dead && !m.gone) this.damage(t, clamp(m.hits * 0.08, 5, 42), m, 'magic'); }); }
-    if (T.ai === 'mage' && n > (m.nextSpell || 0) && d <= 10 && this.sees(m, t)) { if (this.mobCast(m, t, d)) return; }
-    const ranged = T.ai === 'ranged', want = ranged ? T.range - 1 : T.ai === 'mage' && m.mana > 25 ? 5 : 1;
-    if (n > (m.nextMove || 0)) {
-      const sp = T.spd || 400; m.pace = sp;
-      if (d > want || !this.sees(m, t)) { m.nextMove = n + sp; this.toward(m, t.x, t.y, want === 1 ? 1 : this.sees(m, t) ? want : 1); if (T.human && this.openDoorNear) this.openDoorNear(m); } else if ((ranged || want === 5) && d < 3 && chance(0.4)) { m.nextMove = n + sp; this.away(m, t); } else if (d === 0) { m.nextMove = n + sp; this.mstep(m, rnd(0, 7)); }
-    }
-    this.trySwing(m);
-  },
+  // --- Programmi (il resto del comportamento è in brain.js) -------------------------------------------------------------------
   mobCast(m, t, d) {
     const h = m.skills.hacking || 0; m.nextSpell = this.now + rnd(2200, 4200);
     const cast = (sp, tid) => { const S = SPELLS[sp]; if (m.mana < S.mana) return false; m.casting = { sp, tid, at: this.now + 500 + 250 * S.c }; m.d = dirTo(m.x, m.y, t.x, t.y); this.say(m, `> ${S.w}`, 'spell'); this.anim(m, 'cast', 500 + 250 * S.c); this.snd(m, castSound(S.c)); return true; };

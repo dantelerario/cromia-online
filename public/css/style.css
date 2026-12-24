@@ -40,6 +40,10 @@ button:disabled{cursor:default;opacity:.4}
 .radar{display:block;width:152px;height:152px;border:1px solid var(--line);cursor:pointer;image-rendering:pixelated;clip-path:polygon(0 0,calc(100% - 16px) 0,100% 16px,100% 100%,16px 100%,0 calc(100% - 16px))}
 .reg{margin-top:5px;font-size:12px;text-shadow:0 1px 3px #000,0 0 6px #000}.reg b{display:block;font-size:14px}.reg span{color:var(--dim)}
 .trk{font-size:12px;color:#c8a0ff;text-shadow:0 1px 3px #000;opacity:0;height:0}.trk.on{animation:trk 6.5s ease}@keyframes trk{0%{opacity:0;height:0}8%,80%{opacity:.95;height:17px}100%{opacity:0;height:0}}
+.jobbox{margin-top:8px;text-align:right;text-shadow:0 1px 3px #000,0 0 6px #000;font-size:12px;border-right:3px solid #ffe14d;padding:6px 9px;background:rgba(14,8,28,.78)}.jobbox:empty{display:none}.jobbox b{display:block;font-size:13px;color:#ffe14d;line-height:1.25}.jobbox small{display:block;color:var(--ink);margin:3px 0 5px;line-height:1.35;font-size:11.5px}.jobbox span{color:var(--dim)}.jobbox.new{animation:jobn .9s ease}@keyframes jobn{0%{opacity:0;transform:translateX(14px)}100%{opacity:1;transform:none}}
+.jbar{height:4px;background:rgba(255,255,255,.14);margin:3px 0}.jbar i{display:block;height:100%;background:#ffe14d}.jbar.hp i{background:#ff3a6a}.jbar.mn i{background:#40a0ff}
+.ptybox{position:absolute;left:12px;top:136px;width:150px;display:flex;flex-direction:column;gap:5px}.ptybox:empty{display:none}.ptybox>div{background:rgba(14,8,28,.82);border-left:3px solid #7dc8ff;padding:4px 8px;font-size:12px}.ptybox .off{opacity:.45}.ptybox .dead b{color:var(--red);text-decoration:line-through}
+.cbar .pri{padding:4px 11px;border:1px solid var(--mag);font-weight:600;font-size:12.5px;margin-top:5px}.cbar{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .dockbar{position:absolute;right:12px;bottom:12px;display:flex;flex-direction:column;gap:3px;align-items:flex-end}
 .dock{padding:4px 11px;background:rgba(14,8,28,.82);border-right:3px solid var(--line);font-weight:600;font-size:13px;color:var(--dim)}
 .dock:hover{color:var(--ink);border-color:var(--cy)}

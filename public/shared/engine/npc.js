@@ -1,11 +1,10 @@
 // Personaggi non giocanti: mercanti, banca, garage, medici, scorte, portali, taglie, porte.
-import { dist, cheb, rnd, chance, pick, clamp, dirTo, DX, DY } from '../const.js';
-import { ITEMS, METALS, REAGENTS, itemName, itemHue } from '../items.js';
+import { dist, cheb, rnd, chance, pick, clamp, dirTo } from '../const.js';
+import { ITEMS, REAGENTS, itemName, itemHue } from '../items.js';
 import { SKILLS } from '../skills.js';
 import { SPELLS, SPELL_IDS } from '../spells.js';
 import { MOBS } from '../mobs.js';
-import { CITIES, HOUSE_TYPES, G } from '../map.js';
-import { NAMES_F, NAMES_M } from './ai.js';
+import { CITIES } from '../map.js';
 
 const W = (k) => Object.values(ITEMS).filter(k).map((t) => t.id);
 const melee = W((t) => t.wp && t.hp && !t.wp.ammo && t.mat === 'ingot'), guns = W((t) => t.wp?.ammo), plate = W((t) => t.ar && t.mat === 'ingot'), soft = W((t) => t.ar && t.mat === 'leather'), clothes = W((t) => t.cloth && t.p > 0);
@@ -38,7 +37,7 @@ export const SHOPS = {
 };
 const toCity = (i) => (i === 4 ? 'al Covo dei Senza Nome' : `${/^A/.test(CITIES[i].n) ? 'ad' : 'a'} ${CITIES[i].n}`);
 const PETS = { strider: 700, strider2: 2400, mule: 650, dog: 170, cat: 132 };
-const BARKS = ['Hai sentito? Un’altra IA è impazzita alla Fabbrica Omega.', 'La pioggia acida rovina i circuiti.', 'Non passare di lì dopo il tramonto.', 'CromiaSec arriva sempre dopo. Tranne quando serve a loro.', 'Dicono che nel Silo Nove ci sia una cannoniera d’assalto che pensa da sola.', 'Mio cugino ha comprato casa in periferia. Non l’ho più visto.', 'Occhio allo zaino, qui rubano tutto.', 'I noodles sono buoni, ma non chiedere cosa c’è dentro.', 'Il Covo dei Senza Nome? Mai sentito.', 'Ho visto un predone rosso sulla statale.', 'Le hoverbike del garage sono a buon prezzo.', 'La Banca Cromia non dorme mai.', 'Se muori, cerca una capsula di clonazione.', 'Stasera al Bar Frequenza suonano dal vivo.', 'Il chip di memoria mi pizzica. Cambia il tempo.', 'A Kelvin raffreddano i server aprendo la finestra.', 'Per Isola Cobalto c’è il ponte, ma io prendo il portale.', 'Oltre la Dorsale il segnale sparisce. E anche la gente.', 'A Miraggio l’acqua costa più dei chip.', 'Se resti senza vita fuori città, segui i lampioni: portano sempre a una capsula.', 'Le pedane blu sulla costa portano alle isole. Alcune, almeno.'];
+export const BARKS = ['Hai sentito? Un’altra IA è impazzita alla Fabbrica Omega.', 'La pioggia acida rovina i circuiti.', 'Non passare di lì dopo il tramonto.', 'CromiaSec arriva sempre dopo. Tranne quando serve a loro.', 'Dicono che nel Silo Nove ci sia una cannoniera d’assalto che pensa da sola.', 'Mio cugino ha comprato casa in periferia. Non l’ho più visto.', 'Occhio allo zaino, qui rubano tutto.', 'I noodles sono buoni, ma non chiedere cosa c’è dentro.', 'Il Covo dei Senza Nome? Mai sentito.', 'Ho visto un predone rosso sulla statale.', 'Le hoverbike del garage sono a buon prezzo.', 'La Banca Cromia non dorme mai.', 'Se muori, cerca una capsula di clonazione.', 'Stasera al Bar Frequenza suonano dal vivo.', 'Il chip di memoria mi pizzica. Cambia il tempo.', 'A Kelvin raffreddano i server aprendo la finestra.', 'Per Isola Cobalto c’è il ponte, ma io prendo il portale.', 'Oltre la Dorsale il segnale sparisce. E anche la gente.', 'A Miraggio l’acqua costa più dei chip.', 'Se resti senza vita fuori città, segui i lampioni: portano sempre a una capsula.', 'Le pedane blu sulla costa portano alle isole. Alcune, almeno.'];
 
 const M = {
   initDoors() { this.doorIds = []; for (const d of this.map.doors) { const it = this.item('door', { ns: 1, nd: 1, b: d.b, h: this.map.buildings[d.b].sign || 0x6a7488 }); this.ground(it, d.x, d.y); } },
@@ -54,16 +53,7 @@ const M = {
   },
   makeEscort(m) { const h = CITIES[m.city] || CITIES[0], far = (c) => cheb(c.cx, c.cy, h.cx, h.cy), o = CITIES.filter((c) => c.id !== m.city).sort((a, b) => far(a) - far(b)).slice(0, 3); m.escort = pick(o).id; m.fare = Math.round(320 + far(CITIES[m.escort]) * 1.6); m.title = 'in cerca di una scorta'; m.escortOf = 0; },
 
-  npcThink(m) {
-    const n = this.now; if (m.temp || m.vendor === 'player') return;
-    if (m.tp === 'guard') { if (n > (m.nextScan || 0)) { m.nextScan = n + 1500; for (const o of this.mobsNear(m.x, m.y, 9)) if (!o.dead && !o.npc && !o.vendor && !o.hidden && o.pl && (this.isRed(o) || this.isCrim(o)) && this.sees(m, o)) { this.guardStrike(o); break; } } if (n > (m.nextMove || 0)) this.wander(m, m.r); return; }
-    if (m.flee > n) { const f = this.mobs.get(m.fleeFrom); if (f && n > (m.nextMove || 0)) { m.pace = 220; m.nextMove = n + 260; this.away(m, f); } return; }
-    if (m.escortOf) { const o = this.mobs.get(m.escortOf); if (!o || o.dead || dist(m, o) > 30) { this.say(m, 'Mi hai abbandonato! Troverò qualcun altro.'); m.escortOf = 0; return this.recycle(m, 20000); } if (n > (m.nextMove || 0) && dist(m, o) > 1) { m.pace = dist(m, o) > 3 ? 200 : 360; m.nextMove = n + m.pace; this.toward(m, o.x, o.y, 1); } const c = this.map.cityAt(m.x, m.y); if (c && c.id === m.escort) { const pay = m.fare + rnd(0, 200); this.say(m, `Eccoci ${toCity(c.id)}! Grazie, ecco ${pay} crediti.`); this.payout(o, pay); this.award(o, Math.min(o.fame + 1500, 6000), Math.min(o.karma + 2000, 8000)); this.snd(o, 'coins'); m.escortOf = 0; m.escort = null; this.recycle(m, 25000); } return; }
-    if (n > (m.nextMove || 0)) {
-      if (m.vendor && m.bid) { m.nextMove = n + rnd(3000, 9000); if (chance(0.5)) { const d = rnd(0, 7), x = m.x + DX[d], y = m.y + DY[d]; if (cheb(x, y, m.home[0], m.home[1]) <= 1 && this.map.b(x, y) === m.bid) this.mstep(m, d); } else { for (const o of this.mobsNear(m.x, m.y, 4)) if (o.pl) { m.d = dirTo(m.x, m.y, o.x, o.y); this.near(m.x, m.y, { t: 'mv', id: m.id, x: m.x, y: m.y, d: m.d, r: 0 }); break; } } return; }
-      this.wander(m, m.r); if (m.vendor !== 'healer' && this.map.b(m.x + DX[m.d], m.y + DY[m.d]) && !m.bid) m.nextMove = n + 400; if (chance(0.012)) for (const s of this.sessions) if (s.mob && dist(s.mob, m) < 7) { this.say(m, m.escort != null && m.escort !== undefined ? `Cerco qualcuno che mi scorti ${toCity(m.escort)}.` : pick(BARKS)); break; }
-    }
-  },
+  escortThink(m) { const n = this.now; const o = this.mobs.get(m.escortOf); if (!o || o.dead || dist(m, o) > 30) { this.say(m, 'Mi hai abbandonato! Troverò qualcun altro.'); m.escortOf = 0; return this.recycle(m, 20000); } if (n > (m.nextMove || 0) && dist(m, o) > 1) { m.pace = dist(m, o) > 3 ? 200 : 360; m.nextMove = n + m.pace; this.toward(m, o.x, o.y, 1); } const c = this.map.cityAt(m.x, m.y); if (c && c.id === m.escort) { const pay = m.fare + rnd(0, 200); this.say(m, `Eccoci ${toCity(c.id)}! Grazie, ecco ${pay} crediti.`); this.payout(o, pay); this.award(o, Math.min(o.fame + 1500, 6000), Math.min(o.karma + 2000, 8000)); this.snd(o, 'coins'); m.escortOf = 0; m.escort = null; this.recycle(m, 25000); } },
   recycle(m, ms) { const d = m.npcDef; this.after(ms, () => { if (!m.gone) this.deleteMob(m); this.spawnNpc(d); }); },
 
   // --- Ascolto delle parole chiave -----------------------------------------------------------------------------
@@ -120,7 +110,6 @@ const M = {
     if (o.vendor && it.t === 'credit') { const S = SHOPS[o.vt || o.vendor]; if (S?.teach?.length) { this.trainMenu(m, o); return false; } } this.sys(m, 'Non lo vuole.'); return false;
   },
   claimBounty(m, it, o) { const b = this.bounties[it.who]; if (!b) { this.say(o, 'Non c’è nessuna taglia su questa persona.'); return false; } if (it.who === m.id || this.isCrim(m) || this.isRed(m)) { this.say(o, 'Bel tentativo.'); return false; } delete this.bounties[it.who]; this.items.delete(it.id); this.payout(m, b.v); m.karma = Math.min(32000, m.karma + 100); this.say(o, `Giustizia è fatta. ${b.v} crediti per la testa di ${b.n}.`); return true; },
-  bountyBoard(m) { const l = Object.entries(this.bounties).sort((a, b) => b[1].v - a[1].v).slice(0, 20); this.gump(m, { key: 'bounty', ti: 'Terminale delle taglie', w: 340, el: [{ k: 'p', x: l.length ? 'Porta l’impianto cranico del ricercato a un agente CromiaSec. Si recupera usando una lama sul corpo.' : 'Nessuna taglia attiva. Notte tranquilla a Cromia.' }, { k: 'list', l: l.map(([id, b]) => ({ x: b.n, s: `${b.v} crediti, ${this.players.get(+id)?.kills || 0} omicidi`, b: [] })) }] }); },
   gateMenu(m, x, y) { if (this.isCrim(m)) return this.sys(m, 'Sei ricercato: il portale non risponde.'); const red = this.isRed(m); this.gump(m, { key: 'gate', ti: 'Portale quantico', w: 300, el: [{ k: 'p', x: 'Scegli una destinazione.' }, { k: 'menu', l: this.map.gates.filter((g) => !(g.x === x && g.y === y) && !(red && CITIES[g.city].guard)).map((g) => [String(g.city), g.n]) }] }, (k) => { const g = this.map.gates.find((q) => String(q.city) === k); if (!g || cheb(m.x, m.y, x, y) > 2 || (this.now - (m.lastFight || 0) < 10000 && !m.dead)) return this.sys(m, 'Non puoi usare il portale adesso.'); this.fx('tele', { x: m.x, y: m.y }); this.petsFollow(m, g.x, g.y); this.teleport(m, g.x, g.y); this.fx('tele', { x: m.x, y: m.y }); this.snd(m, 'gate'); }); },
 };
 export default (Wd) => Object.assign(Wd.prototype, M);

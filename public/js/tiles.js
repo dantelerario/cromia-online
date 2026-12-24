@@ -1,6 +1,6 @@
 // Terreno, edifici, muri e rocce: texture calcolate pixel per pixel, con mappa emissiva per i neon.
 import { newCanvas, rgb, TW, TH, mix } from './raster.js';
-import { G, BTYPES, HOUSE_TYPES } from '../shared/map.js';
+import { G, HOUSE_TYPES } from '../shared/map.js';
 import { hash2 } from '../shared/const.js';
 
 export const CH = 8; // lato di un blocco di terreno in tile
@@ -74,47 +74,6 @@ export function paintChunk(map, cx, cy) {
   c.getContext('2d').putImageData(img, 0, 0); if (lit) e.getContext('2d').putImageData(em, 0, 0); return { c, e: lit ? e : null };
 }
 
-// ------------------------------------------------------------------------------------------------ carattere 3x5 per le insegne
-const FONT = { A: '010101111101101', B: '110101110101110', C: '011100100100011', D: '110101101101110', E: '111100110100111', F: '111100110100100', G: '011100101101011', H: '101101111101101', I: '111010010010111', J: '001001001101010', K: '101101110101101', L: '100100100100111', M: '101111111101101', N: '101111111111101', O: '010101101101010', P: '110101110100100', Q: '010101101111011', R: '110101110101101', S: '011100010001110', T: '111010010010010', U: '101101101101111', V: '101101101101010', W: '101101111111101', X: '101101010101101', Y: '101101010010010', Z: '111001010100111', 0: '111101101101111', 1: '010110010010111', 2: '110001010100111', 3: '110001010001110', 4: '101101111001001', 5: '111100110001110', 6: '011100110101010', 7: '111001010010010', 8: '010101010101010', 9: '010101011001110', ' ': '000000000000000', '-': '000000111000000', '.': '000000000000010' };
-export const textBits = (s) => { const u = s.toUpperCase().normalize('NFD').replace(/[^A-Z0-9 .-]/g, ''), w = u.length * 4, r = Array.from({ length: 5 }, () => new Uint8Array(w)); [...u].forEach((ch, i) => { const f = FONT[ch] || FONT[' ']; for (let y = 0; y < 5; y++) for (let x = 0; x < 3; x++) r[y][i * 4 + x] = f[y * 3 + x] === '1' ? 1 : 0; }); return { w, r }; };
-
-// ------------------------------------------------------------------------------------------------ facciate
-const FL = 44; // altezza di un piano in pixel
-const WALLS = { brick: P('3a2430 4e2f38 643c42 7a4a4c'), panel: P('2c3044 3a4058 4a516c 5c6582'), glass: P('182238 20304c 2a4264 38587e'), clean: P('565c74 6c738c 848ca6 a0a8c0'), tower: P('1e1c34 292644 343056 423c6a') };
-const LITS = [[255, 206, 120], [255, 170, 90], [120, 226, 255], [255, 120, 210], [150, 255, 210], [255, 240, 200]];
-function wallTex(st, U, z, seed) { // U in pixel lungo la facciata
-  const X = Math.floor(U), n = hash2(X, z, seed) - 0.5; if (st === 'brick') { const r = Math.floor(z / 4), k = (X + (r & 1) * 4) % 8; return z % 4 === 0 || k === 0 ? 0 : 1.2 + hash2(Math.floor((X + (r & 1) * 4) / 8), r, seed) * 1.5 + n * 0.3; } if (st === 'panel') return X % 22 === 0 || z % 15 === 0 ? 0 : X % 22 === 1 || z % 15 === 14 ? 2.6 : 1.4 + n * 0.5 + hash2(Math.floor(X / 22), Math.floor(z / 15), seed) * 0.7;
-  if (st === 'glass') return X % 11 === 0 ? 3 : z % 22 === 0 ? 2.6 : 0.8 + ((X * 2 + z) % 37 < 9 ? 1 : 0) + n * 0.3; if (st === 'clean') return X % 44 === 0 || z % 22 === 0 ? 0.6 : 2 + n * 0.35 + (z % 22 > 19 ? 0.7 : 0); return X % 22 === 0 ? 0.3 : 1.2 + n * 0.5 + (z % FL < 3 ? -0.9 : 0);
-}
-export function buildingSprite(b) {
-  const w = b.w, h = b.h, floors = b.tower ? b.floors : Math.max(1, b.floors || 1), H = floors * FL + 6, top = 34, W = (w + h) * HW, HT = (w + h) * HH + H + top, c = newCanvas(W, HT), e = newCanvas(W, HT), img = new ImageData(W, HT), em = new ImageData(W, HT), o = img.data, q = em.data, st = WALLS[b.st] ? b.st : 'panel', L = WALLS[st], sd = b.seed || 1, sign = b.sign || [0xff4ad8, 0x40f0ff, 0xa04aff, 0xffb03a][sd % 4], sc = rgb(sign), alt = rgb([0xff4ad8, 0x40f0ff, 0xffe14d, 0x7dff5a][(sd >> 3) % 4]);
-  const set = (x, y, col, ec, ek = 1) => { if (x < 0 || y < 0 || x >= W || y >= HT) return; const j = (y * W + x) * 4; o[j] = col[0]; o[j + 1] = col[1]; o[j + 2] = col[2]; o[j + 3] = 255; q[j] = ec ? ec[0] * ek : 0; q[j + 1] = ec ? ec[1] * ek : 0; q[j + 2] = ec ? ec[2] * ek : 0; q[j + 3] = 255; };
-  // tetto
-  for (let py = 0; py < (w + h) * HH; py++) for (let px = 0; px < W; px++) {
-    const a = (px + 0.5 - h * HW) / HW, r = (py + 0.5) / HH, x = (a + r) / 2, y = (r - a) / 2; if (x < 0 || y < 0 || x >= w || y >= h) continue; const ed = Math.min(x, y, w - x, h - y); let v = 0.7 + vn(x * 1.3, y * 1.3, sd) * 1.2 + (hash2(px, py, sd) > 0.95 ? 0.8 : 0), ec = null, col = null, ek = 1;
-    if (ed < 0.28) v = 2.6; else if (ed < 0.36) { if (b.tower || floors > 1) { col = sc; ec = sc; ek = 0.7; } else v = 0; } else { const X = Math.floor(x / 2.4), Y = Math.floor(y / 2.4), k = hash2(X, Y, sd + 5), u = x / 2.4 - X, t = y / 2.4 - Y; if (k > 0.72 && u > 0.2 && u < 0.8 && t > 0.2 && t < 0.8) { v = u < 0.26 || t < 0.26 ? 3 : 2.1; if ((Math.floor(u * 22) & 1) && t > 0.36) v = 0.2; } else if (k < 0.14 && u > 0.25 && u < 0.75 && t > 0.25 && t < 0.75) { col = [60, 90, 130]; ec = [70, 130, 180]; ek = 0.45; } }
-    set(px, py + top, col || tone(PAL[G.CONCRETE], v, px, py, 0.8), ec, ek);
-  }
-  // facciate sud ed est
-  const name = b.n && !b.tower ? textBits(b.n) : null, sw = w * HW, scale = name && name.w * 2 + 6 < sw && !b.tower ? 1 : 1, tx0 = name ? Math.round((sw - name.w * scale) / 2) : 0;
-  for (let px = 0; px < W; px++) {
-    const S = px < sw, U = S ? px : px - sw, base = S ? h * HH + px / 2 : (w + h) * HH - U / 2, len = S ? w : h, tile = Math.floor(U / HW), fu = U - tile * HW, sh = S ? 1 : 0.72, by = Math.floor(base) + top + H;
-    for (let z = 0; z < H; z++) {
-      const y = by - z - 1, f = Math.floor(z / FL), fz = z - f * FL; let v = wallTex(st, U, z, sd), col = null, ec = null, ek = 1; const door = S && !b.tower && tile === b.dx && z < 38;
-      if (z >= floors * FL) { v = 2.8; if (z === floors * FL) v = 0; } else if (door) { if (fu < 2 || fu > 19 || z > 35) { v = 3; col = [sc[0] * 0.6 + 40, sc[1] * 0.6 + 40, sc[2] * 0.6 + 40]; ec = sc; ek = 0.8; } else { const g = 0.55 + 0.35 * (1 - z / 38); col = [250 * g, 190 * g, 120 * g]; ec = col; ek = 0.8; } }
-      else if (f === 0 && !b.tower) { // piano terra: vetrine
-        if (z < 5) v = 0.4; else if (z > 8 && z < 27 && tile > 0 && tile < len - 1 && !(S && Math.abs(tile - b.dx) < 1)) { const m = fu < 1.5 || z === 9 || z === 26; if (m) v = 0.2; else { const k = hash2(tile, S ? 1 : 2, sd), T = LITS[Math.floor(k * 6)], s = 0.5 + 0.35 * vn(U * 0.22, z * 0.22, sd) + ((U + z) % 23 < 4 ? 0.12 : 0), shelf = z % 7 === 2 || (z < 16 && hash2(Math.floor(U / 3), Math.floor(z / 7), sd + 9) > 0.55); col = shelf ? [T[0] * s * 0.35, T[1] * s * 0.3, T[2] * s * 0.4] : [T[0] * s, T[1] * s, T[2] * s]; ec = col; ek = 0.9; } } else if (z === 31 || z === 32) { col = sc; ec = sc; }
-        if (S && name && z >= 34 && z < 43) { const X = U - tx0; if (X >= -4 && X < name.w + 3) { const r = 40 - z, on = r >= 0 && r < 5 && X >= 0 && X < name.w && name.r[r][X]; if (on) { col = [255, 255, 255].map((q2, i) => (q2 + sc[i]) / 2); ec = [255, 255, 255].map((q2, i) => (q2 + sc[i] * 2) / 3); } else { col = [16, 10, 26]; if (z === 34 || z === 42) { col = sc.map((q2) => q2 * 0.6); ec = sc; ek = 0.5; } } } }
-      } else { // piani alti: finestre
-        const k = hash2(tile, f, sd + (S ? 0 : 77)), wl = st === 'glass' ? 1 : 4, wr = st === 'glass' ? 20 : 17, z0 = b.tower && st === 'tower' && k > 0.5 ? 10 : 13, z1 = 32; if (fu >= wl && fu <= wr && fz >= z0 && fz <= z1) { const fr = fu === wl || Math.floor(fu) === wr || fz === z0 || fz === z1 || Math.floor(fu) === 11; if (fr) v = 0; else if (k > 0.52) { const T = LITS[Math.floor(hash2(tile, f, sd + 3) * 6)], s = 0.55 + 0.3 * hash2(Math.floor(U / 5), f, sd) - (fz < 20 ? 0.12 : 0), man = hash2(tile, f, sd + 21) > 0.86 && Math.abs(fu - 8) < 2.4 && fz < 25; col = man ? [30, 18, 40] : T.map((q2) => q2 * s); ec = man ? null : col; ek = 0.95; } else col = (U + z) % 19 < 4 ? [52, 66, 98] : [20, 22, 42]; } if (fz === FL - 1 && f % 3 === 2 && b.tower) { col = f % 2 ? sc : alt; ec = col; ek = 0.9; }
-        if (b.tower && sd % 3 === 0 && (S ? px >= sw - 3 : U < 3)) { col = sc; ec = sc; } if (b.tower && S && sd % 5 < 2 && tile >= 1 && tile <= Math.min(3, w - 2) && f >= 1 && f <= Math.min(floors - 1, 4)) { const X = U - HW, Y = z - FL, wd = Math.min(3, w - 2) * HW, ht = Math.min(floors - 1, 4) * FL; if (X < 2 || Y < 2 || X > wd - 3 || Y > ht - 3) { col = alt; ec = alt; } else { const g = Math.sin(X * 0.13 + sd) + Math.cos(Y * 0.09 + sd * 2), R = Math.hypot(X - wd / 2, Y - ht * 0.58); col = R < wd * 0.3 ? (Math.floor(Y / 4) % 3 === 0 ? [40, 10, 60] : [255, 190 - R * 3, 90 + R * 4]) : g > 0.4 ? [130, 30, 130] : [50, 20, 100]; ec = col; ek = 0.85; } }
-      }
-      if (!col) { col = tone(L, v, px, y, 0.5); const g = 0.75 + 0.25 * Math.min(1, z / 40); col = [col[0] * sh * g, col[1] * sh * g, col[2] * sh * g]; } else if (!S && !ec) col = col.map((q2) => q2 * sh); set(px, y, col, ec, ek);
-    }
-  }
-  c.getContext('2d').putImageData(img, 0, 0); e.getContext('2d').putImageData(em, 0, 0); return { c, e, W, HT, top, H, w, h };
-}
-
 // ------------------------------------------------------------------------------------------------ blocchi: rocce, muri interni, pareti dei sotterranei
 export function blockSprite(H, topFn, faceFn) {
   const c = newCanvas(TW, TH + H), e = newCanvas(TW, TH + H), img = new ImageData(TW, TH + H), em = new ImageData(TW, TH + H), o = img.data, q = em.data; const set = (x, y, r) => { const j = (y * TW + x) * 4, [col, ec] = r; o[j] = col[0]; o[j + 1] = col[1]; o[j + 2] = col[2]; o[j + 3] = 255; if (ec) { q[j] = ec[0]; q[j + 1] = ec[1]; q[j + 2] = ec[2]; } q[j + 3] = 255; };
@@ -138,7 +97,6 @@ export function tuftSprite(kind, v, f) {
   if (!C) { for (let i = 0; i < 4; i++) { const x = 2 + Math.floor(hash2(i, v, 1) * 11), y = 6 + Math.floor(hash2(i, v, 2) * 6), l = kind === 'red' ? ['#7a4630', '#b0704a'] : kind === 'bone' ? ['#8a8090', '#d8d0d8'] : ['#4a4454', '#8a8494']; g.fillStyle = 'rgba(8,4,16,.35)'; g.fillRect(x, y + 1, 3, 1); g.fillStyle = l[0]; g.fillRect(x, y, 2 + (i & 1), 1); g.fillStyle = l[1]; g.fillRect(x, y - 1, 1 + (i & 1), 1); } return c; }
   const n = 5 + v; for (let i = 0; i < n; i++) { const x = 3 + Math.floor((i / n) * 10), h = 3 + Math.floor(hash2(i, v, 3) * 6), l = Math.round((i / n - 0.5) * 4); for (let k = 0; k < h; k++) { g.fillStyle = C[k > h * 0.66 ? 2 : k > h * 0.3 ? 1 : 0]; g.fillRect(x + Math.round((l * k) / h + (w * k * k) / (h * h)), 12 - k, 1, 1); } } if (v === 2 && kind !== 'dry' && kind !== 'snow') { g.fillStyle = ['#ff8ad8', '#ffe07a', '#8ae8ff', '#ff8ad8'][Math.floor(hash2(v, 7, kind.length) * 4)]; g.fillRect(5 + w, 4, 2, 2); g.fillRect(10 + w, 6, 1, 1); } return c;
 }
-export const wallSprite = (st, H, inside, hue = 0x40f0ff) => { const L = WALLS[st] || WALLS.panel, h = rgb(hue); return blockSprite(H, (x, y, px, py) => (H < 20 ? [pal(L, 2.4, px, py)] : [[16, 12, 26]]), (S, u, z) => { if (inside && H > 20 && (z === 6 || z === 7)) return [h.map((q) => q * 0.8), h.map((q) => q * 0.7)]; if (inside && H > 20 && z < 6) return [pal(L, 0.5, u, z, S ? 1 : 0.8)]; return [pal(L, (inside ? 1.2 : 0.6) + wallTex(st === 'tower' ? 'panel' : st, u, z, 3) * 0.7, u, z, S ? 1 : 0.78)]; }); };
 const DW = { sewer: { L: P('242c2c 324040 425654 566e68'), g: [90, 220, 90] }, factory: { L: P('26293a 353a4e 484f68 5e6684'), g: [255, 150, 60] }, deadnet: { L: P('100c22 1a1434 261e4a 342a62'), g: [64, 230, 255] }, silo: { L: P('2a101c 3e1828 54223a 6e304c'), g: [255, 60, 90] }, mine: { L: P('2a2430 3e3644 564c58 746878'), g: [255, 190, 90] }, crypt: { L: P('2a3650 40547a 5e7ca8 94b8dc'), g: [150, 230, 255] }, hive: { L: P('1c2a1a 2c4226 446434 688c48'), g: [170, 255, 90] }, bunker: { L: P('2e2a24 46402e 625a3e 847a56'), g: [255, 170, 60] } };
 export const dwallSprite = (id, v, H) => { const D = DW[id], L = D.L; return blockSprite(H, (x, y, px, py) => [H > 20 ? [8, 5, 14] : pal(L, 1.4 + vn(x * 3 + v, y * 3, 2), px, py, 0.8)], (S, u, z) => {
   const k = S ? 1 : 0.72, U = u + (S ? 0 : 22) + v * 44; if (id === 'sewer') { const r = Math.floor(z / 6), b = (U + (r & 1) * 6) % 12; const s = v === 1 && z < 24 + vn(U * 0.2, 0, 5) * 14 && vn(U * 0.3, z * 0.08, 6) > 0.62; if (s) return [[60 * k, 120 * k, 50 * k], [16, 46, 12]]; return [pal(L, z % 6 === 0 || b === 0 ? 0 : 1 + hash2(Math.floor((U + (r & 1) * 6) / 12), r, 3) * 1.7, u, z, k)]; }
@@ -149,10 +107,4 @@ export const dwallSprite = (id, v, H) => { const D = DW[id], L = D.L; return blo
   if (id === 'bunker') { if (z === 22 || z === 23) return [((U + z) >> 2) & 1 ? [220 * k, 170 * k, 40 * k] : [24, 20, 24]]; return [pal(L, U % 22 === 0 || z % 22 === 0 ? 0 : 1.2 + vn(U * 0.3, z * 0.3, 5) * 1.2 + (U % 22 === 1 ? 1 : 0), u, z, k)]; }
   const q = Math.abs(vn(U * 0.12, z * 0.09, 10 + v) - 0.5); if (id === 'hive') return q < 0.035 ? [[150 * k, 230 * k, 70 * k], [60, 110, 24]] : [pal(L, 0.6 + vn(U * 0.2, z * 0.2, 11) * 2, u, z, k)]; return q < 0.03 ? [[230 * k, 60 * k, 80 * k], [170, 30, 50]] : [pal(L, 0.6 + vn(U * 0.2, z * 0.2, 11) * 2, u, z, k)]; }); };
 
-// Porta scorrevole sul lato sud del tile
-export function doorSprite(open, hue) {
-  const W = 22, HD = 36, c = newCanvas(W, HD + 12), e = newCanvas(W, HD + 12), g = c.getContext('2d'), k = e.getContext('2d'), h = rgb(hue), hs = (m) => `rgb(${h.map((q) => Math.round(q * m)).join()})`;
-  for (let x = 2; x < 20; x++) { if (open && x > 4) break; const y0 = Math.floor(x / 2), P0 = (z, col, em) => { const y = y0 + HD - z; g.fillStyle = col; g.fillRect(x, y, 1, 1); k.fillStyle = em || '#000'; k.fillRect(x, y, 1, 1); }; for (let z = 0; z < 35; z++) { const m = x === 2 || x === 19 || z < 2 || z > 32, s = !open && (x === 10 || x === 11), l = !open && z === 18 && x > 13 && x < 18; if (l) P0(z, hs(1), hs(1)); else if (s) P0(z, '#0c0a16'); else P0(z, m ? '#5a6078' : (z % 9 === 0 ? '#2a2e42' : x < 11 ? '#3a4058' : '#434a64')); } }
-  return { c, e, ox: 22, oy: HD, w: W, h: HD + 12 };
-}
-export const FLOOR_H = FL; export { HW, HH, mix, BTYPES };
+export { HW, HH, mix };

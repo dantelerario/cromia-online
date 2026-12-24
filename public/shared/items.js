@@ -52,6 +52,7 @@ def('litio', { n: 'cenere di litio', np: 'dosi di cenere di litio', w: 0.1, st: 
 def('pack', { n: 'zaino', w: 3, g: 'pack', h: 0x6a5a8a, ly: 'pack', cont: 'pack', p: 15 });
 def('bag', { n: 'borsa', w: 2, g: 'bag', h: 0x8a6a4a, cont: 'bag', p: 6, dye: 1 });
 def('box', { n: 'cassetta', w: 4, g: 'box', h: 0x7a8498, cont: 'box', p: 14, key: 1 });
+def('parcel', { n: 'pacco sigillato', w: 3, g: 'box', h: 0xc84a8a, p: 0 });
 def('crate', { n: 'cassa', w: 8, g: 'crate', h: 0x8a7a5a, cont: 'crate', p: 20, key: 1 });
 def('locker', { n: 'armadietto', w: 25, g: 'locker', h: 0x4a6a9a, cont: 'crate', p: 60, key: 1, dye: 1, blk: 1 });
 def('safe', { n: 'cassaforte', w: 25, g: 'safe', h: 0x5a6478, cont: 'safe', p: 120, key: 1 });

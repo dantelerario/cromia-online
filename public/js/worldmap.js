@@ -35,6 +35,7 @@ export class WorldMap {
   attach(c, W, H, dp) {
     this.c = c; this.W = W; this.H = H; this.dp = dp; let p = null; const me = this.g.me; if (this.z > 1 && me && me.x < OVER_W) { this.cx = me.x; this.cy = me.y; }
     c.addEventListener('wheel', (e) => { e.preventDefault(); e.stopPropagation(); const r = c.getBoundingClientRect(); this.zoom(e.deltaY < 0 ? 1.35 : 1 / 1.35, e.clientX - r.left, e.clientY - r.top); }, { passive: false });
+    c.addEventListener('dblclick', (e) => { const r = c.getBoundingClientRect(), me2 = this.g.me; if (!me2 || me2.x >= OVER_W) return; const k = this.scale(), a = Math.round(this.cx + (e.clientX - r.left - this.W / 2) / k), b = Math.round(this.cy + (e.clientY - r.top - this.H / 2) / k), w = this.g.way; this.g.setWay(w && Math.hypot(w[0] - a, w[1] - b) * k < 14 ? null : [a, b]); this.draw(); });
     c.addEventListener('pointerdown', (e) => { e.stopPropagation(); p = { x: e.clientX, y: e.clientY, cx: this.cx, cy: this.cy }; c.setPointerCapture(e.pointerId); }); c.addEventListener('pointermove', (e) => { if (!p) return; const k = this.scale(); this.cx = p.cx - (e.clientX - p.x) / k; this.cy = p.cy - (e.clientY - p.y) / k; this.draw(); }); const up = () => { p = null; }; c.addEventListener('pointerup', up); c.addEventListener('pointercancel', up);
   }
   scale() { return Math.min(this.W / OVER_W, this.H / MAP_H) * this.z; }
@@ -57,11 +58,13 @@ export class WorldMap {
       for (const d of DUNGEONS) { const [X, Y] = f(d.ex, d.ey); if (!on(X, Y, 90)) continue; x.fillStyle = '#ff3a5a'; x.beginPath(); x.moveTo(X, Y + 5); x.lineTo(X - 5, Y - 4); x.lineTo(X + 5, Y - 4); x.fill(); if (this.z >= 1.5 || W > 700) T(d.n, X, Y + 17, '#ff9ab0', '500 11px'); }
       for (const q of CITIES) { const [X, Y] = f(q.cx, q.y); if (on(X, Y, 90)) T(q.n, X, Y - 6, q.guard ? '#ffe14d' : '#ff5a7a', q.id === 0 ? '700 15px' : '600 13px'); }
     }
+    this.f = f; for (const [a, b, col, n] of g.goals()) { const [X, Y] = f(a, b); x.fillStyle = '#0a0614'; x.beginPath(); x.arc(X, Y, 7, 0, 7); x.fill(); x.fillStyle = col; x.beginPath(); x.moveTo(X, Y + 6); x.lineTo(X - 5, Y - 3); x.arc(X, Y - 3, 5, Math.PI, 0); x.fill(); if (n) T(n, X, Y - 11, col, '600 12px'); }
     const [X, Y] = f(me.x, me.y), t = performance.now() / 500; x.strokeStyle = '#fff'; x.lineWidth = 2; x.beginPath(); x.arc(X, Y, 7 + Math.sin(t) * 1.5, 0, 7); x.stroke(); x.fillStyle = '#ff3ad0'; x.beginPath(); x.arc(X, Y, 3.4, 0, 7); x.fill();
   }
   radar(cv) {
     const g = this.g, c = cv.getContext('2d'), me = g.me; if (!me) return; const x = me.x, y = me.y, L = this.local(x, y), k = 1.35; c.setTransform(1, 0, 0, 1, 0, 0); c.imageSmoothingEnabled = false; c.fillStyle = '#05030a'; c.fillRect(0, 0, 152, 152); c.setTransform(k, k, -k, k, 76 - (x - y) * k, 76 - (x + y) * k);
     const l = g.map.levelAt(x, y); if (l) { c.save(); c.beginPath(); c.rect(l.x, l.y, l.w, l.h); c.clip(); } c.drawImage(L.c, L.x, L.y); if (l) c.restore(); for (const h of g.map.houses.values()) { c.fillStyle = hex(h.sign || 0x40f0ff); c.fillRect(h.x, h.y, h.w, h.h); } c.setTransform(1, 0, 0, 1, 0, 0);
     const P = (a, b, col, r) => { const X = 76 + (a - x - (b - y)) * k, Y = 76 + (a - x + (b - y)) * k; c.fillStyle = col; c.fillRect(X - r, Y - r, r * 2, r * 2); }; for (const m of g.mobs.values()) if (m !== me) P(m.x, m.y, NOTO_COLOR[m.no], m.f & 128 ? 2 : 1.2); P(x, y, '#fff', 2);
+    for (const [a, b, col] of g.goals()) { let u = (a - x - (b - y)) * k, v = (a - x + (b - y)) * k; const q = Math.max(Math.abs(u), Math.abs(v)) / 69; if (q > 1) { u /= q; v /= q; } c.fillStyle = '#0a0614'; c.beginPath(); c.arc(76 + u, 76 + v, 5, 0, 7); c.fill(); c.fillStyle = col; c.beginPath(); c.arc(76 + u, 76 + v, 3.2, 0, 7); c.fill(); }
   }
 }

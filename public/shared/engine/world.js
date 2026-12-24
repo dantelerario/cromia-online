@@ -1,14 +1,11 @@
 // Nucleo del mondo: entità, settori, visibilità, inventario, movimento, sessioni e salvataggi.
 // Lo stesso codice gira sul server Node e nel browser in modalità solo.
-import {
-  MAP_W, MAP_H, DX, DY, VIEW, SECTOR, WALK_MS, RUN_MS, MWALK_MS, MRUN_MS, STAT_CAP, STAT_MAX, SKILL_CAP, PACK_MAX, NOTO, DAY_MS, LAYERS, VERSION, OVER_W,
-  dist, cheb, clamp, rnd, chance, pick,
-} from '../const.js';
-import { ITEMS, METALS, itemName, itemHue, itemWeight, stackKey } from '../items.js';
+import { MAP_W, MAP_H, DX, DY, VIEW, SECTOR, WALK_MS, RUN_MS, MWALK_MS, MRUN_MS, STAT_CAP, STAT_MAX, SKILL_CAP, PACK_MAX, DAY_MS, LAYERS, VERSION, dist, cheb, clamp, rnd, chance, pick } from '../const.js';
+import { ITEMS, itemName, itemHue, itemWeight, stackKey } from '../items.js';
 import { SKILLS, SKILL_IDS, skillTitle, repTitle } from '../skills.js';
-import { SPELLS, SPELL_IDS } from '../spells.js';
+import { SPELLS } from '../spells.js';
 import { MOBS } from '../mobs.js';
-import { genWorld, STATICS, CITIES, G, HOUSE_TYPES, MAP_VER } from '../map.js';
+import { genWorld, CITIES, HOUSE_TYPES, MAP_VER } from '../map.js';
 import installCombat from './combat.js';
 import installMagic from './magic.js';
 import installAI from './ai.js';
@@ -17,6 +14,10 @@ import installNpc from './npc.js';
 import installHousing from './housing.js';
 import installCommands from './commands.js';
 import installZones from './zones.js';
+import installBrain from './brain.js';
+import installCitizens from './citizens.js';
+import installContracts from './contracts.js';
+import installParty from './party.js';
 import installMigrate from './migrate.js';
 
 const SW = Math.ceil(MAP_W / SECTOR), SH = Math.ceil(MAP_H / SECTOR);
@@ -477,7 +478,7 @@ export class World {
   openCont(m, it, title, opt = {}) {
     const s = this.sess(m); if (!s) return;
     s.open.set(it.id, 1);
-    this.out(s, { t: 'open', id: it.id, g: ITEMS[it.t].cont, ti: title || this.itemLabel(it).split('\n')[0], items: it.items.map((c) => this.items.get(c)).filter(Boolean).map((c) => this.itemPkt(c)), ...opt });
+    this.out(s, { t: 'open', id: it.id, g: ITEMS[it.t].cont, ti: title || this.itemLabel(it).split('\n')[0], items: it.items.map((c) => this.items.get(c)).filter(Boolean).map((c) => this.itemPkt(c)), out: !it.tb && !this.inBank(it) && this.root(it) !== s.mob ? 1 : undefined, ...opt });
   }
 
   // --- Accesso e personaggi ----------------------------------------------------------------------------------------------------------------------
@@ -626,9 +627,11 @@ const HANDLERS = {
   trade(w, m, q) { w.tradeMsg(m, q); },
   closec(w, m, q, s) { s.open.delete(q.id); if (m.trade && (q.id === m.trade.box)) w.cancelTrade(m); },
   help(w, m) { w.helpStuck(m); },
+  lootall(w, m, q, s) { w.lootAll(m, q.id, s); },
+  party(w, m) { w.partyMenu(m); },
   paper(w, m, q, s) { const o = w.mobs.get(q.id); if (o) w.paperdoll(m, o, s); },
   ping(w, m, q, s) { w.out(s, { t: 'pong', c: q.c }); },
   quit(w, m, q, s) { w.logout(s); s.known.clear(); s.open.clear(); s.gumps.clear(); s.tgt = null; w.sendChars(s); },
 };
 
-installCombat(World); installMagic(World); installAI(World); installActions(World); installNpc(World); installHousing(World); installCommands(World); installZones(World); installMigrate(World);
+installCombat(World); installMagic(World); installAI(World); installActions(World); installNpc(World); installHousing(World); installCommands(World); installZones(World); installBrain(World); installCitizens(World); installContracts(World); installParty(World); installMigrate(World);

@@ -1,14 +1,13 @@
 // Azioni dei giocatori: raccogliere, usare oggetti, abilità attive, raccolta, fabbricazione, scambi, parola.
 import { strike, shotSound } from '../sounds.js';
-import { MAP_W, DX, DY, NOTO, PACK_MAX, dist, cheb, rnd, chance, pick, clamp, dirTo, hash2 } from '../const.js';
+import { MAP_W, NOTO, PACK_MAX, dist, cheb, rnd, chance, pick, clamp, dirTo, hash2 } from '../const.js';
 import { ITEMS, METALS, itemName, stackKey } from '../items.js';
-import { SKILLS, SKILL_IDS, repTitle, skillTitle } from '../skills.js';
+import { SKILLS, repTitle, skillTitle } from '../skills.js';
 import { SPELLS } from '../spells.js';
 import { MOBS, bardDiff } from '../mobs.js';
 import { CRAFTS, RECIPES, craftChance, recipeName } from '../craft.js';
 import { STATICS, S, G, CITIES, isWater } from '../map.js';
 
-const key = (x, y) => y * MAP_W + x;
 const FIXED = new Set(['door', 'housesign', 'field', 'corpse', 'guildstone', 'bankbox']);
 
 const M = {
@@ -223,7 +222,7 @@ const M = {
     text = text.replace(/[\u0000-\u001f]/g, '').trim(); if (!text) return; if (this.now < (m.nextSay || 0)) return; m.nextSay = this.now + 250; const l = text.toLowerCase();
     if (l[0] === '[' || l[0] === '.') { if (this.emote(m, l.slice(1))) return; if (this.command(m, text.slice(1))) return; }
     if (l.startsWith('/g ') || text[0] === '\\') { const x = text.replace(/^(\/g |\\)/, ''); if (!m.guild) return this.sys(m, 'Non fai parte di una gilda.'); for (const s of this.sessions) if (s.mob?.guild === m.guild) this.out(s, { t: 'sys', x: `[Gilda] ${m.name}: ${x}`, c: '#46e07a' }); return; }
-    if (l.startsWith('/me ')) { this.emote(m, l.slice(4)); return this.say(m, `*${text.slice(4)}*`, 'emote'); } if (/^\*.+\*$/.test(l)) { this.emote(m, l.slice(1, -1)); return this.say(m, text, 'emote'); } let k = kind; if (l.startsWith('! ')) { k = 'yell'; text = text.slice(2); } else if (l.startsWith('; ')) { k = 'whisper'; text = text.slice(2); }
+    if (/^\/p\s/.test(l)) return this.partySay(m, text.slice(3)); if (l === '/gruppo') return this.partyMenu(m); if (l.startsWith('/me ')) { this.emote(m, l.slice(4)); return this.say(m, `*${text.slice(4)}*`, 'emote'); } if (/^\*.+\*$/.test(l)) { this.emote(m, l.slice(1, -1)); return this.say(m, text, 'emote'); } let k = kind; if (l.startsWith('! ')) { k = 'yell'; text = text.slice(2); } else if (l.startsWith('; ')) { k = 'whisper'; text = text.slice(2); }
     this.say(m, text, ['yell', 'whisper', 'emote'].includes(k) ? k : 'say'); if (!m.dead && !m.stealth) this.reveal(m); if (m.dead) return;
     if (/\b(guardie|guards)\b/.test(l)) this.callGuards(m); if (/(devo riflettere sui miei peccati|i must consider my sins)/.test(l)) this.sys(m, m.kills ? `Omicidi registrati: ${m.kills}. ${this.isRed(m) ? 'Sei un assassino.' : ''}` : 'La tua coscienza è pulita.');
     const c = l.match(/^(\S+(?: \S+)?)\s+(uccidi|attacca|uccidete|attaccate|kill|segui|seguite|seguitemi|seguimi|follow|guardia|proteggi|proteggete|guard|resta|restate|fermo|fermi|stay|stop|vieni|venite|come|libero|liberi|release)\b/);
@@ -298,7 +297,7 @@ const SKILL_USE = {
       const t = r?.m; if (!t || t.pl) return; const T = MOBS[t.tp]; if (T.tame == null) return w.sys(m, 'Non ha un’interfaccia a cui collegarsi.'); if (t.owner) return w.sys(m, 'Risponde già a un altro operatore.'); if (dist(m, t) > 3) return w.sys(m, 'È troppo lontano.'); if (w.pets(m).length >= 5) return w.sys(m, 'Hai già troppi droni.'); const sk = w.skill(m, 'taming'); if (sk < T.tame) return w.sys(m, 'Il suo firmware è fuori dalla tua portata.'); if (t.tamer && t.tamer !== m.id && t.tamT > w.now) return w.sys(m, 'Qualcuno si sta già collegando.');
       m.nextSkill = w.now + 9000; t.tamer = m.id; t.tamT = w.now + 14000; if (T.aggro && chance(0.7)) { t.combatant = m.id; w.sys(m, 'Ha rilevato l’intrusione!'); } let n = rnd(3, 4);
       const L = ['Handshake in corso...', 'Ti aggiorno il firmware, non ti farà male.', 'Riconosci la mia frequenza.', 'Calmo. Ti tolgo solo il blocco.', 'Accetta la connessione.'];
-      const go = () => { if (t.dead || t.gone || m.dead || t.owner || !w.sess(m)) return; if (dist(m, t) > 6) return w.sys(m, 'Ti sei allontanato troppo.'); w.say(m, pick(L)); w.anim(m, 'tend', 1500); if (--n > 0) return void w.after(3000, go); t.tamer = 0; w.check(m, 'lore', 0, 100); const q = T.tame; if (w.check(m, 'taming', q - 25, q + 25) || (q < 0 && chance(0.6))) { if (t.spawn) t.spawn.alive.delete(t.id); t.spawn = null; t.owner = m.id; t.tamed = 1; t.combatant = 0; t.order = 'follow'; t.loyal = 100; t.war = 0; w.mobChanged(t); w.fx('buff', { x: t.x, y: t.y, id: t.id }); w.snd(t, 'tamed'); w.sys(m, 'Collegamento riuscito: ora risponde a te.', '#7de8ff'); } else w.sys(m, 'Il collegamento cade.'); }; go();
+      const go = () => { if (t.dead || t.gone || m.dead || t.owner || !w.sess(m)) return; t.goal = null; if (!t.combatant) t.nextMove = Math.max(t.nextMove || 0, w.now + 2600); if (dist(m, t) > 6) return w.sys(m, 'Ti sei allontanato troppo.'); w.say(m, pick(L)); w.anim(m, 'tend', 1500); if (--n > 0) return void w.after(3000, go); t.tamer = 0; w.check(m, 'lore', 0, 100); const q = T.tame; if (w.check(m, 'taming', q - 25, q + 25) || (q < 0 && chance(0.6))) { if (t.spawn) t.spawn.alive.delete(t.id); t.spawn = null; t.owner = m.id; t.tamed = 1; t.combatant = 0; t.order = 'follow'; t.loyal = 100; t.war = 0; w.mobChanged(t); w.fx('buff', { x: t.x, y: t.y, id: t.id }); w.snd(t, 'tamed'); w.sys(m, 'Collegamento riuscito: ora risponde a te.', '#7de8ff'); } else w.sys(m, 'Il collegamento cade.'); }; go();
     });
   },
   provoke(w, m) {
