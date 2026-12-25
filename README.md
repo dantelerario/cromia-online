@@ -20,7 +20,7 @@ Passo e corsa seguono la meccanica vera: il piede in appoggio resta fermo a terr
 
 I colpi si alternano secondo l'arma impugnata e il danno arriva quando la lama arriva. Si schiva, si para, si estrae e si rinfodera; in guerra si cammina con l'arma alta. Chi lavora ha il suo gesto (piccone, sega, canna, martello, cyberdeck, bende), e così le creature: urlano quando ti vedono, balzano, fiutano, cadono in modi diversi.
 
-Senza scheda video il gioco parte lo stesso: disegna gli stessi modelli con il processore, a dettaglio ridotto. Il dettaglio si regola in Opzioni; su *Automatico* scende da solo se il computer non tiene il passo.
+Senza scheda video il gioco parte lo stesso: disegna gli stessi modelli con il processore, a dettaglio ridotto. Il dettaglio si regola in Opzioni; su *Automatico* scende da solo se il computer non tiene il passo e risale quando c'è margine: prima in prova, e a ogni prova fallita aspetta il triplo, così non va avanti e indietro. Il tasto a sinistra dell'1 (o Opzioni) apre il riquadro delle prestazioni: fotogrammi al secondo, tempo per fotogramma, calcolo, latenza e dettaglio in uso.
 
 ## Città, luci ed effetti
 
@@ -85,6 +85,14 @@ I cittadini hanno da fare: vanno al bar, comprano al distributore, si siedono, g
 
 I nemici dello stesso gruppo si avvisano, accerchiano prendendo ognuno un lato, i tiratori tengono la distanza e cambiano posto dopo il colpo, gli hacker riparano i compagni. Chi è ferito si ritira verso i suoi e torna con loro; chi ti perde di vista va dove ti ha visto l'ultima volta. Spari ed esplosioni attirano chi è nei paraggi.
 
+## I primi passi
+
+Chi crea un personaggio trova la barra rapida già pronta e una guida di tre o quattro passi, diversa per mestiere: si impara a muoversi, si fa la prima cosa del proprio lavoro e si incassano i primi crediti. Il Samurai abbatte e fruga, il Netrunner lancia programmi, il Tecnico fabbrica e vende, il Dronista collega un drone e lo cede, l'Ombra scassina cassette per conto di un negozio, il Synther suona per le mance. Si salta con un pulsante e si riapre dalla Guida (H). La trama comincia solo dopo, e trama, incarico ed evento non stanno mai aperti tutti insieme.
+
+Attaccando qualcuno fuori portata il personaggio si avvicina da solo, aggirando gli ostacoli; se non c'è strada lo dice. Si spegne da Opzioni.
+
+Le abilità salgono usandole: con un combattimento continuo la principale arriva a 70 in circa un'ora, a 90 in cinque, a 100 in quindici. La finestra delle abilità (K) spiega a che cosa serve ognuna delle 49 e come cresce.
+
 ## Novizi
 
 Un personaggio nuovo parte protetto: in superficie le creature non lo attaccano per prime, nessun giocatore può fargli del male (né lui a loro), e se muore un'unità medica lo raggiunge sul posto. Finisce dopo tre ore di gioco, quando un'abilità di combattimento arriva a 70, o quando ci rinuncia cliccando sull'icona NOV. Ogni giorno, per tutti, la prima ora di gioco vale una volta e mezza per le abilità.
@@ -93,7 +101,7 @@ Dal 15 dicembre al 6 gennaio in ogni piazza c'è un albero di luci, e chi entra 
 
 ## Incarichi e gruppi
 
-Ai terminali delle taglie si accettano incarichi, uno alla volta: caccia, nidi con un capo da ripulire, consegne fra città (qualcuno proverà a prendersi il pacco), forniture. Una freccia porta sul posto; la paga cresce con la reputazione. Fino a sei persone possono formare un gruppo: si vedono vita e posizione, si parla con `/p` e la caccia vale per tutti quelli vicini.
+Ai terminali delle taglie si accettano incarichi, uno alla volta: caccia, nidi con un capo da ripulire, consegne fra città (qualcuno proverà a prendersi il pacco), forniture. Una freccia porta sul posto; la paga cresce con la reputazione. Le offerte cambiano ogni dodici minuti e sono le stesse in tutte le città. Le forniture convengono a chi raccoglie: comprare in negozio e consegnare non rende. Fino a sei persone possono formare un gruppo: si vedono vita e posizione, si parla con `/p` e la caccia vale per tutti quelli vicini.
 
 ## Suono
 
@@ -109,7 +117,7 @@ Serve [Node.js](https://nodejs.org) 20 o più recente.
 - **macOS e Linux:** `./avvia-server.sh`
 - **A mano:** `npm install` e poi `npm start`
 
-Apri `http://localhost:8787`. Il primo accesso crea l'account, e **il primo account in assoluto diventa amministratore**: registra il tuo prima di invitare qualcuno.
+Apri `http://localhost:8787`. Un nome mai usato crea un account nuovo, dopo una conferma, e **il primo account in assoluto diventa amministratore**: registra il tuo prima di invitare qualcuno.
 
 ## Far entrare gli amici
 
@@ -123,6 +131,8 @@ cloudflared tunnel --url http://localhost:8787
 
 Il comando stampa un indirizzo `https://….trycloudflare.com`: chi lo apre trova client e server insieme. L'indirizzo cambia a ogni avvio del tunnel; per averne uno fisso serve un tunnel con nome e un dominio.
 
+**Se la linea cade.** Dopo 8 secondi senza risposta compare «Connessione persa, riprovo…» e il gioco si ricollega da solo, sullo stesso personaggio e nello stesso punto. Vale anche quando riavvii il server, che prima di chiudersi salva. Il gioco e il server devono avere la stessa versione: se non coincidono l'ingresso è bloccato e un messaggio dice chi dei due va aggiornato.
+
 ## GitHub Pages
 
 1. Crea il repository e carica il progetto sul ramo `main`.
@@ -134,6 +144,8 @@ Con la sorgente «Deploy from a branch» il sito funziona lo stesso: `index.html
 Dalla pagina pubblicata la modalità solitaria funziona subito. Per collegarsi al tuo PC, scrivi l'indirizzo del server nella schermata di accesso, oppure mettilo in `public/config.js` così è già compilato per tutti. Una pagina `https` accetta solo indirizzi `wss://`, quindi da fuori serve il tunnel: `wss://….trycloudflare.com/ws`.
 
 ## Comandi
+
+Questi sono i tasti di partenza: si cambiano tutti da *Opzioni > Tasti*. Sul telefono c'è un menu a scomparsa e i pulsanti Attacca, Usa e Prendi.
 
 | Tasto | Azione |
 |---|---|
@@ -149,10 +161,11 @@ Dalla pagina pubblicata la modalità solitaria funziona subito. Per collegarsi a
 | G, N | gruppo, diario |
 | doppio clic sulla mappa | mette o toglie un segnaposto |
 | P I K L M J O H | personaggio, zaino, abilità, cyberdeck, mappa, registro, opzioni, guida |
+| tasto a sinistra dell'1 | riquadro delle prestazioni |
 
-**Finestre.** In alto, accanto alla vita, ci sono gli effetti attivi con il tempo che resta. Ogni contenitore si può vedere sparso o a griglia ordinata, con la ricerca. Il registro (J) si filtra fra voci e sistema.
+**Finestre.** Nei negozi ogni arma e corazza mostra danno, velocità, protezione e la differenza con ciò che indossi. Le finestre di mercanti e terminali si aprono accanto al personaggio e si chiudono quando te ne vai. In alto, accanto alla vita, ci sono gli effetti attivi con il tempo che resta. Ogni contenitore si può vedere sparso o a griglia ordinata, con la ricerca. Il registro (J) si filtra fra voci e sistema.
 
-**Macro.** Da Opzioni, *Macro e tasti*: una sequenza di azioni (programma, abilità, oggetto, frase, bersaglio, attesa) su un tasto a scelta o nella barra rapida.
+**Macro.** Da *Opzioni > Macro*: una sequenza di azioni (programma, abilità, oggetto, frase, bersaglio, attesa) su un tasto a scelta o nella barra rapida.
 
 Parole che funzionano parlando: `compra`, `vendi`, `insegna`, `banca`, `ritira 500`, `guardie`, `tutti seguitemi`, `tutti attaccate`, `blocca questo`, `proteggi questo`.
 
@@ -167,15 +180,28 @@ Gesti: `[inchino`, `[saluta`, `[balla`, `[esulta`, `[indica`, `[ruggisci`, `[boh
 | `port`, `maxPlayers` | porta e numero massimo di giocatori |
 | `autoAccounts` | `false` blocca la registrazione di nuovi account |
 | `saveMinutes`, `backups` | frequenza dei salvataggi e copie conservate |
-| `world.skillGain` | ritmo delle abilità: 1 è quello classico, 3 è rapido |
+| `world.skillGain` | ritmo delle abilità: con 1 si arriva a 100 in circa 15 ore di combattimento, con numeri più alti si fa prima |
 | `world.loot`, `world.housePrice` | moltiplicatori di crediti e prezzo delle case |
 | `world.events` | `false` spegne gli eventi del mondo |
+| `world.guide` | `false` toglie la guida dei primi passi |
 | `world.young` | `false` toglie la protezione ai personaggi nuovi |
 | `world.fest` | `false` spegne alberi e pacchi di fine anno |
 | `world.bodMin`, `world.swarmMin` | minuti fra due commesse (20) e di riposo di un nodo infestato (25) |
 | `world.statLoss`, `world.murderLimit` | penalità e soglia per gli assassini |
 
 Nella console del server: `chi`, `annuncia <testo>`, `admin <account>`, `salva`, `esci`. In gioco gli amministratori scrivono `[aiuto` in chat per i comandi da Game Master.
+
+**Moderazione**, in console oppure in chat con `[` davanti:
+
+| Comando | Effetto |
+|---|---|
+| `blocca <nome> [durata] [motivo]` | chiude la sessione e impedisce l'accesso; senza durata è per sempre |
+| `sblocca <nome>` | toglie il blocco |
+| `silenzia <nome> [durata]` | non può parlare; senza durata un'ora |
+| `voce <nome>` | ridà la parola |
+| `puniti` | elenco di chi è bloccato o silenziato |
+
+La durata si scrive `30` (minuti), `2h`, `7g`. Il nome può essere quello del personaggio o dell'account; con `@nome` si indica sempre l'account.
 
 I dati stanno in `data/`: `mondo.json` con le copie numerate e `accounts.json`, dove le password sono derivate con scrypt. La cartella è esclusa da git: non pubblicarla.
 
@@ -191,6 +217,8 @@ public/shared/engine/   il motore: combattimento, hacking, IA, artigianato, case
                         vehicles.js: mezzi; sea.js: mare, carte e tesori; trades.js: mestieri, abilità e programmi in più
                         social.js: fazioni, mercenari, libri, giochi; wild.js: fauna, fattorie, piastre dei sotterranei
                         moves.js: mosse speciali; classic.js: commesse, rubrica, droni legati, novizi; swarm.js: infestazioni
+                        guide.js: primi passi; gigs.js: mance, cassette, droni venduti; economy.js: costo di ricette e merci
+public/shared/professions.js  le professioni: abilità, dotazione, barra; skills.js: le abilità e la loro descrizione
 public/shared/moves.js  le mosse e quali ha ogni arma; classic.js: famiglie di nemici, commesse, ondate
 public/shared/vehicles.js  i mezzi e come si guidano
 public/shared/lore.js   i testi: personaggi, capitoli, memorie
@@ -203,16 +231,18 @@ public/js/people.js     corpi, volti, capelli, vestiti, corazze; wardrobe.js: ca
 public/js/beasts.js     quadrupedi e droni; fauna.js: fattoria, rettili, mostri marini; biped.js: mech; cyborgs.js: gang, androidi, cyborg; machines.js: cannoniere, sciami, IA
 public/js/vehicles.js   moto, auto e barche; drive.js: guida, cruscotto, fari e scie
 public/js/classicui.js  mosse, barra degli effetti, contenitori a griglia, schede del registro
+public/js/net.js        connessione, avviso di caduta e rientro; keys.js: i tasti; chase.js: avvicinamento al bersaglio
 public/js/desk.js       macro, scacchiera, carte; models.js e things.js: oggetti e arredi
 public/js/fx.js         effetti dei programmi, colpi, barriere
 public/js/city.js       edifici, porte, auto; maker.js e citywork.js: chi li costruisce fuori dal filo principale
+public/js/still.js      ciò che sta fermo, disegnato una volta sola; detail.js: misure e dettaglio automatico
 public/js/light.js      riflessi, chiazze di luce, coni, ombre degli edifici
 public/js/air.js        nebbie, nuvole, aurora; life.js: animali di strada e dettagli delle vie
 public/js/dsp.js        sintesi del suono; bank.js e bankfx.js: il banco degli effetti
 public/js/tracks.js     i brani; music.js: chi li suona; audio.js: miscelatore e spazio
 public/js/ambience.js   che musica e che suoni ha ogni luogo
-server/                 HTTP, WebSocket, account, salvataggi
-test/                   regole, ricette, programmi, messaggi casuali, server reale, modelli, suoni, trama, eventi, mezzi, mare, mestieri, mosse, commesse, infestazioni, bilanciamento
+server/                 HTTP, WebSocket, account, salvataggi; moderation.js: blocchi e silenzi
+test/                   regole, ricette, programmi, messaggi casuali, server reale, modelli, suoni, trama, eventi, mezzi, mare, mestieri, mosse, commesse, infestazioni, bilanciamento, primi passi, crescita, dettaglio, e il gioco vero in un browser
 ```
 
 Il motore è uno solo. Sul server decide tutto lui e il client manda soltanto intenzioni; in solitaria gira dentro la pagina e salva in IndexedDB. La mappa nasce da un seme fisso, quindi client e server la calcolano uguale senza scaricarla.
@@ -229,7 +259,7 @@ Il motore è uno solo. Sul server decide tutto lui e il client manda soltanto in
 - **Un brano:** accordi e melodia in `js/tracks.js`; dove si sente lo decidono `shared/atlas.js` (città e sotterranei) e `js/ambience.js` (biomi).
 - **Un effetto:** una ricetta in `js/bank.js` o `js/bankfx.js`. Che suono fa ogni arma e su quale materiale: `shared/sounds.js`.
 
-`npm test` esegue tutti i test.
+`npm test` esegue tutti i test. Alcuni aprono il gioco in Chrome o Edge, quelli già installati (`CHROME_PATH` ne indica un altro); se non ci sono si saltano. `npm run format` sistema la forma del codice di server, motore e interfaccia; i file dei modelli 3D si lasciano come sono.
 
 ## Differenze da UO
 
