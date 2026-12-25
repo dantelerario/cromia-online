@@ -4,6 +4,7 @@ import { scrypt, randomBytes, timingSafeEqual } from 'node:crypto';
 import { promisify } from 'node:util';
 
 const kdf = promisify(scrypt);
+const FOREVER = 0;
 export class Accounts {
   constructor(file) {
     this.file = file;
@@ -19,24 +20,35 @@ export class Accounts {
     fs.writeFileSync(t, JSON.stringify(this.d, null, 1), { mode: 0o600 });
     fs.renameSync(t, this.file);
   }
-  async login(user, pass, auto) {
+  get(user) {
+    const k = String(user || '')
+      .trim()
+      .toLowerCase();
+    return Object.hasOwn(this.d, k) ? { k, ...this.d[k] } : null;
+  }
+  // auto: il server accetta account nuovi. create: chi si collega ha confermato di volerne uno.
+  // Gli errori portano un codice (k) che dice al client come reagire.
+  async login(user, pass, auto, create) {
     const k = user.trim().toLowerCase();
-    if (!/^[a-z0-9_.-]{3,20}$/.test(k)) return { err: 'Account non valido: da 3 a 20 lettere o numeri.' };
-    if (pass.length < 6 || pass.length > 64) return { err: 'La password deve avere almeno 6 caratteri.' };
-    const own = Object.hasOwn(this.d, k) ? this.d[k] : null;
-    if (!own) {
-      if (!auto) return { err: 'Account inesistente.' };
+    if (!/^[a-z0-9_.-]{3,20}$/.test(k)) return { k: 'auth', err: 'Account non valido: da 3 a 20 lettere o numeri.' };
+    if (pass.length < 6 || pass.length > 64) return { k: 'auth', err: 'La password deve avere da 6 a 64 caratteri.' };
+    if (!Object.hasOwn(this.d, k)) {
+      if (!auto) return { k: 'auth', err: 'Account inesistente: chiedi a chi gestisce il server di aprirne uno.' };
+      if (!create) return { k: 'new', err: `L’account «${k}» non esiste.` };
       const salt = randomBytes(16),
         h = await kdf(pass, salt, 32);
-      if (Object.hasOwn(this.d, k)) return { err: 'Account appena creato: riprova.' };
+      if (Object.hasOwn(this.d, k)) return { k: 'auth', err: 'Account appena creato: riprova.' };
       const first = !Object.keys(this.d).length;
       this.d[k] = { s: salt.toString('hex'), h: h.toString('hex'), admin: first, born: new Date().toISOString() };
       this.save();
       return { name: k, admin: first, isNew: true };
     }
-    const h = await kdf(pass, Buffer.from(own.s, 'hex'), 32);
-    if (!timingSafeEqual(h, Buffer.from(own.h, 'hex'))) return { err: 'Password errata.' };
-    return { name: k, admin: !!own.admin };
+    const own = this.d[k],
+      h = await kdf(pass, Buffer.from(own.s, 'hex'), 32);
+    if (!timingSafeEqual(h, Buffer.from(own.h, 'hex'))) return { k: 'auth', err: 'Password errata.' };
+    const b = this.penalty(k, 'ban');
+    if (b) return { k: 'ban', err: banText(b) };
+    return { name: k, admin: !!own.admin, mute: this.penalty(k, 'mute') };
   }
   async setAdmin(u) {
     const k = String(u || '').toLowerCase();
@@ -45,4 +57,30 @@ export class Accounts {
     this.save();
     return true;
   }
+
+  // --- Blocchi e silenzi: { until, why, by }, con until 0 se non hanno scadenza ---
+  penalty(k, kind) {
+    const p = this.d[k]?.[kind];
+    return p && (p.until === FOREVER || p.until > Date.now()) ? p : null;
+  }
+  punish(k, kind, min, why, by) {
+    const p = { until: min ? Date.now() + min * 60000 : FOREVER, by, at: new Date().toISOString() };
+    if (why) p.why = why;
+    this.d[k][kind] = p;
+    this.save();
+    return p;
+  }
+  pardon(k, kind) {
+    const had = !!this.penalty(k, kind);
+    if (this.d[k]?.[kind]) {
+      delete this.d[k][kind];
+      this.save();
+    }
+    return had;
+  }
 }
+export const untilText = (p) =>
+  p.until === FOREVER
+    ? 'senza scadenza'
+    : `fino alle ${new Date(p.until).toLocaleString('it-IT', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}`;
+export const banText = (p) => `Questo account è bloccato ${untilText(p)}.${p.why ? ` Motivo: ${p.why}.` : ''}`;

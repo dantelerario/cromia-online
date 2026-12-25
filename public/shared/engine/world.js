@@ -162,8 +162,26 @@ export class World {
       }
     }
   }
+  // lo stesso errore si scrive al massimo una volta al minuto, con il conto delle ripetizioni
   error(where, err) {
-    console.error(`[mondo:${where}]`, err);
+    const k = `${where}: ${err?.message}`,
+      E = (this.errs = this.errs || new Map()),
+      q = E.get(k);
+    if (q && this.now - q.t < 60000) {
+      q.n++;
+      return;
+    }
+    if (E.size > 200) E.clear();
+    E.set(k, { t: this.now, n: 0 });
+    console.error(`[mondo:${where}]${q?.n ? ` (ripetuto altre ${q.n} volte)` : ''}`, err);
+  }
+  // un guasto resta chiuso nel sistema che lo ha avuto
+  safe(where, fn) {
+    try {
+      return fn();
+    } catch (err) {
+      this.error(where, err);
+    }
   }
 
   weather() {
@@ -183,7 +201,7 @@ export class World {
     this.runTimers();
     if (now >= this.nextActive) {
       this.nextActive = now + 1000;
-      this.refreshActive();
+      this.safe('zone attive', () => this.refreshActive());
     }
     for (const id of this.active) {
       const m = this.mobs.get(id);
@@ -209,7 +227,7 @@ export class World {
       this.nextSlow = now + 5000;
       this.slowTick();
     }
-    for (const s of this.sessions) this.flush(s);
+    for (const s of this.sessions) this.safe('invio', () => this.flush(s));
   }
   refreshActive() {
     const act = new Set();
@@ -246,7 +264,7 @@ export class World {
     this.active = act;
   }
   slowTick() {
-    for (const [, fn] of World.slow) fn(this);
+    for (const [name, fn] of World.slow) this.safe(name, () => fn(this));
   }
   decayTick() {
     if (!this.decays) this.decays = new Set();
@@ -256,15 +274,17 @@ export class World {
         this.decays.delete(id);
         continue;
       }
-      if (this.now >= it.decay) {
+      if (this.now < it.decay) continue;
+      // prima fuori dall'elenco: un oggetto difettoso non deve tornare a ogni giro né fermare gli altri
+      this.decays.delete(id);
+      this.safe(`decadimento di ${it.t}`, () => {
         if (it.t === 'corpse')
           for (const c of [...it.items]) {
             const o = this.items.get(c);
             if (o && it.player) this.ground(o, it.x, it.y);
           }
         this.del(it);
-        this.decays.delete(id);
-      }
+      });
     }
   }
 
@@ -1516,6 +1536,8 @@ export class World {
     if (!m || m.acct !== s.acct || s.mob) return;
     if (m.s && m.s !== s && this.sessions.has(m.s)) {
       const o = m.s;
+      this.cancelTrade(m);
+      this.dropHeld(m);
       this.out(o, { t: 'kick', x: 'Accesso eseguito da un’altra finestra.' });
       this.flush(o);
       o.mob = null;
@@ -1610,6 +1632,7 @@ export class World {
   recv(s, msg) {
     if (!msg || typeof msg !== 'object') return;
     try {
+      if (msg.t === 'ping') return this.out(s, { t: 'pong', c: msg.c });
       const m = s.mob;
       if (!m) {
         if (!s.acct) return;
@@ -1640,10 +1663,11 @@ export class World {
     const keepMob = (m) => m && (m.pl || m.pv || m.tamed || (m.veh && m.vown)),
       items = [],
       mobs = [];
-    for (const m of this.players.values()) {
-      if (m.trade) this.cancelTrade(m);
-      if (m.hold) this.dropHeld(m);
-    }
+    for (const m of this.players.values())
+      this.safe('salvataggio', () => {
+        if (m.trade) this.cancelTrade(m);
+        if (m.hold) this.dropHeld(m);
+      });
     for (const it of this.items.values()) {
       if (it.ns) continue;
       let r = it,
@@ -1760,6 +1784,7 @@ export class World {
 
 const SKIP = new Set([
   's',
+  'muteMsg',
   'aggr',
   'mods',
   'casting',
@@ -1966,9 +1991,7 @@ const HANDLERS = {
     const o = w.mobs.get(q.id);
     if (o) w.paperdoll(m, o, s);
   },
-  ping(w, m, q, s) {
-    w.out(s, { t: 'pong', c: q.c });
-  },
+
   quit(w, m, q, s) {
     w.logout(s);
     s.known.clear();

@@ -9,6 +9,7 @@ import { MOBS } from '../public/shared/mobs.js';
 import { S, G, CITIES, HOUSE_TYPES } from '../public/shared/map.js';
 import { SHOPS } from '../public/shared/engine/npc.js';
 import { NOTO } from '../public/shared/const.js';
+import { World } from '../public/shared/engine/world.js';
 
 const FX = 400, FY = 300; // zona ripulita per le prove
 const lab = (cfg) => { const w = makeWorld(cfg); w.quiet(); clearing(w, FX, FY, 20); return w; };
@@ -125,4 +126,33 @@ test('salvataggio e ricarica conservano personaggi e droni', () => {
 test('messaggi casuali non rompono il server', () => {
   const w = makeWorld(), b = [new Bot(w, 'Caos'), new Bot(w, 'Disordine')]; const T = ['walk', 'turn', 'look', 'use', 'static', 'pick', 'drop', 'equip', 'say', 'war', 'atk', 'cast', 'skill', 'tgt', 'gump', 'lock', 'buy', 'sell', 'craft', 'trade', 'closec', 'help', 'paper']; const R = (n) => Math.floor(Math.random() * n), ids = () => { const p = b[R(2)]; const l = [...(p.s.known || []), ...Object.values(p.m.equip), ...(w.pack(p.m)?.items || [])]; return l[R(l.length)]; };
   for (let i = 0; i < 30000; i++) { const p = b[R(2)]; if (!p.s.mob) break; const q = { t: T[R(T.length)], id: [ids(), R(99999), null, 'x'][R(4) ? 0 : R(4)], d: R(9), r: R(2), x: R(3) ? p.m.x + R(7) - 3 : ['banca', 'guardie', 'compra', NaN, -5][R(5)], y: p.m.y + R(7) - 3, c: ids(), n: R(50) - 5, sp: SPELL_IDS[R(SPELL_IDS.length)], k: [...SKILL_IDS, 'str', 'say'][R(43)], v: [1, {}, null, 'z'][R(4)], l: [[ids(), 2]], a: ['acc', 'cancel'][R(2)], mob: R(2) ? ids() : 0, it: R(2) ? ids() : 0, b: ['ok', 'no', 'buy'][R(3)] }; if (q.t === 'tgt' && p.s.tgt) q.id = p.s.tgt.id; if (q.t === 'gump' && p.s.gumps.size) q.id = [...p.s.gumps.keys()].at(-1); w.recv(p.s, q); if (i % 10 === 0) w.run(100); } clean(w); w.toJSON();
+});
+
+test('un guasto in un sistema del ciclo lento non ferma gli altri', () => {
+  const w = makeWorld(),
+    b = new Bot(w, 'Guasto'),
+    jobs = World.slow.length;
+  let after = 0;
+  World.everySlow('rotto', () => {
+    throw new Error('prova');
+  });
+  World.everySlow('sano', () => after++);
+  try {
+    // un oggetto difettoso davanti a uno sano: il secondo deve comunque sparire
+    const bad = w.ground(w.item('credit'), b.m.x + 1, b.m.y),
+      good = w.ground(w.item('ration'), b.m.x + 2, b.m.y);
+    w.items.set(bad.id, { ...bad, t: 'corpse', items: null });
+    bad.decay = good.decay = w.now + 1000;
+    w.items.get(bad.id).decay = w.now + 1000;
+    w.run(16000);
+    assert.ok(after >= 3, 'i lavori dopo quello rotto continuano');
+    assert.ok(!w.items.has(good.id), 'l’oggetto sano è decaduto');
+    assert.equal(w.errors.filter((e) => /decadimento/.test(e)).length, 1, 'il difettoso non torna a ogni giro');
+    assert.ok(w.errors.some((e) => /^rotto: /.test(e)));
+    b.send({ t: 'say', x: 'ancora qui' });
+    w.run(100);
+    assert.ok(b.log.some((m) => m.t === 'say' && m.x === 'ancora qui'));
+  } finally {
+    World.slow.length = jobs;
+  }
 });

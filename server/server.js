@@ -7,7 +7,9 @@ import readline from 'node:readline';
 import { fileURLToPath } from 'node:url';
 import { WebSocketServer } from 'ws';
 import { World } from '../public/shared/engine/world.js';
+import { VERSION } from '../public/shared/const.js';
 import { Accounts } from './accounts.js';
+import { Moderation, MOD_HELP } from './moderation.js';
 import { Store } from './storage.js';
 
 const DIR = path.dirname(fileURLToPath(import.meta.url)),
@@ -44,22 +46,28 @@ const save = async (why = 'automatico') => {
   try {
     await store.save(world.toJSON());
     log(`Mondo salvato (${why}) in ${Date.now() - t} ms.`);
+    return true;
   } catch (e) {
-    console.error('Salvataggio fallito:', e.message);
+    console.error('Salvataggio fallito:', e);
+    return false;
   }
 };
 world.onSave = () => save('comando');
-let last = Date.now(),
-  slow = 0;
+const mod = new Moderation(accounts, world, log);
+world.moderate = (cmd, args, by) => mod.run(cmd, args, by);
+let slow = 0;
 const loop = setInterval(() => {
   const t = Date.now();
-  world.tick(t);
+  // ogni sistema del mondo isola già i propri errori: questa è l'ultima rete
+  try {
+    world.tick(t);
+  } catch (e) {
+    world.error('ciclo', e);
+  }
   const d = Date.now() - t;
   if (d > 80 && ++slow % 20 === 1) log(`Ciclo lento: ${d} ms con ${world.sessions.size} collegati.`);
-  last = t;
 }, 50);
 const saver = setInterval(() => save(), conf.saveMinutes * 60000);
-void last;
 
 // --- http: file statici del client -----------------------------------------------------------------------
 const TYPES = {
@@ -104,7 +112,10 @@ const server = http.createServer((q, r) => {
       'x-content-type-options': 'nosniff',
     });
     if (q.method === 'HEAD') r.end();
-    else fs.createReadStream(f).pipe(r);
+    else
+      fs.createReadStream(f)
+        .on('error', () => r.destroy())
+        .pipe(r);
   });
 });
 
@@ -125,11 +136,23 @@ const ipOf = (q) => {
     a
   );
 };
+// un client di un'altra versione potrebbe avere una mappa diversa: lo si ferma sulla porta e gli si dice che cosa fare
+const newer = (a, b) => {
+  const [x, y] = [a, b].map((v) => v.split(/[.-]/).map((n) => parseInt(n, 10) || 0));
+  for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0);
+  return false;
+};
+const wrongVersion = (v) => {
+  const c = /^\d+\.\d+\.\d+[\w.-]{0,12}$/.test(v || '') ? v : '';
+  return c && newer(c, VERSION)
+    ? `Il server è alla versione ${VERSION}, il tuo client alla ${c}. Chi gestisce il server deve aggiornarlo.`
+    : `Il server è alla versione ${VERSION}, il tuo client ${c ? `alla ${c}` : 'è più vecchio'}. Ricarica la pagina con Ctrl+F5.`;
+};
 wss.on('connection', (ws, req) => {
   const ip = ipOf(req),
     n = (perIp.get(ip) || 0) + 1;
   if (n > conf.maxPerIp || wss.clients.size > conf.maxPlayers + 20) {
-    ws.send(JSON.stringify([{ t: 'err', x: 'Troppi collegamenti: riprova più tardi.' }]));
+    ws.send(JSON.stringify([{ t: 'err', k: 'full', x: 'Troppi collegamenti: riprova più tardi.' }]));
     ws.close();
     return;
   }
@@ -143,14 +166,42 @@ wss.on('connection', (ws, req) => {
   ws.on('pong', () => {
     ws.alive = true;
   });
-  const fail = (x) => {
-    ws.send(JSON.stringify([{ t: 'err', x }]));
+  const fail = (x, k) => {
+    if (ws.readyState === 1) ws.send(JSON.stringify([{ t: 'err', x, k }]));
     setTimeout(() => ws.close(), 200);
   };
   const idle = setTimeout(() => {
     if (!s) ws.close();
   }, 20000);
-  ws.on('message', async (raw) => {
+  const enter = async (m, now) => {
+    if (m.v !== VERSION) return fail(wrongVersion(m.v), 'ver');
+    const k = tries.get(ip) || { n: 0, t: now };
+    if (now - k.t > 60000) {
+      k.n = 0;
+      k.t = now;
+    }
+    tries.set(ip, k);
+    if (++k.n > 10) return fail('Troppi tentativi: aspetta un minuto.', 'full');
+    const r = await accounts.login(String(m.u || ''), String(m.p || ''), conf.autoAccounts, !!m.nw);
+    if (ws.readyState !== 1) return;
+    if (r.err) return fail(r.err, r.k);
+    // chi rientra dopo una caduta ha ancora il personaggio nel mondo: non conta come uno in più
+    const others = [...world.sessions].filter((q) => q.mob && q.acct !== r.name).length;
+    if (others >= conf.maxPlayers && !r.admin) return fail('Il server è pieno.', 'full');
+    k.n = 0;
+    clearTimeout(idle);
+    s = world.connect(
+      (l) => {
+        if (ws.readyState !== 1) return;
+        if (ws.bufferedAmount > 4e6) return ws.terminate();
+        ws.send(JSON.stringify(l));
+      },
+      { mute: r.mute || null, drop: () => setTimeout(() => ws.close(), 200) },
+    );
+    world.accountReady(s, r.name, r.admin || conf.world.admins?.includes(r.name));
+    log(`${r.isNew ? 'Nuovo account' : 'Accesso'}: ${r.name} (${ip})`);
+  };
+  ws.on('message', (raw) => {
     const now = Date.now();
     tok = Math.min(80, tok + ((now - tt) / 1000) * 40);
     tt = now;
@@ -167,27 +218,10 @@ wss.on('connection', (ws, req) => {
     if (s) return world.recv(s, m);
     if (busy || m?.t !== 'login') return;
     busy = true;
-    const k = tries.get(ip) || { n: 0, t: now };
-    if (now - k.t > 60000) {
-      k.n = 0;
-      k.t = now;
-    }
-    tries.set(ip, k);
-    if (++k.n > 10) return fail('Troppi tentativi: aspetta un minuto.');
-    const r = await accounts.login(String(m.u || ''), String(m.p || ''), conf.autoAccounts);
-    if (ws.readyState !== 1) return;
-    if (r.err) return fail(r.err);
-    if ([...world.sessions].filter((q) => q.mob).length >= conf.maxPlayers && !r.admin)
-      return fail('Il server è pieno.');
-    k.n = 0;
-    clearTimeout(idle);
-    s = world.connect((l) => {
-      if (ws.readyState !== 1) return;
-      if (ws.bufferedAmount > 4e6) return ws.terminate();
-      ws.send(JSON.stringify(l));
+    enter(m, now).catch((e) => {
+      console.error('Accesso fallito:', e);
+      fail('Errore del server durante l’accesso: riprova.', 'full');
     });
-    world.accountReady(s, r.name, r.admin || conf.world.admins?.includes(r.name));
-    log(`${r.isNew ? 'Nuovo account' : 'Accesso'}: ${r.name} (${ip})`);
   });
   ws.on('close', () => {
     clearTimeout(idle);
@@ -195,8 +229,13 @@ wss.on('connection', (ws, req) => {
     if (c > 0) perIp.set(ip, c);
     else perIp.delete(ip);
     if (s) {
-      world.disconnect(s);
+      const q = s;
       s = null;
+      try {
+        world.disconnect(q);
+      } catch (e) {
+        world.error('uscita', e);
+      }
     }
   });
   ws.on('error', () => ws.terminate());
@@ -210,7 +249,8 @@ const beat = setInterval(() => {
     ws.alive = false;
     ws.ping();
   }
-}, 30000);
+  for (const [ip, k] of tries) if (Date.now() - k.t > 60000) tries.delete(ip);
+}, 15000);
 server.on('error', (e) => {
   console.error(
     e.code === 'EADDRINUSE' ? `La porta ${PORT} è già occupata: cambiala in server/config.json.` : e.message,
@@ -223,30 +263,46 @@ server.listen(PORT, conf.host, () => {
   console.log(`\n  Sul tuo PC:        http://localhost:${p}`);
   for (const l of Object.values(os.networkInterfaces()).flat())
     if (l.family === 'IPv4' && !l.internal) console.log(`  Nella tua rete:    http://${l.address}:${p}`);
-  console.log('\n  Comandi: chi, annuncia <testo>, admin <account>, salva, esci\n');
+  console.log(
+    '\n  Comandi: chi, annuncia <testo>, admin <account>, blocca, sblocca, silenzia, voce, puniti, salva, esci\n',
+  );
 });
 
 // --- chiusura e console -----------------------------------------------------------------------------------------
 let closing = false;
-async function shutdown() {
+async function shutdown(code = 0) {
   if (closing) return;
   closing = true;
   log('Chiusura in corso…');
   clearInterval(loop);
   clearInterval(saver);
   clearInterval(beat);
+  // se qualcosa si pianta mentre si chiude, dopo un po' si esce comunque
+  setTimeout(() => process.exit(1), 20000).unref();
   for (const s of [...world.sessions]) {
-    world.out(s, { t: 'kick', x: 'Il server si sta riavviando: torna fra poco.' });
-    world.flush(s);
-    world.disconnect(s);
+    try {
+      world.out(s, { t: 'kick', re: 1, x: 'Il server si sta riavviando: torna fra poco.' });
+      world.flush(s);
+      world.disconnect(s);
+    } catch (e) {
+      world.error('chiusura', e);
+    }
   }
-  await save('chiusura');
+  // si salva prima di tutto il resto; se va male si riprova una volta
+  if (!(await save('chiusura'))) await save('chiusura, secondo tentativo');
   for (const c of wss.clients) c.close();
   server.close();
-  setTimeout(() => process.exit(0), 300);
+  setTimeout(() => process.exit(code), 300);
 }
-process.on('SIGINT', shutdown);
-process.on('SIGTERM', shutdown);
+for (const k of ['SIGINT', 'SIGTERM', 'SIGBREAK']) process.on(k, () => shutdown());
+// finestra della console chiusa: si salva. Con nohup (senza terminale) il server deve invece restare acceso
+if (process.platform === 'win32' || process.stdin.isTTY) process.on('SIGHUP', () => shutdown());
+// un errore che nessuno ha raccolto: non si sa in che stato è il processo, quindi si salva e si chiude
+for (const k of ['uncaughtException', 'unhandledRejection'])
+  process.on(k, (e) => {
+    console.error('Errore imprevisto, salvo e chiudo:', e);
+    shutdown(1);
+  });
 readline.createInterface({ input: process.stdin }).on('line', async (l) => {
   const [c, ...a] = l.trim().split(/\s+/);
   if (!c) return;
@@ -264,5 +320,5 @@ readline.createInterface({ input: process.stdin }).on('line', async (l) => {
     );
   else if (c === 'salva') save('console');
   else if (c === 'esci') shutdown();
-  else log('Comandi: chi, annuncia <testo>, admin <account>, salva, esci');
+  else log(mod.run(c, a, 'console') ?? `Comandi: chi, annuncia <testo>, admin <account>, salva, esci, ${MOD_HELP}`);
 });

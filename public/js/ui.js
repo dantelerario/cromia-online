@@ -338,6 +338,23 @@ export class UI {
     this.hotLoaded = false;
     this.pk = m.pk;
   }
+  // dopo una caduta: via ciò che apparteneva alla sessione precedente (contenitori, dialoghi, negozi, scambi)
+  resume() {
+    const own = new Set(['opt', 'help', 'map', 'skills', 'status', 'mac']);
+    for (const k of [...this.wins.keys()]) if (!own.has(k)) this.close(k, true);
+    this.conts.clear();
+    this.tradeW = null;
+    this.auto = this.crOpen = false;
+    this.held(null);
+    this.castBar(0);
+    for (const b of this.bars.values()) b.el.remove();
+    this.bars.clear();
+    this.jobBox(null);
+    this.storyBox(null);
+    this.evBox(null);
+    this.swBox(null);
+    this.partyBox([]);
+  }
   chatKey(e) {
     e.stopPropagation();
     if (e.key === 'Enter') {
@@ -2034,7 +2051,7 @@ export class UI {
     this.drawRadar();
     if (this.g.ev) this.jobDist();
     if (this.regEl.lastChild)
-      this.regEl.lastChild.textContent = `${this.g.clock()}${this.g.lag != null && this.g.net.url ? `, ${this.g.lag} ms` : ''}`;
+      this.regEl.lastChild.textContent = `${this.g.clock()}${this.g.net.lag != null ? `, ${this.g.net.lag} ms` : ''}`;
     if (this.wins.has('map')) this.wmap.draw();
   }
   moved() {

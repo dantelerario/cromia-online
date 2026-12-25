@@ -14,6 +14,7 @@ const M = {
   partySay(m, x) {
     const p = this.partyOf(m);
     if (!p) return this.sys(m, 'Non sei in un gruppo. Premi G per crearne uno.');
+    if (this.noVoice(m)) return;
     for (const i of p.ids) {
       const o = this.players.get(i);
       if (o) this.sys(o, `[Gruppo] ${m.name}: ${x}`, '#7dc8ff');

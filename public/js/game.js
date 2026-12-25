@@ -106,6 +106,40 @@ export class Game {
   send(m) {
     this.net.send(m);
   }
+  // linea caduta: niente comandi e niente passi finché non si rientra
+  freeze(on) {
+    this.frozen = on;
+    this.keys.clear();
+    this.moveBtn = false;
+    this.follow = 0;
+    if (on) this.ui.blurChat();
+  }
+  // Rientro dopo una caduta. Il server manda di nuovo tutto ciò che si vede; registro, finestre proprie e barre restano.
+  resume(m) {
+    for (const q of [...this.map.houses.values()]) {
+      this.map.removeHouse(q.id);
+      this.houseChunks(q);
+    }
+    Object.assign(this, { me: null, pend: 0, casting: 0, tgt: null, placing: false, held: null, queued: null });
+    Object.assign(this, {
+      combat: 0,
+      under: -1e9,
+      job: null,
+      story: null,
+      ev: null,
+      sw: null,
+      track: null,
+      party: null,
+    });
+    this.vehs = [];
+    this.vg = null;
+    this.r.fx.clear();
+    this.r.life.clear();
+    this.ui.resume();
+    this.on(m);
+    this.cursor();
+    this.sys('Di nuovo collegato.', '#5affc0');
+  }
   notoColor(m) {
     return NOTO_COLOR[m.no] || '#fff';
   }
@@ -805,9 +839,6 @@ export class Game {
     this.jukeAt = this.me ? [this.me.x, this.me.y] : null;
     this.music();
   }
-  m_pong(m) {
-    this.lag = Math.round(performance.now() - m.c);
-  }
 
   // ============================================================ musica e ambiente
   // che posto è: si ricalcola di rado, e il bioma cambia solo se il nuovo dura qualche secondo
@@ -931,7 +962,6 @@ export class Game {
     if (now > (this.musT || 0)) {
       this.musT = now + 2500;
       this.music();
-      this.send({ t: 'ping', c: now });
       this.ui.tick();
     }
     this.ambience(now);
@@ -989,7 +1019,7 @@ export class Game {
     return { d, run: run || !!this.opt.alwaysRun };
   }
   steer(now) {
-    if (now < this.nextStep || !this.st || this.me.rd) return;
+    if (now < this.nextStep || !this.st || this.me.rd || this.frozen) return;
     const V = vehOf(this.me);
     if (V) return this.drive(now, V);
     if (this.st.para > 0 || (this.casting && now < this.casting) || this.pend > 5) return;
@@ -1245,7 +1275,7 @@ export class Game {
     );
     on(window, 'keydown', (e) => {
       const T = e.target;
-      if (T.tagName === 'INPUT' || T.tagName === 'TEXTAREA' || T.tagName === 'SELECT') {
+      if (T.tagName === 'INPUT' || T.tagName === 'TEXTAREA' || T.tagName === 'SELECT' || this.frozen) {
         return;
       }
       this.sound.start();

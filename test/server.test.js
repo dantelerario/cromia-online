@@ -1,25 +1,133 @@
-// Avvia il server vero su una porta libera e ci collega due client WebSocket.
+// Avvia il server vero su una porta libera e ci collega client WebSocket: accesso, versioni, moderazione, rientro, guasti.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
-import { WebSocket } from 'ws';
+import { Server, Client, err, wait } from './server-kit.js';
+import { VERSION } from '../public/shared/const.js';
 
-const PORT = 18000 + Math.floor(Math.random() * 2000), dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cromia-')), root = path.join(import.meta.dirname, '..');
-const start = () => new Promise((ok, no) => { const p = spawn(process.execPath, [path.join(root, 'server/server.js')], { env: { ...process.env, PORT, CROMIA_DATA: path.join(dir, 'data'), CROMIA_CONFIG: path.join(dir, 'config.json') } }); let e = ''; p.stderr.on('data', (d) => { e += d; }); p.stdout.on('data', (d) => { if (String(d).includes('Comandi')) ok(p); }); p.on('exit', () => no(new Error(e || 'chiuso'))); });
-const stop = (p) => new Promise((ok) => { p.removeAllListeners('exit'); p.on('exit', ok); p.kill('SIGTERM'); });
-class Client {
-  constructor() { this.l = []; this.w = []; } open(u, p) { return new Promise((ok, no) => { this.ws = new WebSocket(`ws://127.0.0.1:${PORT}/ws`); this.ws.on('open', () => { this.send({ t: 'login', u, p }); ok(); }); this.ws.on('error', no); this.ws.on('message', (d) => { for (const m of JSON.parse(d)) { this.l.push(m); this.w = this.w.filter((q) => { if (!q.f(m)) return true; q.ok(m); return false; }); } }); }); }
-  send(m) { this.ws.send(JSON.stringify(m)); } wait(f, ms = 8000) { const h = this.l.find(f); if (h) return Promise.resolve(h); return new Promise((ok, no) => { const t = setTimeout(() => no(new Error('attesa scaduta: ' + f)), ms); this.w.push({ f, ok: (m) => { clearTimeout(t); ok(m); } }); }); }
-}
 test('due giocatori sullo stesso server, password, salvataggio', async () => {
-  let srv = await start();
+  const srv = await new Server().start();
   try {
-    const page = await fetch(`http://127.0.0.1:${PORT}/`); assert.equal(page.status, 200); assert.match(await page.text(), /Cromia/); assert.equal((await fetch(`http://127.0.0.1:${PORT}/..%2fserver%2fserver.js`)).status, 404);
-    const a = new Client(), b = new Client(); await a.open('primo', 'segreta1'); await a.wait((m) => m.t === 'chars'); a.send({ t: 'create', name: 'Alfa', skills: { swords: 50 }, city: 0 }); const ea = await a.wait((m) => m.t === 'enter'); assert.equal(ea.admin, 1, 'il primo account è amministratore');
-    await b.open('secondo', 'segreta2'); await b.wait((m) => m.t === 'chars'); b.send({ t: 'create', name: 'Beta', skills: { hacking: 50 }, city: 0 }); const eb = await b.wait((m) => m.t === 'enter'); assert.equal(eb.admin, 0); await a.wait((m) => m.t === 'mob' && m.n === 'Beta'); b.send({ t: 'say', x: 'Ci sei?' }); await a.wait((m) => m.t === 'say' && m.x === 'Ci sei?'); await new Promise((r) => setTimeout(r, 500)); b.send({ t: 'say', x: '[gm' }); await a.wait((m) => m.t === 'say' && m.x === '[gm'); // senza permessi il comando resta una frase qualunque
-    const c = new Client(); await c.open('primo', 'sbagliata'); const e = await c.wait((m) => m.t === 'err'); assert.match(e.x, /Password/); a.ws.close(); b.ws.close(); await stop(srv); srv = await start(); const d = new Client(); await d.open('secondo', 'segreta2'); const ch = await d.wait((m) => m.t === 'chars'); assert.equal(ch.l[0].n, 'Beta'); d.ws.close(); const acc = fs.readFileSync(path.join(dir, 'data/accounts.json'), 'utf8'); assert.ok(!acc.includes('segreta'), 'nessuna password in chiaro');
-  } finally { await stop(srv); fs.rmSync(dir, { recursive: true, force: true }); }
+    const url = `http://127.0.0.1:${srv.port}`,
+      page = await fetch(url + '/');
+    assert.equal(page.status, 200);
+    assert.match(await page.text(), /Cromia/);
+    assert.equal((await fetch(`${url}/..%2fserver%2fserver.js`)).status, 404);
+    const a = new Client(srv),
+      b = new Client(srv);
+    assert.equal((await a.join('primo', 'Alfa')).admin, 1, 'il primo account è amministratore');
+    assert.equal((await b.join('secondo', 'Beta', { skills: { hacking: 50 } })).admin, 0);
+    await a.wait((m) => m.t === 'mob' && m.n === 'Beta');
+    b.send({ t: 'say', x: 'Ci sei?' });
+    await a.wait((m) => m.t === 'say' && m.x === 'Ci sei?');
+    await wait(500);
+    b.send({ t: 'say', x: '[gm' });
+    await a.wait((m) => m.t === 'say' && m.x === '[gm'); // senza permessi il comando resta una frase qualunque
+    assert.match((await err(srv, 'primo', 'sbagliata')).x, /Password/);
+    a.ws.close();
+    b.ws.close();
+    assert.equal(await srv.stop(), 0);
+    await srv.start();
+    const d = await new Client(srv).open('secondo', 'segreta1'),
+      ch = await d.wait((m) => m.t === 'chars');
+    assert.equal(ch.l[0].n, 'Beta');
+    assert.ok(!srv.data('accounts.json').includes('segreta'), 'nessuna password in chiaro');
+  } finally {
+    srv.clean();
+  }
+});
+
+test('versioni diverse non entrano, e un account nuovo va confermato', async () => {
+  const srv = await new Server().start();
+  try {
+    const old = await err(srv, 'primo', 'segreta1', { v: '2.1.0' });
+    assert.equal(old.k, 'ver');
+    assert.match(old.x, new RegExp(`${VERSION.replaceAll('.', '\\.')}.*2\\.1\\.0.*Ricarica`));
+    assert.match((await err(srv, 'primo', 'segreta1', { v: undefined })).x, /più vecchio/);
+    assert.match((await err(srv, 'primo', 'segreta1', { v: '99.0.0' })).x, /deve aggiornarlo/);
+    const ask = await err(srv, 'prmio', 'segreta1', { nw: undefined });
+    assert.equal(ask.k, 'new');
+    assert.ok(!fs.existsSync(path.join(srv.dir, 'data/accounts.json')), 'nessun account creato senza conferma');
+    const ok = await new Client(srv).open('primo', 'segreta1');
+    assert.equal((await ok.wait((m) => m.t === 'chars')).v, VERSION);
+    assert.deepEqual(Object.keys(JSON.parse(srv.data('accounts.json'))), ['primo']);
+  } finally {
+    srv.clean();
+  }
+});
+
+test('un account si blocca, si sblocca e si silenzia, anche dopo un riavvio', async () => {
+  const srv = await new Server().start();
+  try {
+    const a = new Client(srv),
+      b = new Client(srv),
+      c = new Client(srv);
+    await a.join('capo', 'Vera');
+    await b.join('molesto', 'Tizio Rumore');
+    await c.join('teste', 'Caio');
+    await a.wait((m) => m.t === 'mob' && m.n === 'Tizio Rumore');
+    // silenziato dalla chat: gli altri non lo sentono, lui sì
+    a.send({ t: 'say', x: '[silenzia Tizio Rumore 30' });
+    await b.wait((m) => m.t === 'sys' && /tolto la parola/.test(m.x));
+    b.send({ t: 'say', x: 'messaggio sgradito' });
+    await b.wait((m) => m.t === 'say' && m.x === 'messaggio sgradito');
+    await srv.type('voce molesto', /può di nuovo parlare/);
+    await wait(300);
+    b.send({ t: 'say', x: 'ora mi sentite' });
+    await c.wait((m) => m.t === 'say' && m.x === 'ora mi sentite');
+    assert.ok(!c.l.some((m) => m.x === 'messaggio sgradito'), 'il silenziato non si sente');
+    // chi non è amministratore non può farlo, e un amministratore non si blocca
+    c.send({ t: 'say', x: '[blocca capo' });
+    await srv.type('blocca capo', /è un amministratore/);
+    // bloccato dalla console: esce subito e non rientra
+    await srv.type('blocca Tizio Rumore 2h insulti in piazza', /è bloccato fino alle/);
+    assert.match((await b.wait((m) => m.t === 'kick')).x, /bloccato.*insulti in piazza/);
+    await b.closed;
+    assert.equal((await err(srv, 'molesto', 'sbagliata')).k, 'auth', 'il blocco si rivela solo a chi sa la password');
+    assert.equal(await srv.stop(), 0);
+    await srv.start();
+    assert.equal((await err(srv, 'molesto', 'segreta1')).k, 'ban', 'il blocco resta dopo un riavvio');
+    await srv.type('puniti', /molesto: bloccato/);
+    await srv.type('sblocca molesto', /può rientrare/);
+    await (await new Client(srv).open('molesto', 'segreta1')).wait((m) => m.t === 'chars');
+  } finally {
+    srv.clean();
+  }
+});
+
+test('chi rientra dopo una caduta ritrova il personaggio dov’era, senza doppioni', async () => {
+  const srv = await new Server().start();
+  try {
+    const a = new Client(srv),
+      b = new Client(srv),
+      ea = await a.join('primo', 'Alfa');
+    await b.join('secondo', 'Beta');
+    // la linea di Alfa si pianta: per il server è ancora collegato
+    a.ws._socket.pause();
+    const c = await new Client(srv).open('primo', 'segreta1');
+    await c.wait((m) => m.t === 'chars');
+    c.send({ t: 'play', id: ea.id });
+    const again = await c.wait((m) => m.t === 'enter');
+    assert.deepEqual([again.id, again.x, again.y], [ea.id, ea.x, ea.y]);
+    c.send({ t: 'say', x: 'sono tornato' });
+    await b.wait((m) => m.t === 'say' && m.x === 'sono tornato');
+    await srv.type('chi', /Alfa \(primo\), Beta \(secondo\)|Beta \(secondo\), Alfa \(primo\)/);
+  } finally {
+    srv.clean();
+  }
+});
+
+test('se il server deve chiudersi per un errore, prima salva e avvisa i client', async () => {
+  const srv = await new Server().start();
+  try {
+    const a = new Client(srv);
+    await a.join('primo', 'Alfa');
+    assert.equal(await srv.boom(), 1);
+    assert.equal(a.l.find((m) => m.t === 'kick')?.re, 1, 'il client sa che può riprovare');
+    assert.match(srv.out, /guasto di prova/);
+    assert.ok(JSON.parse(srv.data('mondo.json')).mobs.some((m) => m.name === 'Alfa'));
+  } finally {
+    srv.clean();
+  }
 });

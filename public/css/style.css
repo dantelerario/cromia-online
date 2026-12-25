@@ -174,3 +174,7 @@ select option{background:#130b24}
 .slot.few em{color:#ff8a9a}.skr small{color:var(--am);font-size:11px}
 @media (max-width:820px){.mv{width:34px;height:34px}.mv b{font-size:11.5px}.mv kbd{display:none}.buffs{left:172px;top:12px;max-width:calc(100vw - 290px)}.bf{width:31px;height:31px}.bf b{font-size:10.5px}.swbox{top:auto;bottom:150px}.gsw,.gbar .srch{height:32px}}
 @media (prefers-reduced-motion:reduce){.mv.on,.bf.end{animation:none}}
+
+/* ---- linea caduta e conferma dell'account ---- */
+.lost{position:fixed;inset:0;z-index:60;display:grid;place-items:center;padding:16px;background:rgba(8,3,18,.58)}.lost>div{max-width:420px;padding:20px 26px;text-align:center;background:linear-gradient(170deg,var(--pan2),var(--pan) 45%);border:1px solid var(--line);border-left:3px solid var(--am);box-shadow:0 14px 40px rgba(0,0,0,.6)}.lost strong{display:block;font-size:19px}.lost p{margin:8px 0 14px;color:var(--dim)}.lost p:empty{margin:14px 0 0}.lost button{min-height:40px;padding:6px 16px;background:#2a1a4c;border:1px solid var(--line);font-weight:600}.lost button:hover{border-color:var(--cy)}
+.ask:not(:empty){margin-top:12px;padding:12px 14px;border-left:3px solid var(--am);background:rgba(28,18,53,.9)}#panel .ask p{margin:0}

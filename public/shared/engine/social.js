@@ -331,6 +331,7 @@ const M = {
     );
   },
   writePost(m, it, re) {
+    if (this.noVoice(m)) return;
     this.gump(
       m,
       {

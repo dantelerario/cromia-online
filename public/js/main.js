@@ -46,30 +46,105 @@ const defaultServer = () => {
     : 'ws://localhost:8787/ws';
 };
 
+// --- linea caduta: un velo sopra il gioco, che resta com'era finché non si rientra ---
+let veil = null;
+function lineLost(text, n, why) {
+  if (game) game.freeze(true);
+  if (!veil) {
+    veil = h(
+      'div',
+      { class: 'lost', role: 'alertdialog', 'aria-label': 'Connessione persa' },
+      h(
+        'div',
+        {},
+        h('strong', {}),
+        h('p', {}),
+        h(
+          'button',
+          {
+            onclick: () => {
+              click();
+              net?.close();
+              net = null;
+              lineBack();
+              leave();
+              home();
+            },
+          },
+          'Torna alla schermata iniziale',
+        ),
+      ),
+    );
+    document.body.append(veil);
+    sound.fx('locked');
+  }
+  veil.querySelector('strong').textContent = text;
+  veil.querySelector('p').textContent = why || (n ? `Tentativo ${n + 1}. Il personaggio ti aspetta dov’era.` : '');
+}
+function lineBack() {
+  veil?.remove();
+  veil = null;
+  if (game) game.freeze(false);
+}
+const lineEnd = (text) => {
+  net = null;
+  lineBack();
+  leave();
+  home(text);
+};
+
 function home(msg = '') {
   err.textContent = msg;
   const srv = h('input', { value: defaultServer(), placeholder: 'ws://localhost:8787/ws', spellcheck: false }),
     u = h('input', { value: store.get('user', ''), autocomplete: 'username', maxLength: 20 }),
-    p = h('input', { type: 'password', autocomplete: 'current-password', maxLength: 64 });
-  const go = async (e) => {
+    p = h('input', { type: 'password', autocomplete: 'current-password', maxLength: 64 }),
+    ask = h('div', { class: 'ask' });
+  // l'account non esiste: prima di crearlo si chiede, perché spesso è solo un nome scritto male
+  const confirmNew = () => {
+    ask.replaceChildren(
+      h('p', {}, `L’account «${u.value.trim().toLowerCase()}» non esiste. Se è la prima volta puoi crearlo ora.`),
+      h(
+        'div',
+        { class: 'btns' },
+        h('button', { type: 'button', class: 'pri', onclick: () => go(null, true) }, 'Crea l’account'),
+        h(
+          'button',
+          {
+            type: 'button',
+            onclick: () => {
+              click();
+              ask.replaceChildren();
+              u.focus();
+              u.select();
+            },
+          },
+          'Correggo il nome',
+        ),
+      ),
+    );
+    ask.querySelector('button').focus();
+  };
+  u.oninput = () => ask.replaceChildren();
+  const go = async (e, fresh) => {
     e?.preventDefault();
+    if (net) return;
     click();
+    ask.replaceChildren();
     err.textContent = 'Connessione in corso…';
     store.set('server', srv.value.trim());
     store.set('user', u.value.trim());
     let url = srv.value.trim();
     if (!/^wss?:\/\//.test(url)) url = (location.protocol === 'https:' ? 'wss://' : 'ws://') + url;
+    const n = new RemoteNet(url, onMsg, { lost: lineLost, back: lineBack, end: lineEnd });
+    net = n;
     try {
-      const n = new RemoteNet(url, onMsg, () => {
-        leave();
-        home('Collegamento con il server perso.');
-      });
-      net = n;
-      await n.connect(u.value.trim(), p.value);
+      await n.connect(u.value.trim(), p.value, fresh);
       err.textContent = '';
     } catch (x) {
+      n.close();
       net = null;
-      err.textContent = x.message;
+      err.textContent = x.k === 'new' ? '' : x.message;
+      if (x.k === 'new') confirmNew();
     }
   };
   show(
@@ -101,7 +176,8 @@ function home(msg = '') {
                 h('label', { class: 'fld' }, h('span', {}, 'Password'), p),
               ),
               h('button', { class: 'big alt' }, 'Collegati'),
-              h('p', { class: 'hint' }, 'Il primo accesso crea l’account con questa password.'),
+              ask,
+              h('p', { class: 'hint' }, 'Primo accesso: scegli un nome e una password, poi confermi la creazione.'),
             ),
           ),
     ),
@@ -127,12 +203,13 @@ async function solo() {
 
 function onMsg(m) {
   if (m.t === 'chars') return charScreen(m);
-  if (m.t === 'enter') return enter(m);
+  if (m.t === 'enter') return game ? game.resume(m) : enter(m);
   if (m.t === 'err') {
     err.textContent = m.x;
     sound.fx('locked');
     return;
   }
+  if (m.t === 'kick' && !game) return onLeave('kick', m);
   if (game) game.on(m);
   else (onMsg.q = onMsg.q || []).push(m);
 }

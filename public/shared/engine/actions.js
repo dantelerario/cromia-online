@@ -12,10 +12,24 @@ import { veh } from './vehicles.js';
 const FIXED = new Set(['door', 'housesign', 'field', 'corpse', 'guildstone', 'bankbox']);
 
 const M = {
+  // chi è stato silenziato vede le proprie parole e si fa capire dai mercanti, ma nessun altro lo sente
+  muted(m) {
+    const p = this.sess(m)?.mute;
+    return !!p && (!p.until || p.until > this.now);
+  },
+  noVoice(m) {
+    if (!this.muted(m)) return false;
+    if (this.now > (m.muteMsg || 0)) {
+      m.muteMsg = this.now + 8000;
+      this.sys(m, 'Un amministratore ti ha tolto la parola: gli altri giocatori non ti sentono.', '#ff5a7a');
+    }
+    return true;
+  },
   say(m, x, k = 'say') {
-    const r = k === 'yell' ? 30 : k === 'whisper' ? 2 : 14;
+    const r = k === 'yell' ? 30 : k === 'whisper' ? 2 : 14,
+      mute = m.pl && this.noVoice(m);
     for (const s of this.sessions)
-      if (s.mob && cheb(s.mob.x, s.mob.y, m.x, m.y) <= r && this.canSee(s.mob, m))
+      if (s.mob && (!mute || s.mob === m) && cheb(s.mob.x, s.mob.y, m.x, m.y) <= r && this.canSee(s.mob, m))
         this.out(s, {
           t: 'say',
           id: m.id,
@@ -976,6 +990,7 @@ const M = {
     if (l.startsWith('/g ') || text[0] === '\\') {
       const x = text.replace(/^(\/g |\\)/, '');
       if (!m.guild) return this.sys(m, 'Non fai parte di una gilda.');
+      if (this.noVoice(m)) return;
       for (const s of this.sessions)
         if (s.mob?.guild === m.guild) this.out(s, { t: 'sys', x: `[Gilda] ${m.name}: ${x}`, c: '#46e07a' });
       return;
