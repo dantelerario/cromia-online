@@ -14,8 +14,25 @@ import { newCanvas, hex } from './raster.js';
 import { store } from './store.js';
 import { DESK, areaEl, mapEl } from './desk.js';
 import { CLASSIC } from './classicui.js';
-import { keyOf, touch } from './keys.js';
+import { ACTIONS, bind, codeOf, isChanged, keyOf, resetKeys, touch } from './keys.js';
 
+// sigla di un'abilità nella barra rapida: le prime lettere di ogni parola, una riga ciascuna
+const short = (n) =>
+  n
+    .split(' ')
+    .filter((q) => q.length > 2)
+    .slice(0, 2)
+    .map((q, i, L) => q.slice(0, L.length > 1 ? 4 : 6))
+    .join('\n');
+// schermo da telefono: stretto, oppure basso e senza mouse. Le stesse condizioni sono in fondo al foglio di stile
+const PHONE = matchMedia('(max-width: 820px), (pointer: coarse) and (max-height: 600px)');
+export const phone = () => PHONE.matches;
+// finestre che appartengono a un posto o a una persona
+const PLACE = new Set(
+  'vm train chk petshop petsell gar hs barb hire fac ng bod core seeds cat clean vst vlo bounty gate vend juke bb bbr bbw pv pvb sw'.split(
+    ' ',
+  ),
+);
 const VEH_K = {
   vespide: 1.95,
   duna: 1.6,
@@ -110,6 +127,22 @@ export function sigil(id) {
   c.className = 'ico sig';
   return c;
 }
+// I colori scuri si schiariscono finché si leggono sullo sfondo del registro (contrasto di almeno 4,5 a 1 anche davanti a un tetto bianco)
+const LEG = new Map();
+export function legible(c) {
+  if (LEG.has(c)) return LEG.get(c);
+  let v = /^#[0-9a-f]{6}$/i.test(c) ? [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16)) : null;
+  if (v) {
+    const lum = (q) => {
+      const [a, b, d] = q.map((k) => (k / 255 <= 0.04045 ? k / 255 / 12.92 : ((k / 255 + 0.055) / 1.055) ** 2.4));
+      return 0.2126 * a + 0.7152 * b + 0.0722 * d;
+    };
+    for (let i = 0; i < 20 && lum(v) < 0.27; i++) v = v.map((k) => Math.round(k + (255 - k) * 0.08));
+  }
+  const o = v ? '#' + v.map((k) => k.toString(16).padStart(2, '0')).join('') : c;
+  LEG.set(c, o);
+  return o;
+}
 const pct = (a, b) => `${Math.max(0, Math.min(100, (a / Math.max(1, b)) * 100))}%`,
   num = (n) => Number(n || 0).toLocaleString('it-IT');
 
@@ -128,6 +161,7 @@ export class UI {
     this.build();
   }
   destroy() {
+    this.botRO.disconnect();
     this.root.innerHTML = '';
   }
   sfx(k) {
@@ -167,14 +201,20 @@ export class UI {
       y = p ? p[1] : (o.y ?? (innerHeight - r.height) / 2);
     if (o.cascade && !p) {
       const n = [...this.wins.values()].filter((q) => q.o.cascade).length;
-      x += (n % 6) * 26 - 60;
-      y += (n % 6) * 22 - 40;
+      x += ((n - 1) % 6) * 26;
+      y += ((n - 1) % 6) * 22;
     }
     if (!p || innerWidth < 821) {
       x = Math.max(4, Math.min(innerWidth - r.width - 4, x));
       y = Math.max(4, Math.min(innerHeight - r.height - 4, y));
     }
+    if (o.side && (!p || phone())) [x, y] = this.aside(w);
     this.moveWin(w, x, y);
+    if (o.near) {
+      const g = this.g,
+        who = [o.near, g.last.use].find((id) => g.mobs.get(id)?.f & 256);
+      Object.assign(w, { at: g.me && [g.me.x, g.me.y], who });
+    }
     this.front(w);
     el.addEventListener('pointerdown', (e) => {
       this.front(w);
@@ -187,6 +227,38 @@ export class UI {
     this.draggable(w);
     if (!o.quiet) this.sfx('ui_open');
     return w;
+  }
+  // Un posto accanto al personaggio, che sta sempre al centro: a destra, a sinistra, sotto o sopra. Se non ci sta, la finestra si stringe.
+  aside(w) {
+    const r = w.el.getBoundingClientRect(),
+      cx = innerWidth / 2,
+      cy = innerHeight / 2,
+      gap = phone() ? 38 : 64,
+      top = Math.max(4, Math.min(innerHeight - r.height - 4, cy - r.height * 0.55)),
+      mid = Math.max(4, Math.min(innerWidth - r.width - 4, cx - r.width / 2));
+    if (cx + gap + r.width <= innerWidth - 4) return [cx + gap, top];
+    if (cx - gap - r.width >= 4) return [cx - gap - r.width, top];
+    if (cy + 52 + r.height <= innerHeight - 4) return [mid, cy + 52];
+    if (cy - 96 - r.height >= 4) return [mid, cy - 96 - r.height];
+    if (innerWidth > innerHeight) {
+      w.el.style.width = `${innerWidth - cx - gap - 6}px`;
+      w.body.style.maxHeight = `${innerHeight - 60}px`;
+      return [cx + gap, 4];
+    }
+    w.body.style.maxHeight = `${innerHeight - cy - 52 - 54}px`;
+    return [mid, cy + 52];
+  }
+  // le finestre dei mercanti e dei terminali si chiudono quando ci si allontana
+  leaveFar() {
+    const g = this.g,
+      me = g.me;
+    if (!me) return;
+    for (const w of [...this.wins.values()]) {
+      if (!w.at) continue;
+      const m = w.who && g.mobs.get(w.who),
+        [x, y, r] = m ? [m.x, m.y, 7] : [...w.at, 6];
+      if (Math.max(Math.abs(me.x - x), Math.abs(me.y - y)) > r) this.close(w.key);
+    }
   }
   draggable(w, handle) {
     const hd = handle || w.el.querySelector('.wh');
@@ -244,19 +316,45 @@ export class UI {
   // ------------------------------------------------------------------ struttura fissa
   build() {
     const g = this.g,
-      B = (t, k, f, l) =>
+      B = (t, id) =>
         h(
           'button',
           {
             class: 'dock',
-            title: `${t}${k ? ` (${k})` : ''}`,
+            'data-act': id,
+            title: `${t} (${keyOf(id)})`,
+            onclick: (e) => {
+              e.currentTarget.blur();
+              this.dockEl.classList.remove('open');
+              this.act(id);
+            },
+          },
+          t,
+        ),
+      // solo sul telefono: il menu a scomparsa e i pulsanti per chi non ha i tasti
+      P = (t, c, f) =>
+        h(
+          'button',
+          {
+            class: c,
             onclick: (e) => {
               e.currentTarget.blur();
               f();
             },
           },
-          l || t,
+          t,
         );
+    this.menuEl = P('Menu', 'mbtn', () => this.dockEl.classList.toggle('open'));
+    this.padEl = h(
+      'div',
+      { class: 'pad' },
+      P('Attacca', 'pa', () => this.act('attack')),
+      P('Usa', 'pu', () => this.act('handy')),
+      P('Prendi', 'pl', () => this.act('loot')),
+      P('Su di me', 'ta', () => this.act('self')),
+      P('Ultimo', 'tu', () => this.act('last')),
+      P('Annulla', 'tl', () => g.cancelTarget()),
+    );
     this.logEl = h('div', { class: 'log', role: 'log' });
     this.chat = h('input', {
       class: 'chatin',
@@ -292,14 +390,14 @@ export class UI {
     this.dockEl = h(
       'nav',
       { class: 'dockbar' },
-      B('Personaggio', 'P', () => this.act('paper')),
-      B('Zaino', 'I', () => this.act('pack')),
-      B('Abilità', 'K', () => this.act('skills')),
-      B('Cyberdeck', 'L', () => this.act('deck')),
-      B('Mappa', 'M', () => this.act('map')),
-      B('Diario', 'N', () => this.act('diary')),
-      B('Opzioni', 'O', () => this.act('opt')),
-      B('Guida', 'H', () => this.act('help')),
+      B('Personaggio', 'paper'),
+      B('Zaino', 'pack'),
+      B('Abilità', 'skills'),
+      B('Cyberdeck', 'deck'),
+      B('Mappa', 'map'),
+      B('Diario', 'diary'),
+      B('Opzioni', 'opt'),
+      B('Guida', 'help'),
     );
     this.warEl = h(
       'button',
@@ -324,7 +422,8 @@ export class UI {
       this.chatEl,
       this.stEl,
       this.radEl,
-      h('div', { class: 'bottom' }, this.warEl, this.hotEl),
+      (this.botEl = h('div', { class: 'bottom' }, this.warEl, this.hotEl, this.padEl)),
+      this.menuEl,
       this.dockEl,
       this.castEl,
       this.banEl,
@@ -334,6 +433,9 @@ export class UI {
     );
     this.buildClassic();
     this.drawHot();
+    // registro e menu poggiano sulla barra in basso, che sul telefono può avere due o tre righe
+    this.botRO = new ResizeObserver(() => this.root.style.setProperty('--hb', `${this.botEl.offsetHeight}px`));
+    this.botRO.observe(this.botEl);
   }
   enter(m) {
     this.hotLoaded = false;
@@ -382,7 +484,7 @@ export class UI {
     if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
   }
   journal(x, c, sys) {
-    const e = h('p', { class: sys ? 'sy' : '', style: `color:${c}` }, x);
+    const e = h('p', { class: sys ? 'sy' : '', style: `color:${legible(c)}` }, x);
     const at = this.logEl.scrollHeight - this.logEl.scrollTop - this.logEl.clientHeight < 30;
     this.logEl.append(e);
     while (this.logEl.childElementCount > 220) this.logEl.firstChild.remove();
@@ -844,8 +946,9 @@ export class UI {
       {
         cls: 'wcont',
         pos: m.id === this.pk ? 'pack' : 'cont',
-        x: m.id === this.pk ? innerWidth - 420 : innerWidth / 2 - 130,
-        y: innerHeight - (m.id === this.pk ? 344 : 400),
+        x: m.id === this.pk ? innerWidth - 420 : innerWidth / 2 + 70,
+        y: innerHeight - (m.id === this.pk ? 344 : 480),
+        side: phone(),
         cascade: m.id !== this.pk,
         onclose: () => {
           this.conts.delete(m.id);
@@ -1507,11 +1610,11 @@ export class UI {
               this.setHot(i, null);
             },
           },
-          h('kbd', {}, (i + 1) % 10),
+          h('kbd', {}, keyOf(`hot${i}`)),
         );
         if (d) {
           if (d.k === 'spell' && SPELLS[d.id]) e.append(sigil(d.id));
-          else if (d.k === 'skill') e.append(h('span', { class: 'sks' }, SKILLS[d.id].name.slice(0, 4)));
+          else if (d.k === 'skill') e.append(h('span', { class: 'sks' }, short(SKILLS[d.id].name)));
           else if (d.k === 'item') {
             e.append(icon(d.i, d.h, 1.6), h('em', {}));
           } else if (d.k === 'macro') e.append(h('span', { class: 'sks mc' }, d.n.slice(0, 5)));
@@ -1828,7 +1931,8 @@ export class UI {
         w: m.w || 320,
         pos: 'gump:' + (m.key || ''),
         cls: 'wgump',
-        y: m.key === 'dlg' ? innerHeight - 370 : undefined,
+        ...(m.key === 'dlg' && !phone() ? { y: innerHeight - 370 } : { side: PLACE.has(m.key) || phone() }),
+        near: PLACE.has(m.key) || (m.key === 'dlg' && !m.el.some((q) => q.radio)) ? 1 : 0,
         onclose: () => g.send({ t: 'gump', id: m.id, b: '', v: {} }),
       },
     );
@@ -1872,6 +1976,34 @@ export class UI {
       }, 60);
     return el;
   }
+  // Danno, velocità e protezione di un pezzo in vendita, con la differenza rispetto a quello che si ha addosso (w, dal server)
+  gearLine(q, w) {
+    const T = ITEMS[q.i],
+      str = T.wp?.str || T.ar?.str || 0,
+      L = [],
+      put = (x, d) =>
+        L.push(
+          h(
+            'span',
+            {},
+            x,
+            d == null
+              ? ''
+              : h('b', { class: d > 0 ? 'up' : d < 0 ? 'dn' : 'eq' }, d > 0 ? ` ▲${d}` : d < 0 ? ` ▼${-d}` : ' ='),
+          ),
+        );
+    if (!w || (!T.wp && !T.ar) || q.i === 'deck') return '';
+    if (T.wp?.max) {
+      const [a, b] = q.d || [T.wp.min, T.wp.max];
+      put(`Danno ${a}–${b}`, Math.round((a + b) / 2 - (w.d[0] + w.d[1]) / 2));
+      put(`velocità ${T.wp.spd}`, T.wp.spd - w.s);
+      if (T.wp.range > 1) put(`gittata ${T.wp.range}`);
+    }
+    if (T.ar)
+      put(`Protezione ${q.ar ?? T.ar.val}`, Math.round((q.ar ?? T.ar.val) - (w.ar[T.shield ? 'shield' : T.ly] || 0)));
+    if (str) L.push(h('span', { class: (this.g.st?.s[0] || 0) < str ? 'dn' : '' }, `Forza ${str}`));
+    return L.length ? h('small', { class: 'gl' }, L) : '';
+  }
   shop(m) {
     const g = this.g,
       cart = new Map(),
@@ -1906,6 +2038,7 @@ export class UI {
                 {},
                 h('b', {}, q.nm),
                 h('small', {}, `${q.p} cr${buy ? `, ${q.a} disponibili` : q.n > 1 ? `, ne hai ${q.n}` : ''}`),
+                this.gearLine(q, m.w),
               ),
               h(
                 'div',
@@ -1920,7 +2053,11 @@ export class UI {
           }),
       );
       foot.replaceChildren(
-        h('span', {}, buy ? `Hai ${num(m.cr)} cr (${num(m.bk)} in banca)` : 'Il mercante paga la metà del listino'),
+        h(
+          'span',
+          { title: 'Frecce: differenza con quello che indossi' },
+          buy ? `Hai ${num(m.cr)} cr (${num(m.bk)} in banca)` : 'Il mercante paga la metà del listino',
+        ),
         h('b', {}, `${num(tot())} cr`),
         h(
           'button',
@@ -1955,7 +2092,7 @@ export class UI {
         list,
         foot,
       ],
-      { w: 430 },
+      { w: 430, cls: 'wshop', side: 1, near: m.v },
     );
   }
 
@@ -2191,6 +2328,7 @@ export class UI {
   }
   moved() {
     const n = performance.now();
+    this.leaveFar();
     if (n > (this.radT || 0)) {
       this.radT = n + 180;
       this.drawRadar();
@@ -2345,7 +2483,8 @@ export class UI {
             },
             'Riordina le finestre',
           ),
-          h('button', { onclick: () => this.macroWin() }, 'Macro e tasti'),
+          h('button', { onclick: () => this.keysWin() }, 'Tasti'),
+          h('button', { onclick: () => this.macroWin() }, 'Macro'),
           h('button', { onclick: () => g.onLeave('quit') }, 'Cambia personaggio'),
         ),
         g.net.world && !window.CROMIA_SOLO
@@ -2360,8 +2499,100 @@ export class UI {
       { w: 380 },
     );
   }
+  // tutti i tasti, per gruppo: si clicca quello da cambiare e si preme il nuovo
+  keysWin(note) {
+    const G = [...new Set(ACTIONS.map((a) => a[3]))],
+      sc = this.wins.get('keys')?.body.querySelector('.keys')?.scrollTop || 0,
+      grab = (id, b) => {
+        this.keyStop?.();
+        b.classList.add('on');
+        b.textContent = 'premi un tasto';
+        const on = (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          this.keyStop();
+          if (e.code === 'Escape') return this.keysWin();
+          const q = bind(id, e.code),
+            n = ACTIONS.find((a) => a[0] === id)[1];
+          this.keysWin(
+            q.err || `${n}: ${keyOf(id)}.${q.lost ? ` Prima era di «${q.lost}», che ora è senza tasto.` : ''}`,
+          );
+          this.keysChanged();
+        };
+        this.keyStop = () => {
+          window.removeEventListener('keydown', on, true);
+          this.keyStop = null;
+        };
+        window.addEventListener('keydown', on, true);
+      };
+    this.win(
+      'keys',
+      'Tasti',
+      [
+        h(
+          'p',
+          { class: `hint${note ? ' say' : ''}`, role: 'status' },
+          note || 'Clicca un tasto e premi quello nuovo. Esc annulla. Le frecce muovono sempre.',
+        ),
+        h(
+          'div',
+          { class: 'keys' },
+          G.map((g) => [
+            h('h3', {}, g),
+            ...ACTIONS.filter((a) => a[3] === g).map(([id, n]) =>
+              h(
+                'div',
+                { class: 'kv' },
+                h('span', {}, n),
+                h(
+                  'button',
+                  {
+                    class: `mck${codeOf(id) ? '' : ' none'}`,
+                    'data-key': id,
+                    onclick: (e) => grab(id, e.currentTarget),
+                  },
+                  keyOf(id),
+                ),
+              ),
+            ),
+          ]).flat(),
+        ),
+        h(
+          'div',
+          { class: 'btns' },
+          h(
+            'button',
+            {
+              disabled: !isChanged(),
+              onclick: () => {
+                resetKeys();
+                this.keysWin('Sono tornati i tasti di partenza.');
+                this.keysChanged();
+              },
+            },
+            'Ripristina i tasti',
+          ),
+        ),
+      ],
+      { w: 400, keep: 1, quiet: this.wins.has('keys'), onclose: () => this.keyStop?.() },
+    );
+    this.wins.get('keys').body.querySelector('.keys').scrollTop = sc;
+  }
+  // i tasti compaiono in giro: barra, pulsanti, guida
+  keysChanged() {
+    for (const b of this.dockEl.children) b.title = `${b.textContent} (${keyOf(b.dataset.act)})`;
+    this.drawHot();
+    this.mvK = null;
+    this.moveBtns(this.mvL);
+    if (this.g.guide) this.guideBox(this.g.guide, this.g.guide);
+    if (this.wins.has('help')) {
+      this.close('help', true);
+      this.help();
+    }
+  }
   help() {
-    const R = (k, t) => h('div', { class: 'kv' }, h('span', {}, t), h('b', {}, k));
+    const K = keyOf,
+      R = (k, t) => h('div', { class: 'kv' }, h('span', {}, t), h('b', {}, k));
     this.win(
       'help',
       'Guida rapida',
@@ -2386,7 +2617,7 @@ export class UI {
             ),
         h('h3', {}, 'Muoversi'),
         R('tasto destro tenuto', 'Cammina verso il cursore, lontano = corri'),
-        R('W A S D o frecce', 'Movimento da tastiera'),
+        R(`${K('up')} ${K('left')} ${K('down')} ${K('right')} o frecce`, 'Movimento da tastiera'),
         R('rotellina', 'Ingrandimento'),
         h('h3', {}, 'Interagire'),
         R('clic', 'Guarda nome e proprietà'),
@@ -2394,20 +2625,26 @@ export class UI {
         R('trascina', 'Prendi e sposta oggetti, stacca le barre vita'),
         R('tasto destro su una finestra', 'La chiude'),
         h('h3', {}, 'Combattere'),
-        R('Tab', 'Pace o guerra'),
-        R('Spazio', 'Attacca il nemico più vicino: se è lontano ti avvicini da solo'),
-        R('1–0', 'Barra rapida'),
-        R(', e .', 'Le due mosse speciali dell’arma: si armano e si pagano in banda se il colpo va a segno'),
-        R('X', 'Usa una benda'),
-        R('V', 'Usa ciò che hai più vicino: porte, resti, mercanti, mezzi'),
-        R('Z', 'Prendi tutto dal contenitore aperto'),
-        R('Q / T', 'Bersaglio: te stesso / ultimo'),
-        R('R / E', 'Ripeti programma / ultimo oggetto'),
+        R(K('war'), 'Pace o guerra'),
+        R(K('attack'), 'Attacca il nemico più vicino: se è lontano ti avvicini da solo'),
+        R(`${K('hot0')}–${K('hot9')}`, 'Barra rapida'),
+        R(
+          `${K('mv0')} e ${K('mv1')}`,
+          'Le due mosse speciali dell’arma: si armano e si pagano in banda se il colpo va a segno',
+        ),
+        R(K('bandage'), 'Usa una benda'),
+        R(K('handy'), 'Usa ciò che hai più vicino: porte, resti, mercanti, mezzi'),
+        R(K('loot'), 'Prendi tutto dal contenitore aperto'),
+        R(`${K('self')} / ${K('last')}`, 'Bersaglio: te stesso / ultimo'),
+        R(`${K('spell')} / ${K('again')}`, 'Ripeti programma / ultimo oggetto'),
         h('h3', {}, 'Moto, auto e barche'),
-        R('V', 'Sali o scendi dal mezzo più vicino'),
-        R('W A S D, Maiusc', 'Guidi; con Maiusc vai piano, indietro fai retromarcia'),
-        R('U', 'Chiami il tuo mezzo: arriva da solo'),
-        R('C / Y', 'Clacson / autoradio'),
+        R(K('handy'), 'Sali o scendi dal mezzo più vicino'),
+        R(
+          `${K('up')} ${K('left')} ${K('down')} ${K('right')}, ${K('slow')}`,
+          `Guidi; con ${K('slow')} vai piano, indietro fai retromarcia`,
+        ),
+        R(K('vcall'), 'Chiami il tuo mezzo: arriva da solo'),
+        R(`${K('horn')} / ${K('radio')}`, 'Clacson / autoradio'),
         h(
           'p',
           {},
@@ -2415,7 +2652,7 @@ export class UI {
         ),
         h('h3', {}, 'Incarichi e gruppo'),
         R('terminale delle taglie', 'Accetti un incarico: la freccia gialla porta sul posto'),
-        R('G', 'Gruppo: inviti, vita e posizione dei compagni, “/p” per parlare'),
+        R(K('party'), 'Gruppo: inviti, vita e posizione dei compagni, “/p” per parlare'),
         R('doppio clic sulla mappa', 'Mette o toglie un segnaposto'),
         h('h3', {}, 'Mestieri e società'),
         h(
@@ -2435,7 +2672,7 @@ export class UI {
           'Il terminale delle taglie elenca cinque nodi lontani dalle città. Risvegliane uno: quattro ondate, poi un capo. I segni a terra annunciano i suoi colpi. In premio, chip che portano un’abilità oltre 100.',
         ),
         h('h3', {}, 'Storia ed eventi'),
-        R('N', 'Diario: la trama, le memorie ritrovate, le notizie'),
+        R(K('diary'), 'Diario: la trama, le memorie ritrovate, le notizie'),
         R('freccia azzurra', 'Porta alla prossima tappa della storia'),
         R('freccia arancione', 'Porta a un evento in corso: capsule, bersagli rari, stazioni occupate'),
         h(
@@ -2444,9 +2681,13 @@ export class UI {
           'Per il continente sono sparse ventiquattro memorie: piccoli schermi accesi, da aprire con un doppio clic.',
         ),
         h('h3', {}, 'Finestre'),
-        R('P I K L M O J', 'Personaggio, zaino, abilità, cyberdeck, mappa, opzioni, registro'),
+        R(
+          ['paper', 'pack', 'skills', 'deck', 'map', 'opt', 'log'].map(K).join(' '),
+          'Personaggio, zaino, abilità, cyberdeck, mappa, opzioni, registro',
+        ),
         R('Ctrl+Maiusc o Alt', 'Mostra tutti i nomi'),
-        R('F', 'Segui chi è sotto il cursore'),
+        R(K('follow'), 'Segui chi è sotto il cursore'),
+        R('Opzioni, Tasti', 'Cambi qualsiasi tasto'),
         R('Opzioni, Macro', 'Più azioni in fila con un tasto solo'),
         R('Griglia', 'In ogni contenitore: oggetti in ordine e ricerca'),
         R('icone in alto', 'Effetti attivi e tempo che resta'),

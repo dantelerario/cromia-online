@@ -1,4 +1,5 @@
 // Finestre in più: carte geografiche nelle finestre del server, scacchiera e dama, editor delle macro.
+import { actionOf } from './keys.js';
 import { ITEMS } from '../shared/items.js';
 import { SPELLS, SPELL_IDS } from '../shared/spells.js';
 import { SKILLS, SKILL_IDS } from '../shared/skills.js';
@@ -156,7 +157,7 @@ const KN = (k) =>
           .replace('Numpad', 'Tn ')
           .replace('Backquote', '\\')
           .replace('Space', 'Spazio'),
-  RES = /^(Key[WASD]|Arrow|Tab|Enter|NumpadEnter|Escape|Shift|Control|Alt|Meta)/;
+  RES = /^(Arrow|Tab|Enter|NumpadEnter|Escape|Shift|Control|Alt|Meta)/;
 export const comboOf = (e) =>
   (e.ctrlKey ? 'Ctrl+' : '') + (e.altKey ? 'Alt+' : '') + (e.shiftKey ? 'Maiusc+' : '') + e.code;
 
@@ -543,7 +544,7 @@ export const DESK = {
           m.key = '';
           return stop();
         }
-        if (RES.test(e.code) && !e.ctrlKey && !e.altKey) {
+        if ((RES.test(e.code) || /^(up|down|left|right|slow|war)$/.test(actionOf(e.code))) && !e.ctrlKey && !e.altKey) {
           key.textContent = 'tasto riservato, provane un altro';
           return;
         }

@@ -3,6 +3,7 @@ import { ITEMS, SETS } from '../shared/items.js';
 import { MOVES, WMOVES, MOVE_REQ } from '../shared/moves.js';
 import { store } from './store.js';
 import { h, icon } from './ui.js';
+import { keyOf } from './keys.js';
 
 const hx = (c) => '#' + c.toString(16).padStart(6, '0'),
   G = '#5affc0',
@@ -110,7 +111,7 @@ export const CLASSIC = {
                 this.useMove(i);
               },
             },
-            h('kbd', {}, i ? '.' : ','),
+            h('kbd', {}, keyOf(`mv${i}`)),
             h('b', {}, V.s),
             h('em', {}, c),
           );

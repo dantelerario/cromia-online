@@ -1,6 +1,6 @@
 // Personaggi non giocanti: mercanti, banca, garage, medici, scorte, portali, taglie, porte.
 import { dist, cheb, rnd, chance, pick, clamp, dirTo } from '../const.js';
-import { ITEMS, REAGENTS, itemName, itemHue } from '../items.js';
+import { ITEMS, METALS, REAGENTS, itemName, itemHue } from '../items.js';
 import { SKILLS } from '../skills.js';
 import { SPELLS, SPELL_IDS } from '../spells.js';
 import { MOBS } from '../mobs.js';
@@ -579,6 +579,7 @@ const M = {
         ti: `${v.name}, ${v.title}`,
         cr: this.credits(m),
         bk: this.bankCredits(m),
+        w: this.gearNow(m),
         l: [
           ...Object.entries(st).map(([t, q]) => ({
             k: t,
@@ -604,10 +605,47 @@ const M = {
         l = [];
       for (const it of this.deep(p))
         if (S.buy.includes(it.t) && !it.bl && !(it.items && it.items.length) && l.length < 60)
-          l.push({ id: it.id, i: it.t, nm: itemName(it, false), h: itemHue(it), n: it.n, p: this.sellPrice(it) });
+          l.push({
+            id: it.id,
+            i: it.t,
+            nm: itemName(it, false),
+            h: itemHue(it),
+            n: it.n,
+            p: this.sellPrice(it),
+            ...this.gearStats(it),
+          });
       if (!l.length) return this.say(v, 'Non hai niente che mi interessi.');
-      this.out(s, { t: 'shop', m: 'sell', v: v.id, ti: `${v.name}, ${v.title}`, l });
+      this.out(s, { t: 'shop', m: 'sell', v: v.id, ti: `${v.name}, ${v.title}`, w: this.gearNow(m), l });
     }
+  },
+  // danno e protezione di un pezzo vero, con metallo, fattura e pregi già riconosciuti
+  gearStats(it) {
+    const T = ITEMS[it.t],
+      r = {};
+    if (T.wp?.max) {
+      const plus = (it.m ? METALS[it.m].dmg : 0) + (it.mg?.d && it.idd ? it.mg.d * 2 - 1 : 0),
+        q = 1 + (it.q || 0) * 0.15;
+      r.d = [T.wp.min, T.wp.max].map((n) => Math.round(n * q + plus));
+    }
+    if (T.ar) r.ar = Math.round(this.pieceAR(it.mg && !it.idd ? { ...it, mg: null } : it));
+    return r;
+  },
+  // quello che si ha addosso, per il confronto nei negozi: arma (o pugni) e protezione di ogni pezzo
+  gearNow(m) {
+    const w = this.weapon(m),
+      fist = this.skill(m, 'wrestling'),
+      ar = {};
+    for (const l of ['neck', 'hands', 'arms', 'head', 'legs', 'torso']) {
+      const it = this.eq(m, l);
+      if (it) ar[l] = this.gearStats(it).ar || 0;
+    }
+    const sh = this.shield(m);
+    if (sh) ar.shield = this.gearStats(sh).ar || 0;
+    return {
+      d: w ? this.gearStats(w).d : [2 + Math.floor(fist / 16), 4 + Math.floor(fist / 6)],
+      s: w ? ITEMS[w.t].wp.spd : Math.round(30 + fist / 5),
+      ar,
+    };
   },
   sellPrice(it) {
     let p = it.t === 'shard' && it.sp ? (SPELLS[it.sp].c * 13) / 2 : ITEMS[it.t].p / 2;

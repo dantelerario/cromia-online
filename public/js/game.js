@@ -1154,6 +1154,7 @@ export class Game {
     const v = this.dom.stage,
       c = this.tgt ? (this.tgt.bad ? 'tgtbad' : 'tgt') : this.st?.war ? 'war' : 'norm';
     if (v.dataset.cur !== c) v.dataset.cur = c;
+    this.ui?.padEl.classList.toggle('tgt', !!this.tgt);
   }
   nearest() {
     let b = null,
