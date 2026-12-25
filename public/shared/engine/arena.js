@@ -32,7 +32,7 @@ const M = {
       const p = this.freeNear(x, y, r);
       if (p) this.ground(this.item('arenaterm', { ns: 1, nd: 1, fix: 1, ...o }), p[0], p[1]);
     };
-    for (const c of CITIES) put(c.plaza.x + 12, c.plaza.y, 2, { nm: `Arena Zero, terminale di ${c.n}` });
+    for (const c of CITIES) put(c.plaza.x + 15, c.plaza.y + 5, 2, { nm: `Arena Zero, terminale di ${c.n}` });
     put(DOOR[0], HALL.y + HALL.h - 3, 1, { nm: 'Arena Zero, uscita', exit: 1 });
     this.after(500, () => this.arenaBeat());
   },

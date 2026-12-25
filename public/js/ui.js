@@ -1880,7 +1880,23 @@ export class UI {
           q.l.map(([b, x]) => h('button', { onclick: () => send(b) }, x)),
         ),
       in: (q) => {
-        const e = h('input', { value: q.v ?? '', maxLength: 80, onkeydown: (ev) => ev.stopPropagation() });
+        const e = h('input', {
+          value: q.v ?? '',
+          maxLength: 80,
+          onkeydown: (ev) => {
+            ev.stopPropagation();
+            if (ev.key === 'Enter' && m.ent) send(m.ent);
+          },
+        });
+        f[q.id] = () => e.value;
+        return h('label', { class: 'fld' }, h('span', {}, q.x), e);
+      },
+      sel: (q) => {
+        const e = h(
+          'select',
+          { onkeydown: (ev) => ev.stopPropagation() },
+          q.l.map(([v, x]) => h('option', { value: v, selected: v === q.v }, x)),
+        );
         f[q.id] = () => e.value;
         return h('label', { class: 'fld' }, h('span', {}, q.x), e);
       },
@@ -1899,7 +1915,7 @@ export class UI {
                   'div',
                   { class: 'gr' },
                   r.ic ? icon(r.ic, ITEMS[r.ic].h, 1.6) : '',
-                  h('div', {}, h('b', {}, r.x), r.s ? h('small', {}, r.s) : ''),
+                  h('div', {}, h('b', {}, r.x), r.g ? this.gearLine(r.g, m.w0) : '', r.s ? h('small', {}, r.s) : ''),
                   h(
                     'div',
                     { class: 'grb' },

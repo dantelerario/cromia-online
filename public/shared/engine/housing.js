@@ -613,7 +613,10 @@ const M = {
         this.snd(m, 'coins');
         this.say(v, 'Affare fatto.');
         const o = this.players.get(v.boss);
-        if (o) this.sys(o, `Il tuo venditore ha venduto ${itemName(it)} per ${pr} crediti.`, '#ffe14d');
+        if (!o) return;
+        const x = `Il tuo venditore ha venduto ${itemName(it)} per ${pr} crediti.`;
+        if (this.sess(o)) this.sys(o, x, '#ffe14d');
+        else this.mail(o, v.shop, x);
       },
     );
   },

@@ -59,6 +59,7 @@ import installMigrate from './migrate.js';
 import installContacts from './contacts.js';
 import installTurf from './turf.js';
 import installArena from './arena.js';
+import installMarket from './market.js';
 
 const SW = Math.ceil(MAP_W / SECTOR),
   SH = Math.ceil(MAP_H / SECTOR);
@@ -154,6 +155,7 @@ export class World {
     this.initSwarms();
     this.initTurf();
     this.initArena();
+    this.initMarket();
     this.festTick(true);
     this.after(60000, () => this.weather());
   }
@@ -2111,3 +2113,4 @@ installMigrate(World);
 installContacts(World);
 installTurf(World);
 installArena(World);
+installMarket(World);
