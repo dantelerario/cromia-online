@@ -314,8 +314,9 @@ const M = {
       dv = this.skill(t, dk);
     const hitB = (w?.mg?.h ? w.mg.h * 5 : 0) + (W?.aim || 0) - (run ? 20 : 0),
       c = clamp((av + hitB + 50) / ((dv + 50) * 2), 0.02, 1);
-    const slow = clamp(this.swingDelay(m) / 2200, 1, 4); // le armi lente insegnano di più a ogni colpo
-    if (m.pl) this.gain(m, ak, c, true, slow);
+    // un colpo insegna per il tempo che è costato: con un'arma lenta di più, ma in un'ora si impara quanto con una svelta
+    const sec = this.swingDelay(m) / 1000;
+    if (m.pl) this.gain(m, ak, c, true, 1, sec);
     if (Math.random() > c) {
       if (W?.ammo === 'arrow' && !echo) this.spentArrow(t, 1);
       if (ranged) this.snd(t, 'miss');
@@ -326,7 +327,7 @@ const M = {
         this.anim(t, 'dodge');
         this.snd(t, 'dodge', 8);
       }
-      if (t.pl) this.gain(t, dk, 1 - c, true);
+      if (t.pl) this.gain(t, dk, 1 - c, true, 1, sec * 0.3);
       return;
     }
     let dmg;
@@ -336,8 +337,9 @@ const M = {
         [a, b] = W ? [W.min, W.max] : [2 + Math.floor(fist / 16), 4 + Math.floor(fist / 6)],
         tac = this.skill(m, 'tactics'),
         an = this.skill(m, 'anatomy');
-      this.check(m, 'tactics', 0, 120, false, slow);
-      this.check(m, 'anatomy', 0, 120, false, slow);
+      // solo i colpi a segno: valgono di più, perché ne arriva circa uno su due
+      this.gain(m, 'tactics', tac / 120, true, 1, sec * 1.8);
+      this.gain(m, 'anatomy', an / 120, true, 1, sec * 1.8);
       dmg = rnd(a, b);
       dmg += dmg * ((tac - 50) / 100);
       let mod = this.stat(m, 'str') / 500 + an / 500 + (an >= 100 ? 0.1 : 0);
@@ -380,7 +382,7 @@ const M = {
     if (sh && t.pl) {
       const ar = this.pieceAR(sh),
         pc = clamp((this.skill(t, 'parry') + 10 - ar * 1.5) / 100, 0.02, 0.8);
-      if (this.checkP(t, 'parry', pc)) {
+      if (this.checkP(t, 'parry', pc, sec * 1.2)) {
         dmg -= ar * (ranged ? 0.7 : 0.5);
         this.anim(t, 'parry');
         this.snd(t, 'parry');
@@ -801,14 +803,7 @@ const M = {
         }
       }
       if (m.mana < m.maxMana) {
-        const med = this.skill(m, 'meditation'),
-          load = this.medLoad(m),
-          heavy = load === 1,
-          base = 7000,
-          r = base - (this.stat(m, 'int') + med * 3) * 13 * (1 - load);
-        let iv = Math.max(1300, r);
-        if (m.med && !heavy) iv /= 2;
-        m.rM = (m.rM || 0) + dt / iv;
+        m.rM = (m.rM || 0) + dt / this.manaMs(m);
         if (m.rM >= 1) {
           m.rM -= 1;
           m.mana++;
@@ -845,6 +840,12 @@ const M = {
       this.mobChanged(m);
       m.dSt = true;
     }
+  },
+  // quanto ci mette a tornare un punto di banda, in millisecondi
+  manaMs(m) {
+    const load = this.medLoad(m),
+      iv = Math.max(1300, 7000 - (this.stat(m, 'int') + this.skill(m, 'meditation') * 3) * 13 * (1 - load));
+    return m.med && load !== 1 ? iv / 2 : iv;
   },
   noisy(m) {
     for (const l in AR_SCALE) {

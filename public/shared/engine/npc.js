@@ -5,6 +5,7 @@ import { SKILLS } from '../skills.js';
 import { SPELLS, SPELL_IDS } from '../spells.js';
 import { MOBS } from '../mobs.js';
 import { CITIES } from '../map.js';
+import { resaleCap } from './economy.js';
 
 const W = (k) =>
   Object.values(ITEMS)
@@ -610,6 +611,7 @@ const M = {
   },
   sellPrice(it) {
     let p = it.t === 'shard' && it.sp ? (SPELLS[it.sp].c * 13) / 2 : ITEMS[it.t].p / 2;
+    p = Math.min(p, resaleCap(it.t, it.t === 'shard' ? it.sp : null));
     if (it.m) p *= 1 + it.m * 0.25;
     if (it.q === 1) p *= 1.3;
     if (it.q === -1) p *= 0.6;

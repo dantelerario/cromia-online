@@ -4,6 +4,7 @@ import { ITEMS } from '../items.js';
 import { MOBS } from '../mobs.js';
 import { CITIES } from '../map.js';
 import { SHOPS } from './npc.js';
+import { shopCost } from './economy.js';
 
 // prede per grado di difficoltà
 const PREY = [
@@ -42,16 +43,19 @@ const BOSS = [
     'schede madri ancora calde',
     'un pacco che nessuno ha chiesto',
   ];
+// materiale, quanti in media. La paga sta fra quello che dà un mercante e quello che chiede: conviene a chi raccoglie, non a chi compra
 const NEEDS = [
-    ['polymer', 40, 3],
-    ['ore', 24, 6],
-    ['ingot', 20, 9],
-    ['leather', 12, 9],
-    ['fish', 8, 11],
-    ['cloth', 20, 5],
-    ['circuit', 10, 14],
-    ['spring', 10, 13],
+    ['polymer', 40],
+    ['ore', 24],
+    ['ingot', 40],
+    ['leather', 16],
+    ['fish', 8],
+    ['cloth', 40],
+    ['circuit', 14],
+    ['spring', 14],
   ],
+  needPay = (t) => (shopCost(t) < Infinity ? shopCost(t) * 0.62 : ITEMS[t].p * 1.25),
+  RENEW = 12 * 60000,
   RANKS = [
     [0, 'Novellino'],
     [3, 'Affidabile'],
@@ -72,9 +76,10 @@ export const jobLevel = (m, sk) => {
 
 const M = {
   // --- Offerte ---------------------------------------------------------------------------------------------------------
+  // cambiano con il tempo, non con la città: i terminali sono in rete e mostrano gli stessi incarichi ovunque
   offers(m, c) {
     const o = m.offers;
-    if (o && o.c === c.id && this.now - o.t < 12 * 60000 && o.l.length) return o.l;
+    if (o && this.now - o.t < RENEW) return o.l;
     const lv = jobLevel(m, (a, k) => this.skill(a, k)),
       L = [];
     const add = (q) => {
@@ -88,7 +93,7 @@ const M = {
     return L;
   },
   payOf(base, m) {
-    return Math.round((base * (1 + RANKS.indexOf(rankOf(m.ctrN || 0)) * 0.12)) / 5) * 5;
+    return Math.max(5, Math.floor((base * (1 + RANKS.indexOf(rankOf(m.ctrN || 0)) * 0.12)) / 5) * 5);
   },
   huntJob(c, lv) {
     const C = [];
@@ -176,18 +181,18 @@ const M = {
     };
   },
   needJob(c) {
-    const [t, n, p] = pick(NEEDS),
+    const [t, n] = pick(NEEDS),
       k = Math.max(4, Math.round(n * (0.6 + Math.random())));
     return {
       k: 'need',
       n: `Fornitura: ${ITEMS[t].np || ITEMS[t].n}`,
-      x: `Consegna ${k} pezzi a un terminale delle taglie qualsiasi.`,
+      x: `Consegna ${k} pezzi a un terminale delle taglie qualsiasi. Conviene raccoglierli, non comprarli.`,
       it: t,
       need: k,
       have: 0,
       to: c.plaza ? [c.plaza.x + 9, c.plaza.y + 2] : null,
       lv: 0,
-      pay: Math.round(k * p * 1.25 + 40),
+      pay: Math.round(k * needPay(t)),
     };
   },
   openAt(x, y, r) {
@@ -258,6 +263,8 @@ const M = {
         b: J ? [] : [['t' + i, 'Accetta']],
       })),
     });
+    const wait = Math.max(1, Math.ceil((RENEW - (this.now - m.offers.t)) / 60000));
+    el.push({ k: 'p', x: `Nuovi incarichi fra ${wait} ${wait === 1 ? 'minuto' : 'minuti'}, in tutte le città.` });
     if (W.length)
       el.push(
         { k: 'p', x: 'Ricercati: porta l’impianto cranico a un agente CromiaSec.' },

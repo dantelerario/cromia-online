@@ -61,6 +61,35 @@ const SW = Math.ceil(MAP_W / SECTOR),
   SH = Math.ceil(MAP_H / SECTOR);
 const key = (x, y) => y * MAP_W + x;
 
+// Ritmo del combattimento: punti l'ora a ogni livello di abilità, contro un avversario alla pari.
+// Da 45 si arriva a 70 in circa un'ora di combattimento continuo, a 90 in circa cinque, a 100 in circa quindici.
+const PACE = [
+  [0, 180],
+  [30, 75],
+  [40, 48],
+  [50, 36],
+  [60, 27],
+  [70, 16],
+  [80, 5.5],
+  [90, 1.9],
+  [95, 1],
+  [100, 0.55],
+  [120, 0.3],
+];
+export function pace(v) {
+  let i = 1;
+  while (i < PACE.length - 1 && v > PACE[i][0]) i++;
+  const [a, x] = PACE[i - 1],
+    [b, y] = PACE[i];
+  return x * (y / x) ** clamp((v - a) / (b - a), 0, 1);
+}
+// arma di partenza di chi non combatte per mestiere. Lo stiletto resta nello zaino: per borseggiare servono le mani libere
+const MILD = {
+  tecnico: ['maul', 'maces'],
+  synther: ['knuckles', 'maces'],
+  dronista: ['qstaff', 'maces'],
+  ombra: ['kryss', 'fencing'],
+};
 export const DEFAULTS = {
   skillGain: 1,
   statGain: 1.5,
@@ -848,19 +877,23 @@ export class World {
   }
 
   // Prova di abilità con crescita (formula classica: più sei alto e più è facile, meno impari)
-  check(m, k, min, max, noGain, f) {
+  // sec: per ciò che si impara combattendo, quanti secondi di combattimento vale la prova
+  check(m, k, min, max, noGain, f, sec) {
     const v = this.skill(m, k);
     if (v < min) return false;
-    if (v >= max) return true;
+    if (v >= max) {
+      if (sec && !noGain) this.gain(m, k, 1, true, f, sec);
+      return true;
+    }
     const c = (v - min) / (max - min),
       ok = Math.random() < c;
-    if (!noGain) this.gain(m, k, c, ok, f);
+    if (!noGain) this.gain(m, k, c, ok, f, sec);
     return ok;
   }
-  checkP(m, k, c) {
+  checkP(m, k, c, sec) {
     c = clamp(c, 0, 1);
     const ok = Math.random() < c;
-    this.gain(m, k, c, ok);
+    this.gain(m, k, c, ok, 1, sec);
     return ok;
   }
   total(m) {
@@ -868,17 +901,29 @@ export class World {
     for (const k of SKILL_IDS) t += m.skills[k] || 0;
     return t;
   }
-  gain(m, k, c, ok, f = 1) {
+  // c: quanto era facile. Con sec si segue il ritmo del combattimento, che non dipende da quanto è lenta l'arma;
+  // senza, la formula classica dei mestieri
+  gain(m, k, c, ok, f = 1, sec = 0) {
     if (!m.pl || m.dead) return;
     const v = this.skill(m, k),
       tot = this.total(m),
       cap = this.capOf(m, k);
-    let g = ((SKILL_CAP - tot) / SKILL_CAP + (100 - v) / 100) / 2;
-    g = (g + (1 - c) * (ok ? 0.5 : 0.2)) / 2;
-    g = Math.max(0.01, g) * this.cfg.skillGain;
+    let g;
+    if (sec) g = ((pace(v) * sec) / 360) * (1.5 - c);
+    else {
+      g = ((SKILL_CAP - tot) / SKILL_CAP + (100 - v) / 100) / 2;
+      g = Math.max(0.01, (g + (1 - c) * (ok ? 0.5 : 0.2)) / 2);
+    }
+    g *= this.cfg.skillGain;
     const lock = m.locks[k] || 0;
-    if (lock === 0 && v < cap && (v < 10 || Math.random() < g * f)) {
-      let add = v < 10 ? rnd(1, 4) / 10 : 0.1;
+    // un programma che costa mezzo minuto di banda può valere più di un decimo di punto
+    const n = sec
+      ? Math.min(10, Math.floor(g * f) + (Math.random() < (g * f) % 1 ? 1 : 0))
+      : Math.random() < g * f
+        ? 1
+        : 0;
+    if (lock === 0 && v < cap && (v < 10 || n)) {
+      let add = v < 10 ? rnd(1, 4) / 10 : n / 10;
       if (tot + add > SKILL_CAP) {
         const down = SKILL_IDS.find((q) => q !== k && m.locks[q] === 1 && (m.skills[q] || 0) >= add);
         if (down) {
@@ -895,9 +940,10 @@ export class World {
         }
       }
     }
-    const w = SKILLS[k].g;
+    const w = SKILLS[k].g,
+      sf = sec ? clamp(sec / 2.5, 0.3, 2.5) : 1;
     ['str', 'dex', 'int'].forEach((q, i) => {
-      if (Math.random() < (w[i] / 33.3) * this.cfg.statGain * f) this.gainStat(m, q);
+      if (Math.random() < (w[i] / 33.3) * this.cfg.statGain * f * sf) this.gainStat(m, q);
     });
   }
   gainStat(m, k) {
@@ -1470,7 +1516,7 @@ export class World {
       maces: () => arm('club'),
       fencing: () => arm('kryss'),
       guns: () => {
-        arm('pistol');
+        arm('mpistol');
         g('ammo', 100);
       },
       parry: () => arm('buckler'),
@@ -1481,7 +1527,7 @@ export class World {
       hacking: () => {
         const d = this.item('deck', {
           bl: 1,
-          sp: ['clumsy', 'heal', 'arrow', 'night', 'weaken', 'harm', 'cure', 'fireball'],
+          sp: ['clumsy', 'heal', 'arrow', 'night', 'weaken', 'harm', 'cure', 'reactive'],
         });
         this.giveItem(m, d);
         for (const r of ['silic', 'biogel', 'isolante', 'nanofluid', 'radice', 'neurotox', 'fibra', 'litio']) g(r, 30);
@@ -1540,7 +1586,15 @@ export class World {
         T[k]();
         if (['swords', 'maces', 'fencing', 'guns'].includes(k)) armed = true;
       }
-    if (!armed) g('knife', 1, { bl: 1 });
+    // chi vive d'altro ha comunque un'arma adatta e quel minimo per cavarsela con le creature più deboli
+    if (!armed && !sk.hacking) {
+      const [t, k] = MILD[profOf(sk)] || ['knife', 'fencing'],
+        ok = m.str >= ITEMS[t].wp.str;
+      if (ok && t !== 'kryss') arm(t);
+      else g(ok ? t : 'knife', 1, { bl: 1 });
+      sk[ok ? k : 'fencing'] = 20;
+      sk.tactics = Math.max(sk.tactics || 0, 15);
+    } else if (!armed) g('knife', 1, { bl: 1 });
   }
   play(s, id) {
     const m = this.players.get(id);

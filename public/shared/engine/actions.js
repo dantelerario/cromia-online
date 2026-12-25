@@ -935,7 +935,7 @@ const M = {
       } else this.sys(m, 'Non riesci a neutralizzare la tossina.');
       return;
     }
-    const c = clamp((h + 10) / 100 - b.slips * 0.02, 0.05, 1);
+    const c = clamp((h + 30) / 115 - b.slips * 0.02, 0.05, 1);
     this.check(m, k2, 0, 120);
     if (this.checkP(m, k1, c)) {
       let n = a / 5 + h / 5 + 3 + Math.random() * (h * 0.3 + 7);

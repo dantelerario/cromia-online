@@ -65,6 +65,10 @@ const M = {
     for (const r of sp.regs) need[r] = (need[r] || 0) + 1;
     return Object.entries(need).every(([r, n]) => this.count(m, r) >= n);
   },
+  // Fra un programma e l'altro il cyberdeck si raffredda: chi è alle prime armi aspetta di più, a 100 bastano 0,4 secondi
+  cooling(m) {
+    return 400 + Math.max(0, 100 - this.skill(m, 'hacking')) * 30;
+  },
   // Schermatura: quanto spesso il colpo non interrompe. Conta chi conosce la rete, non basta lanciarla
   guardCast(m) {
     return m.pl
@@ -113,7 +117,9 @@ const M = {
         for (const g of sp.regs) this.consume(m, g, 1);
       }
       const circ = shard ? Math.max(1, sp.c - 2) : sp.c;
-      if (!this.check(m, 'hacking', circleMin(circ), circleMax(circ))) {
+      // quanto combattimento vale: il lancio, più il tempo per riavere la banda con la ricarica neurale
+      m.castSec = (castMs(circ) + this.cooling(m)) / 1000 + (sp.mana * this.manaMs(m)) / 2000;
+      if (!this.check(m, 'hacking', circleMin(circ), circleMax(circ), false, 1, m.castSec)) {
         this.sys(m, 'Il programma va in errore.');
         this.fx('fizzle', { x: m.x, y: m.y });
         this.snd(m, 'fizzle');
@@ -123,7 +129,7 @@ const M = {
       }
       m.mana -= sp.mana;
       m.dSt = true;
-      m.nextCast = this.now + 400;
+      m.nextCast = this.now + this.cooling(m);
       this.runSpell(m, sp, r || { m, x: m.x, y: m.y });
     };
     if (sp.tg === 'none') go(null);
@@ -139,7 +145,7 @@ const M = {
     const e = this.skill(m, 'evalint'),
       r = this.skill(t, 'resist'),
       h = this.skill(m, 'hacking');
-    this.check(m, 'evalint', 0, 120);
+    if (m.pl) this.gain(m, 'evalint', e / 120, true, 1, m.castSec || 3);
     let s = e > r ? 1 + (e - r) / 500 : 1 + (e - r) / 200;
     s += (h - 100) / 400;
     if (!t.pl && m.pl) s *= 2;

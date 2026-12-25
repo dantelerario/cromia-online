@@ -5,7 +5,7 @@ export const PROFS = {
     str: 35,
     dex: 20,
     int: 10,
-    s: { swords: 40, tactics: 30, healing: 30 },
+    s: { swords: 45, tactics: 40, healing: 15 },
     d: 'Lame, tattica e bende. Il modo più diretto di sopravvivere.',
     show: ['rh', 'cutlass', 0x9aa4b8],
   },
@@ -23,9 +23,9 @@ export const PROFS = {
     str: 25,
     dex: 30,
     int: 10,
-    s: { guns: 45, tactics: 30, healing: 25 },
+    s: { guns: 50, tactics: 40, healing: 10 },
     d: 'Colpisce da lontano, ma le munizioni costano.',
-    show: ['rh', 'pistol', 0x9aa4b8],
+    show: ['rh', 'mpistol', 0x9aa4b8],
   },
   tecnico: {
     n: 'Tecnico',
@@ -93,7 +93,7 @@ export function profOf(skills) {
 }
 
 // Barra rapida già pronta: prima i programmi, poi le abilità che si attivano, gli attrezzi e infine cure e scorte.
-const SPELLS = ['arrow', 'harm', 'fireball', 'heal', 'cure', 'weaken', 'clumsy'],
+const SPELLS = ['arrow', 'harm', 'fireball', 'heal', 'cure', 'reactive', 'weaken', 'clumsy'],
   TOOLS = [
     'keytar',
     'drumpad',
@@ -110,7 +110,7 @@ const SPELLS = ['arrow', 'harm', 'fireball', 'heal', 'cure', 'weaken', 'clumsy']
     'rod',
     'lockpick',
   ],
-  STOCK = ['medikit', 'ration', 'torch'],
+  STOCK = ['kryss', 'medikit', 'ration', 'torch'],
   // utili ma non in una barra: si usano di rado, o passano da un attrezzo che c'è già
   LESS = new Set(['inscribe', 'camping', 'carto', 'armslore', 'itemid', 'herding']);
 // has(oggetto) dice se lo possiede, knows(programma) se è installato, use(abilità) se si attiva

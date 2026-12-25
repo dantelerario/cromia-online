@@ -1030,8 +1030,8 @@ export default (W) => {
     startGear.call(this, m, ...a);
     if (this.cfg.young !== false && this.cfg.extras !== false) m.yg = 1;
   };
-  P.gain = function gn(m, k, c, ok, f = 1) {
-    return gain.call(this, m, k, c, ok, this.goldLeft(m) ? f * 1.5 : f);
+  P.gain = function gn(m, k, c, ok, f = 1, sec) {
+    return gain.call(this, m, k, c, ok, this.goldLeft(m) ? f * 1.5 : f, sec);
   };
   P.statPkt = function sp(m) {
     const p = statPkt.call(this, m),

@@ -53,7 +53,7 @@ add('smith', 'Scudi', [
 ]);
 
 add('gunsmith', 'Munizioni', [
-  ['ammo', g(1), [0, 40], { n: 5 }], ['cell', { ingot: 1, circuit: 1 }, [20, 60], { n: 10 }],
+  ['ammo', g(1), [0, 40], { n: 4 }], ['cell', { ingot: 1, circuit: 1 }, [20, 60], { n: 10 }],
 ]);
 add('gunsmith', 'Tiro silenzioso', [
   ['arrow', { polymer: 1, ingot: 1 }, [0, 40], { n: 5 }], ['bow', { polymer: 7, spring: 1 }, [30, 70]], ['xbow', { polymer: 7, ingot: 4, spring: 1 }, [60, 100]],
