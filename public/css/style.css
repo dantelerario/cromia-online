@@ -39,6 +39,7 @@ button:disabled{cursor:default;opacity:.4}
 .radbox{position:absolute;right:12px;top:12px;width:154px;text-align:right}
 .radar{display:block;width:152px;height:152px;border:1px solid var(--line);cursor:pointer;image-rendering:pixelated;clip-path:polygon(0 0,calc(100% - 16px) 0,100% 16px,100% 100%,16px 100%,0 calc(100% - 16px))}
 .reg{margin-top:5px;font-size:12px;text-shadow:0 1px 3px #000,0 0 6px #000}.reg b{display:block;font-size:14px}.reg span{color:var(--dim)}
+.perf{margin-top:6px;padding:4px 7px;background:rgba(10,5,22,.82);border:1px solid var(--line);font-size:11px;line-height:1.45;font-variant-numeric:tabular-nums;pointer-events:none}.perf div{display:flex;justify-content:space-between;gap:6px}.perf span{color:var(--dim)}.perf b{font-weight:600}.perf .low b{color:var(--am)}
 .trk{font-size:12px;color:#c8a0ff;text-shadow:0 1px 3px #000;opacity:0;height:0}.trk.on{animation:trk 6.5s ease}@keyframes trk{0%{opacity:0;height:0}8%,80%{opacity:.95;height:17px}100%{opacity:0;height:0}}
 .jobbox{margin-top:8px;text-align:right;text-shadow:0 1px 3px #000,0 0 6px #000;font-size:12px;border-right:3px solid #ffe14d;padding:6px 9px;background:rgba(14,8,28,.78)}.jobbox:empty{display:none}.jobbox b{display:block;font-size:13px;color:#ffe14d;line-height:1.25}.jobbox small{display:block;color:var(--ink);margin:3px 0 5px;line-height:1.35;font-size:11.5px}.jobbox span{color:var(--dim)}.jobbox.new{animation:jobn .9s ease}@keyframes jobn{0%{opacity:0;transform:translateX(14px)}100%{opacity:1;transform:none}}
 .jobbox.story{border-color:#40f0ff}.jobbox.story b{color:#7af4ff}.jobbox.story .jbar i{background:#40f0ff}.jobbox.ev{border-color:#ff9a3a}.jobbox.ev b{color:#ffb86a}
@@ -236,7 +237,7 @@ select option{background:#130b24}
 }
 /* di traverso e abbastanza largo: barra su una riga, tutto più basso */
 @media (pointer:coarse) and (max-height:600px) and (orientation:landscape){
-.news,.dash,.swbox{top:var(--t)}.guide,.guide.new{top:var(--t);left:calc(var(--l) + 158px);right:calc(var(--r) + 110px);width:auto;transform:none;animation:none}.guided .buffs{top:calc(var(--t) + 114px);left:var(--l);max-width:152px}.news{max-width:calc(100vw - 300px)}
+.news,.dash,.swbox{top:var(--t)}.perf{padding:2px 6px;line-height:1.35}.perf div:nth-child(3),.perf div:nth-child(4),.perf div:nth-child(6){display:none}.guide,.guide.new{top:var(--t);left:calc(var(--l) + 158px);right:calc(var(--r) + 110px);width:auto;transform:none;animation:none}.guided .buffs{top:calc(var(--t) + 114px);left:var(--l);max-width:152px}.news{max-width:calc(100vw - 300px)}
 .ptybox{top:calc(var(--t) + 104px)}.banner{top:30%}.chat{width:min(34vw,270px)}.log{max-height:72px}.castbar{top:calc(50% + 56px)}.guided .log{max-height:min(72px,calc(100vh - 315px))}
 .dockbar.open{grid-template-columns:repeat(4,minmax(96px,1fr))}
 }

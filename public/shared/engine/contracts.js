@@ -477,20 +477,18 @@ const M = {
     for (const q of N.slice(0, -1)) for (let i = 0; i < q[1]; i++) L.push(q[0]);
     L.length = Math.max(0, Math.min(L.length, left - 1));
     const put = (t, o) => {
-      const p = this.openAt(J.to[0] + rnd(-4, 4), J.to[1] + rnd(-4, 4), 5);
-      if (!p) return null;
+      // il punto del nido è libero per certo: se attorno è fitto si parte da lì, così il conto dei bersagli torna sempre
+      const p = this.openAt(J.to[0] + rnd(-4, 4), J.to[1] + rnd(-4, 4), 5) || J.to;
       const q = this.spawnMob(t, p[0], p[1], { home: J.to, job: m.id, ...o });
       J.mobs.push(q.id);
       return q;
     };
     for (const t of L) put(t);
     const b = put(N.at(-1), { boss: 1 });
-    if (b) {
-      b.name = J.boss;
-      b.title = 'capobanda';
-      b.maxHits = b.hits = Math.round(b.maxHits * 1.6);
-      this.mobChanged(b);
-    }
+    b.name = J.boss;
+    b.title = 'capobanda';
+    b.maxHits = b.hits = Math.round(b.maxHits * 1.6);
+    this.mobChanged(b);
   },
   jobKill(t, D) {
     const P = new Set();

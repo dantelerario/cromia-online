@@ -361,6 +361,12 @@ const M = {
       if (this.credits(m) > g.cr) return this.guideDo(m, 'loot');
       g.cr = Math.min(g.cr, this.credits(m)); // se intanto spende, si riparte da lì
     }
+    // il drone da vendere è andato distrutto per strada: se ne collega un altro
+    if (st.do === 'petsell' && !this.pets(m).length && ![...this.limbo.values()].some((o) => o.owner === m.id)) {
+      g.i--;
+      this.sys(m, 'Il tuo drone non c’è più. Nessun problema: collegane un altro.', GREEN);
+      return this.guideEnter(m);
+    }
     if (st.spawn && g.to && cheb(m.x, m.y, ...g.to) < 26) {
       g.mobs = (g.mobs || []).filter((i) => this.mobs.has(i) && !this.mobs.get(i).owner);
       while (g.mobs.length < st.need - g.n + 1) {

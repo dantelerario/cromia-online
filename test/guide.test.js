@@ -90,6 +90,7 @@ const DO = {
     b.at(...g.to);
     const v = vendor(b, ['garage', 'provision']),
       o = b.w.pets(b.m)[0];
+    if (!o) return b.w.run(1000); // capita che per strada lo distruggano
     b.w.teleport(o, v.x + 1, v.y);
     choose(b, v, 'petsell');
     b.target({ mob: o.id });
@@ -132,6 +133,20 @@ for (const prof of Object.keys(PROFS).filter((k) => k !== 'libero'))
     assert.ok(b.last('story')?.n, 'poi comincia la trama');
     assert.deepEqual(w.errors, []);
   });
+
+test('se il drone va distrutto prima della vendita, la guida torna a farne collegare un altro', () => {
+  const { w, b, m } = start('dronista');
+  for (let i = 0; i < 60 && w.guideSteps(m)[m.gd.i].do !== 'petsell'; i++) {
+    DO[w.guideSteps(m)[m.gd.i].do](b, b.last('guide'));
+    step(b);
+  }
+  assert.ok(w.pets(m).length);
+  w.kill(w.pets(m)[0], null);
+  w.run(2000);
+  assert.equal(w.guideSteps(m)[m.gd.i].do, 'tame');
+  assert.match(b.last('guide').x, /droni vespa/);
+  assert.deepEqual(w.errors, []);
+});
 
 test('la guida parte in ogni città, si salta e si riapre', () => {
   for (const c of CITIES.filter((q) => q.guard))

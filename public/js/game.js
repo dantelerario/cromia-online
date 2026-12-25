@@ -17,6 +17,7 @@ import { ITEMS } from '../shared/items.js';
 import { SPELLS } from '../shared/spells.js';
 import { STATICS } from '../shared/map.js';
 import { Renderer } from './render.js';
+import { Meter } from './detail.js';
 import { UI } from './ui.js';
 import { MOBS } from '../shared/mobs.js';
 import { strike } from '../shared/sounds.js';
@@ -78,6 +79,8 @@ export class Game {
     this.last = {};
     this.log = [];
     this.heard = new Set();
+    this.cost = 0;
+    this.meter = new Meter();
     this.r = new Renderer(this, dom.view, dom.ov);
     this.ui = new UI(this);
     this.sound.onplay = (k, n) => this.ui.track(n);
@@ -85,6 +88,9 @@ export class Game {
     this.run = true;
     const loop = () => {
       if (!this.run) return;
+      const t = performance.now(),
+        was = this.loopT || t;
+      this.loopT = t;
       try {
         this.frame();
       } catch (e) {
@@ -92,6 +98,12 @@ export class Game {
           this.errN = this.errN || 1;
           console.error(e);
         }
+      }
+      this.cost = performance.now() - t;
+      if (this.opt.perf) this.meter.add(t - was, this.cost);
+      if ((this.opt.perf || this.ui.perfEl) && t > (this.perfT || 0)) {
+        this.perfT = t + 500;
+        this.ui.perf(this.meter.read());
       }
       this.raf = requestAnimationFrame(loop);
     };

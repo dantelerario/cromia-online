@@ -1723,6 +1723,11 @@ export class UI {
       case 'opt':
         this.toggle('opt', () => this.options());
         break;
+      case 'perf':
+        g.opt.perf = !g.opt.perf;
+        g.opt.save();
+        this.perf();
+        break;
       case 'diary':
         if (this.wins.has('gdiary')) this.close('gdiary');
         else g.send({ t: 'diary' });
@@ -2318,6 +2323,33 @@ export class UI {
     Object.assign(w, { me, ot, acc });
   }
 
+  // ------------------------------------------------------------------ prestazioni
+  // m: misure dell'ultimo mezzo secondo
+  perf(m) {
+    const g = this.g,
+      n = (v) => v.toFixed(1).replace('.', ',');
+    if (!g.opt.perf) {
+      this.perfEl?.remove();
+      this.perfEl = null;
+      return;
+    }
+    if (!this.perfEl) this.regEl.after((this.perfEl = h('div', { class: 'perf' })));
+    if (!m) return;
+    const { dens, detail, D } = g.r,
+      i = dens.indexOf(D),
+      row = (a, b, c) => h('div', { class: c || '' }, h('span', {}, a), h('b', {}, b));
+    this.perfEl.replaceChildren(
+      row('FPS', `${Math.round(m.fps)}`, m.fps < 30 ? 'low' : ''),
+      row('Fotogr.', `${n(m.ms)} ms`),
+      row('Peggiore', `${n(m.worst)} ms`),
+      row('Calcolo', `${n(m.cost)} ms`),
+      row('Latenza', g.net.lag != null ? `${g.net.lag} ms` : g.net.world ? 'locale' : '…'),
+      row(
+        'Dettaglio',
+        g.opt.hd ? 'fisso' : !detail.level || i <= 0 ? 'pieno' : i === dens.length - 1 ? 'basso' : 'medio',
+      ),
+    );
+  }
   // ------------------------------------------------------------------ mappa e radar
   tick() {
     this.drawRadar();
@@ -2446,7 +2478,7 @@ export class UI {
               onchange: (e) => {
                 o.hd = +e.target.value;
                 o.save();
-                g.r.auto = 1;
+                g.r.detail.reset();
                 g.r.resize();
               },
             },
@@ -2468,6 +2500,7 @@ export class UI {
           ck('Corri sempre', 'alwaysRun'),
           ck('Apri le porte camminando', 'autodoor'),
           ck('Avvicinati da solo a chi attacchi', 'approach'),
+          ck('Riquadro prestazioni: FPS, tempo, latenza', 'perf'),
         ),
         h(
           'div',

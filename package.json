@@ -5,8 +5,8 @@
   "type": "module",
   "scripts": {
     "start": "node server/server.js",
-    "test": "node --test test/engine.test.js test/world.test.js test/server.test.js test/browser.test.js test/interface.test.js test/models.test.js test/locomotion.test.js test/sound.test.js test/life.test.js test/story.test.js test/novita.test.js test/classic.test.js test/guide.test.js test/chase.test.js test/balance.test.js",
-    "format": "prettier --write server public/shared/engine public/js/{game,ui,main,net,classicui,desk,drive,chase,keys}.js"
+    "test": "node --test test/engine.test.js test/world.test.js test/server.test.js test/browser.test.js test/interface.test.js test/detail.test.js test/models.test.js test/locomotion.test.js test/sound.test.js test/life.test.js test/story.test.js test/novita.test.js test/classic.test.js test/guide.test.js test/chase.test.js test/balance.test.js",
+    "format": "prettier --write server public/shared/engine public/js/{game,ui,main,net,classicui,desk,drive,chase,keys,still,detail}.js"
   },
   "engines": {
     "node": ">=20"

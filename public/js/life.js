@@ -34,7 +34,7 @@ export class Life {
   }
   // ogni figura entra nella lista della scena con la propria profondità
   collect(now) {
-    const r = this.r; for (const o of this.L) { const X = r.sx(o.x, o.y), Y = r.sy(o.x, o.y), z = o.z * UP; if (X < -60 || X > r.vw + 60 || Y - z < -60 || Y > r.vh + 80) continue; r.list.push([o.k === 'flk' || o.z > 5 ? 9e6 : o.x + o.y + 0.02, { fn: (W, E) => this[o.k](W, E, o, X, Y, Y - z, now) }, 0, 0, 1]); if (o.k === 'post') { r.light(o.x - 0.5, o.y - 0.5, 1.7, o.c, 0.6); } }
+    const r = this.r; for (const o of this.L) { const X = r.sx(o.x, o.y), Y = r.sy(o.x, o.y), z = o.z * UP; if (X < -60 || X > r.vw + 60 || Y - z < -60 || Y > r.vh + 80) continue; r.list.push([o.k === 'flk' || o.z > 5 ? 9e6 : o.x + o.y + 0.02, { fn: (W, E) => this[o.k](W, E, o, X, Y, Y - z, now), box: [X - 40, Y - z - 40, 80, z + 60] }, 0, 0, 1]); if (o.k === 'post') { r.light(o.x - 0.5, o.y - 0.5, 1.7, o.c, 0.6); } }
   }
   // in volo: corpo, coda e due ali piene che battono, in vera prospettiva isometrica. a direzione, s taglia, f battito da -1 a 1
   bird(W, X, Y, a, s, f, body, wing) {
@@ -58,10 +58,12 @@ export class Life {
     if (HARD.has(g)) { const lineV = (Y) => { for (let i = -3; i <= 3; i++) if (at(x + i, Y) === G.LINE_V) return true; return false; }, lineH = (X) => { for (let i = -3; i <= 3; i++) if (at(X, y + i) === G.LINE_H) return true; return false; }; let zv = 0, zh = 0; if (lineV(y)) { for (const s of [-1, 1]) if (!lineV(y + s) && HARD.has(at(x, y + s))) zv = 1; } if (lineH(x)) { for (const s of [-1, 1]) if (!lineH(x + s) && HARD.has(at(x + s, y))) zh = 1; } v = zv && !zh ? 1 : zh && !zv ? 2 : h < 0.006 ? 3 : h < 0.02 ? 4 : 0; }
     else if (g === G.SIDEWALK) { const e = HARD.has(at(x + 1, y)) || HARD.has(at(x - 1, y)) || HARD.has(at(x, y + 1)) || HARD.has(at(x, y - 1)); v = map.s(x, y) ? 0 : e && (x * 5 + y * 3) % 17 === 0 ? 5 : h < 0.03 ? 6 : h < 0.05 ? 7 : 0; } this.deco.set(k, v); return v;
   }
-  street(W, x, y, now, dark) {
+  // sbuffi dai tombini
+  steam(x, y, dark) { if (this.kind(this.r.g.map, x, y) === 3 && R() < 0.09 + dark * 0.05) this.r.fx.part(x + 0.5 + (R() - 0.5) * 0.3, y + 0.5 + (R() - 0.5) * 0.3, 2, 0.12, -0.12, 13 + R() * 10, 2300, 0xb8b4d0, 0.7 + R() * 0.5, -3, 'smoke'); }
+  street(W, x, y) {
     const v = this.kind(this.r.g.map, x, y); if (!v) return; const r = this.r, X = r.sx(x, y), Y = r.sy(x, y), h = hash2(x, y, 92), P = (a, b) => [X + (a - b) * 22, Y + (a + b) * 11], quad = (a, b, c, d) => { W.beginPath(); W.moveTo(...P(a, b)); W.lineTo(...P(c, b)); W.lineTo(...P(c, d)); W.lineTo(...P(a, d)); W.closePath(); W.fill(); };
     if (v < 3) { W.fillStyle = '#c8c4dc'; W.globalAlpha = 0.34 + h * 0.2; if (v === 1) { quad(0.06, 0, 0.36, 1); quad(0.56, 0, 0.86, 1); } else { quad(0, 0.06, 1, 0.36); quad(0, 0.56, 1, 0.86); } W.globalAlpha = 1; return; }
-    if (v === 3) { const C = Y + 11; W.globalAlpha = 0.9; W.fillStyle = '#1a1826'; W.beginPath(); W.ellipse(X, C, 10, 5, 0, 0, 7); W.fill(); W.strokeStyle = '#4a4860'; W.lineWidth = 1; W.beginPath(); W.ellipse(X, C, 9, 4.4, 0, 0, 7); W.stroke(); for (let i = -2; i <= 2; i++) { W.beginPath(); W.moveTo(X - 6, C + i * 1.4); W.lineTo(X + 6, C + i * 1.4); W.stroke(); } W.globalAlpha = 1; if (R() < 0.09 + dark * 0.05) r.fx.part(x + 0.5 + (R() - 0.5) * 0.3, y + 0.5 + (R() - 0.5) * 0.3, 2, 0.12, -0.12, 13 + R() * 10, 2300, 0xb8b4d0, 0.7 + R() * 0.5, -3, 'smoke'); return; }
+    if (v === 3) { const C = Y + 11; W.globalAlpha = 0.9; W.fillStyle = '#1a1826'; W.beginPath(); W.ellipse(X, C, 10, 5, 0, 0, 7); W.fill(); W.strokeStyle = '#4a4860'; W.lineWidth = 1; W.beginPath(); W.ellipse(X, C, 9, 4.4, 0, 0, 7); W.stroke(); for (let i = -2; i <= 2; i++) { W.beginPath(); W.moveTo(X - 6, C + i * 1.4); W.lineTo(X + 6, C + i * 1.4); W.stroke(); } W.globalAlpha = 1; return; }
     if (v === 4) { W.globalAlpha = 0.28; W.fillStyle = '#07050f'; W.beginPath(); W.ellipse(X + (h - 0.5) * 12, Y + 11, 6 + h * 8, 3 + h * 3, h, 0, 7); W.fill(); W.globalAlpha = 1; return; }
     if (v === 5) { W.fillStyle = '#0e0c18'; quad(0.2, 0.3, 0.8, 0.7); W.strokeStyle = '#5a5870'; W.lineWidth = 0.8; for (let i = 0; i < 5; i++) { W.beginPath(); W.moveTo(...P(0.26 + i * 0.12, 0.32)); W.lineTo(...P(0.26 + i * 0.12, 0.68)); W.stroke(); } return; }
     if (v === 6) { const [a, b] = P(0.3 + h * 0.4, 0.4); W.fillStyle = ['#d8d4e4', '#e8d0b8', '#b8d0e0'][floor(h * 3)]; W.globalAlpha = 0.8; W.save(); W.translate(a, b); W.rotate(h * 6); W.fillRect(-3, -1.6, 6, 3.2); W.fillStyle = '#6a6480'; W.fillRect(-2, -0.7, 4, 0.5); W.fillRect(-2, 0.3, 3, 0.5); W.restore(); W.globalAlpha = 1; return; }

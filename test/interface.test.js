@@ -38,6 +38,7 @@ const layout = (q) =>
         '.stat',
         '.radar',
         '.reg',
+        '.perf',
         '.chat',
         '.slot',
         '.warbtn',
@@ -119,6 +120,16 @@ test('telefono: pulsanti da dito, niente sovrapposizioni, negozio usabile in ogn
       await p.locator('.shopf .pri').tap();
       await q.until((g, cr) => g.st.cr < cr, cr);
     }
+    // il riquadro delle prestazioni trova posto in ogni formato
+    await shut(q);
+    await q.see((g) => g.ui.act('perf'));
+    for (const f of PHONES) {
+      await p.setViewportSize(phone(f).viewport);
+      await p.locator('.perf div').first().waitFor();
+      await wait(300);
+      assert.deepEqual(await layout(q), [], `${f}: con le prestazioni`);
+    }
+    await q.see((g) => g.ui.act('perf'));
     // con un bersaglio da scegliere i pulsanti cambiano mestiere
     await q.see((g) => g.send({ t: 'usetype', i: 'medikit' }));
     await p.getByRole('button', { name: 'Su di me' }).waitFor();
@@ -203,6 +214,58 @@ test('negozio con danno e confronto, finestre che si chiudono da lontano, regist
     await q.see((g) => g.ui.keysWin());
     await p.getByRole('button', { name: 'Ripristina i tasti' }).click();
     assert.equal(await p.locator('[data-key=skills]').innerText(), 'K');
+    assert.deepEqual(q.errs, []);
+  } catch (e) {
+    await q.report(t);
+    throw e;
+  } finally {
+    await b.close();
+    srv.clean();
+  }
+});
+
+test('prestazioni: riquadro con FPS, tempo e latenza, e pochi disegni per fotogramma in piazza', async (t) => {
+  const b = await browser(t);
+  if (!b) return;
+  const srv = await new Server().start(),
+    q = await Player.open(b, srv.port),
+    p = q.p;
+  try {
+    await q.join('primo', 'Samurai', 'Alfa');
+    await p.keyboard.press('Backquote');
+    const row = (n) => p.locator('.perf div', { hasText: n }).locator('b').innerText();
+    await p.locator('.perf div').first().waitFor();
+    assert.match(await row('FPS'), /^\d+$/);
+    assert.match(await row('Fotogr'), /^\d+,\d ms$/);
+    await q.until((g) => g.net.lag != null);
+    await wait(700);
+    assert.match(await row('Latenza'), /^\d+ ms$/);
+    await p.keyboard.press('Backquote');
+    await p.locator('.perf').waitFor({ state: 'detached' });
+
+    // in piazza la 2.1.0 ne faceva circa 660: terreno, luci e ombre fermi ora stanno su tele già pronte
+    await wait(3000);
+    const n = await q.see(async (g) => {
+      const P = CanvasRenderingContext2D.prototype,
+        old = P.drawImage;
+      let n = 0,
+        frames = 0;
+      P.drawImage = function (...a) {
+        n++;
+        return old.apply(this, a);
+      };
+      const d = g.r.draw;
+      g.r.draw = function (x) {
+        frames++;
+        d.call(this, x);
+      };
+      await new Promise((k) => setTimeout(k, 4000));
+      P.drawImage = old;
+      delete g.r.draw;
+      return Math.round(n / frames);
+    });
+    t.diagnostic(`${n} disegni per fotogramma`);
+    assert.ok(n > 40 && n < 360, `${n} disegni per fotogramma`);
     assert.deepEqual(q.errs, []);
   } catch (e) {
     await q.report(t);

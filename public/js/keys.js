@@ -33,6 +33,7 @@ export const ACTIONS = [
   ['opt', 'Opzioni', 'KeyO', 'Finestre'],
   ['help', 'Guida', 'KeyH', 'Finestre'],
   ['log', 'Registro grande', 'KeyJ', 'Finestre'],
+  ['perf', 'Prestazioni', 'Backquote', 'Finestre'],
   ...[1, 2, 3, 4, 5, 6, 7, 8, 9, 0].map((n, i) => [`hot${i}`, `Casella ${n}`, `Digit${n}`, 'Barra rapida']),
 ];
 // tasti che non si cambiano: le frecce per muoversi, B per lo zaino, F1–F10 per la barra
@@ -83,6 +84,7 @@ const NAMES = {
   Tab: 'Tab',
   Comma: ',',
   Period: '.',
+  Backquote: 'A sinistra dell’1',
   ShiftLeft: 'Maiusc',
   ShiftRight: 'Maiusc destro',
   Backspace: 'Backspace',
