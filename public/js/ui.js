@@ -396,6 +396,7 @@ export class UI {
       B('Cyberdeck', 'deck'),
       B('Mappa', 'map'),
       B('Diario', 'diary'),
+      B('Contatti', 'cont'),
       B('Opzioni', 'opt'),
       B('Guida', 'help'),
     );
@@ -479,6 +480,24 @@ export class UI {
   }
   focusChat() {
     this.chat.focus();
+  }
+  // riga già cominciata: resta solo da scrivere il testo
+  prefill(x) {
+    this.chat.value = x;
+    this.chat.focus();
+    this.chat.setSelectionRange(x.length, x.length);
+  }
+  // messaggio privato: un clic sulla riga prepara la risposta
+  private(m) {
+    this.journal(m.me ? `A ${m.n}: ${m.x}` : `${m.n} ti scrive: ${m.x}`, '#ff9af0');
+    const e = this.logEl.lastChild;
+    e.classList.add('pm');
+    e.title = `Scrivi a ${m.n}`;
+    e.onclick = () => this.prefill(`/m ${m.n} `);
+    if (m.me) return;
+    this.sfx('ui_chat');
+    if (this.chatEl.matches('.on')) return;
+    this.toast(`${m.n} ti scrive`);
   }
   blurChat() {
     if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
@@ -1783,6 +1802,10 @@ export class UI {
       case 'party':
         g.send({ t: 'party' });
         break;
+      case 'cont':
+        if (this.wins.has('gcont')) this.close('gcont');
+        else g.send({ t: 'cont' });
+        break;
       case 'loot':
         for (const [id, c] of [...this.conts].reverse())
           if (c.out) {
@@ -1823,6 +1846,18 @@ export class UI {
           q.x.split('\n').map((l) => h('p', {}, l)),
         ),
       face: (q) => this.face(q),
+      tabs: (q) =>
+        h(
+          'div',
+          { class: 'tabs', role: 'tablist' },
+          q.l.map(([b, x]) =>
+            h(
+              'button',
+              { role: 'tab', 'aria-selected': String(b === q.v), class: b === q.v ? 'on' : '', onclick: () => send(b) },
+              x,
+            ),
+          ),
+        ),
       kv: (q) =>
         h(
           'div',

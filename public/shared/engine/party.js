@@ -17,7 +17,9 @@ const M = {
     if (this.noVoice(m)) return;
     for (const i of p.ids) {
       const o = this.players.get(i);
-      if (o) this.sys(o, `[Gruppo] ${m.name}: ${x}`, '#7dc8ff');
+      if (!o || !this.hears(m, o)) continue;
+      this.sys(o, `[Gruppo] ${m.name}: ${x}`, '#7dc8ff');
+      this.earmark(this.sess(o), m, x, 'in gruppo');
     }
   },
   partyAll(p, x) {

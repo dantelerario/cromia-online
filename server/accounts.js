@@ -1,10 +1,14 @@
 // Account con password derivate da scrypt: sul disco non finisce mai la password in chiaro.
 import fs from 'node:fs';
-import { scrypt, randomBytes, timingSafeEqual } from 'node:crypto';
+import { scrypt, scryptSync, randomBytes, randomInt, timingSafeEqual } from 'node:crypto';
 import { promisify } from 'node:util';
 
 const kdf = promisify(scrypt);
 const FOREVER = 0;
+const SHORT = 'La password deve avere da 6 a 64 caratteri.',
+  fits = (p) => p.length >= 6 && p.length <= 64;
+// senza lettere che si confondono fra loro: va letta e ricopiata a mano
+const ABC = 'abcdefghjkmnpqrstuvwxyz23456789';
 export class Accounts {
   constructor(file) {
     this.file = file;
@@ -31,7 +35,7 @@ export class Accounts {
   async login(user, pass, auto, create) {
     const k = user.trim().toLowerCase();
     if (!/^[a-z0-9_.-]{3,20}$/.test(k)) return { k: 'auth', err: 'Account non valido: da 3 a 20 lettere o numeri.' };
-    if (pass.length < 6 || pass.length > 64) return { k: 'auth', err: 'La password deve avere da 6 a 64 caratteri.' };
+    if (!fits(pass)) return { k: 'auth', err: SHORT };
     if (!Object.hasOwn(this.d, k)) {
       if (!auto) return { k: 'auth', err: 'Account inesistente: chiedi a chi gestisce il server di aprirne uno.' };
       if (!create) return { k: 'new', err: `L’account «${k}» non esiste.` };
@@ -48,7 +52,34 @@ export class Accounts {
     if (!timingSafeEqual(h, Buffer.from(own.h, 'hex'))) return { k: 'auth', err: 'Password errata.' };
     const b = this.penalty(k, 'ban');
     if (b) return { k: 'ban', err: banText(b) };
-    return { name: k, admin: !!own.admin, mute: this.penalty(k, 'mute') };
+    return { name: k, admin: !!own.admin, mute: this.penalty(k, 'mute'), tmp: !!own.tmp };
+  }
+  // cambio chiesto da chi gioca: serve la password attuale
+  async setPass(k, old, pass) {
+    if (!Object.hasOwn(this.d, k)) return 'Account inesistente.';
+    if (!fits(pass)) return SHORT;
+    if (old === pass) return 'La password nuova è uguale a quella attuale.';
+    const own = this.d[k],
+      h = await kdf(old, Buffer.from(own.s, 'hex'), 32);
+    if (!timingSafeEqual(h, Buffer.from(own.h, 'hex'))) return 'La password attuale non è giusta.';
+    const salt = randomBytes(16),
+      n = await kdf(pass, salt, 32);
+    own.s = salt.toString('hex');
+    own.h = n.toString('hex');
+    delete own.tmp;
+    this.save();
+    return null;
+  }
+  // password persa: se ne crea una provvisoria, da cambiare al primo accesso. Si vede solo adesso
+  resetPass(k) {
+    const pass = Array.from({ length: 10 }, () => ABC[randomInt(ABC.length)]).join(''),
+      salt = randomBytes(16),
+      own = this.d[k];
+    own.s = salt.toString('hex');
+    own.h = scryptSync(pass, salt, 32).toString('hex');
+    own.tmp = 1;
+    this.save();
+    return pass;
   }
   async setAdmin(u) {
     const k = String(u || '').toLowerCase();

@@ -730,6 +730,12 @@ export class Game {
     this.ui.banner('INCARICO COMPLETATO', `${m.n}, ${m.pay} crediti`);
     if (this.me) this.r.fx.add({ k: 'boost', id: this.meId, x: this.me.x, y: this.me.y, w: '+' + m.pay });
   }
+  m_pm(m) {
+    this.ui.private(m);
+  }
+  m_chat(m) {
+    this.ui.prefill(m.x);
+  }
   m_pty(m) {
     this.party = m.l;
     this.ui.partyBox(m.l);

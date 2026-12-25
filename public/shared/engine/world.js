@@ -56,6 +56,7 @@ import installSwarm from './swarm.js';
 import installGigs from './gigs.js';
 import installGuide from './guide.js';
 import installMigrate from './migrate.js';
+import installContacts from './contacts.js';
 
 const SW = Math.ceil(MAP_W / SECTOR),
   SH = Math.ceil(MAP_H / SECTOR);
@@ -1416,6 +1417,8 @@ export class World {
       l,
       max: this.cfg.maxCharsPerAccount,
       v: VERSION,
+      // password provvisoria: prima di giocare va cambiata
+      pw: s.tmp ? 1 : undefined,
       cities: CITIES.filter((c) => c.guard).map((c) => ({ id: c.id, n: c.n })),
     });
     this.flush(s);
@@ -2028,6 +2031,9 @@ const HANDLERS = {
   party(w, m) {
     w.partyMenu(m);
   },
+  cont(w, m) {
+    w.contacts(m);
+  },
   vcall(w, m) {
     w.callVeh(m);
   },
@@ -2097,3 +2103,4 @@ installSwarm(World);
 installGigs(World);
 installGuide(World);
 installMigrate(World);
+installContacts(World);

@@ -247,3 +247,6 @@ select option{background:#130b24}
 @media (max-width:374px){.hotbar{grid-template-columns:repeat(5,40px)}.slot{width:40px}.stat{width:140px}.buffs{left:calc(var(--l) + 146px);max-width:calc(100vw - var(--l) - var(--r) - 258px)}}
 /* schermata iniziale e creazione */
 @media (max-width:820px),(pointer:coarse){.swr button{width:40px;height:40px}.strow button{width:40px;height:40px}.seg button,.profs button,.clist button,.back,#panel .btns button,.ask button,.big{min-height:40px}#panel input,#panel select{min-height:40px}.profs{grid-template-columns:repeat(2,1fr)}}
+/* --- 2.3.0: contatti, territori, arena, mercato --- */
+.log .pm{cursor:pointer;border-left:2px solid #ff9af0}.log .pm:hover{color:#fff!important}
+.gr small{white-space:pre-line}.passf{width:min(400px,100%);margin:0 auto;padding:14px 18px;background:rgba(14,8,28,.92);border:1px solid var(--line)}.passf .fld{margin:8px 0}

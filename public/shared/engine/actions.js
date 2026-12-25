@@ -28,18 +28,21 @@ const M = {
   say(m, x, k = 'say') {
     const r = k === 'yell' ? 30 : k === 'whisper' ? 2 : 14,
       mute = m.pl && this.noVoice(m);
-    for (const s of this.sessions)
-      if (s.mob && (!mute || s.mob === m) && cheb(s.mob.x, s.mob.y, m.x, m.y) <= r && this.canSee(s.mob, m))
-        this.out(s, {
-          t: 'say',
-          id: m.id,
-          x:
-            m.dead && s.mob !== m && !s.mob.dead && !(this.now < (s.mob.spiritUntil || 0))
-              ? x.replace(/\S/g, () => (chance(0.5) ? 'o' : 'O'))
-              : x,
-          k,
-          n: this.nameOf(m),
-        });
+    for (const s of this.sessions) {
+      if (!s.mob || (mute && s.mob !== m) || cheb(s.mob.x, s.mob.y, m.x, m.y) > r || !this.canSee(s.mob, m)) continue;
+      if (m.pl && !this.hears(m, s.mob)) continue;
+      this.out(s, {
+        t: 'say',
+        id: m.id,
+        x:
+          m.dead && s.mob !== m && !s.mob.dead && !(this.now < (s.mob.spiritUntil || 0))
+            ? x.replace(/\S/g, () => (chance(0.5) ? 'o' : 'O'))
+            : x,
+        k,
+        n: this.nameOf(m),
+      });
+      if (m.pl) this.earmark(s, m, x, 'a voce');
+    }
   },
   lookMob(m, o, s) {
     const g = o.guild && this.guilds.get(o.guild);
@@ -992,7 +995,10 @@ const M = {
       if (!m.guild) return this.sys(m, 'Non fai parte di una gilda.');
       if (this.noVoice(m)) return;
       for (const s of this.sessions)
-        if (s.mob?.guild === m.guild) this.out(s, { t: 'sys', x: `[Gilda] ${m.name}: ${x}`, c: '#46e07a' });
+        if (s.mob?.guild === m.guild && this.hears(m, s.mob)) {
+          this.out(s, { t: 'sys', x: `[Gilda] ${m.name}: ${x}`, c: '#46e07a' });
+          this.earmark(s, m, x, 'in gilda');
+        }
       return;
     }
     if (/^\/p\s/.test(l)) return this.partySay(m, text.slice(3));
@@ -1000,6 +1006,16 @@ const M = {
     if (l.startsWith('/me ')) {
       this.emote(m, l.slice(4));
       return this.say(m, `*${text.slice(4)}*`, 'emote');
+    }
+    // una riga che comincia con la barra è un comando: se è sbagliato si avvisa, invece di gridarlo in piazza
+    if (/^\/\p{L}/u.test(l)) {
+      if (!this.slash(m, text))
+        this.sys(
+          m,
+          'Comando sconosciuto. In chat: /m Nome testo, /r testo, /g gilda, /p gruppo, /online, /amici, /ignora Nome, /segnala Nome motivo.',
+          '#ffb03a',
+        );
+      return;
     }
     if (/^\*.+\*$/.test(l)) {
       this.emote(m, l.slice(1, -1));

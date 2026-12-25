@@ -2,7 +2,7 @@
 import { banText, untilText } from './accounts.js';
 
 export const MOD_HELP =
-  'blocca <nome> [durata] [motivo], sblocca <nome>, silenzia <nome> [durata], voce <nome>, puniti. Durata: 30, 2h, 7g. Il nome è quello del personaggio o dell’account; @nome indica sempre l’account';
+  'blocca <nome> [durata] [motivo], sblocca <nome>, silenzia <nome> [durata], voce <nome>, puniti, segnalazioni, password <nome>. Durata: 30, 2h, 7g. Il nome è quello del personaggio o dell’account; @nome indica sempre l’account';
 const MUTE_MIN = 60;
 const span = (x) => {
   const q = /^(\d{1,6})(m|h|g)?$/i.exec(x || '');
@@ -39,10 +39,20 @@ export class Moderation {
   sessions(k) {
     return [...this.world.sessions].filter((s) => s.acct === k);
   }
+  kick(k, x, but) {
+    for (const s of this.sessions(k)) {
+      if (s === but) continue;
+      this.world.out(s, { t: 'kick', x });
+      this.world.flush(s);
+      this.world.disconnect(s);
+      s.drop?.();
+    }
+  }
   // restituisce il testo da mostrare a chi ha dato il comando, oppure null se il comando non è di queste parti
   run(cmd, args, by) {
     if (cmd === 'puniti') return this.list();
-    if (!['blocca', 'sblocca', 'silenzia', 'voce'].includes(cmd)) return null;
+    if (cmd === 'segnalazioni') return this.world.reportText();
+    if (!['blocca', 'sblocca', 'silenzia', 'voce', 'password'].includes(cmd)) return null;
     const w = this.who(args);
     if (w.err) return w.err;
     const A = this.accounts,
@@ -63,6 +73,17 @@ export class Moderation {
       if (had) this.log(`${w.k} può di nuovo parlare, per decisione di ${by}.`);
       return had ? `${w.n} può di nuovo parlare.` : `${w.n} non era silenziato.`;
     }
+    if (cmd === 'password') {
+      if (w.admin && by !== 'console')
+        return `${w.n} è un amministratore: la sua password si reimposta solo dalla console del server.`;
+      const p = A.resetPass(w.k);
+      this.kick(
+        w.k,
+        'La password di questo account è stata reimpostata: chiedi quella nuova a chi gestisce il server.',
+      );
+      this.log(`Password di ${w.k} reimpostata da ${by}.`);
+      return `Password provvisoria di ${w.n}: ${p}  Va cambiata al primo accesso.`;
+    }
     if (w.admin) return `${w.n} è un amministratore: non si può ${cmd === 'blocca' ? 'bloccare' : 'silenziare'}.`;
     if (cmd === 'silenzia') {
       const p = A.punish(w.k, 'mute', min || MUTE_MIN, why, by);
@@ -74,12 +95,7 @@ export class Moderation {
       return `${w.n} non può parlare ${untilText(p)}.`;
     }
     const p = A.punish(w.k, 'ban', min, why, by);
-    for (const s of this.sessions(w.k)) {
-      W.out(s, { t: 'kick', x: banText(p) });
-      W.flush(s);
-      W.disconnect(s);
-      s.drop?.();
-    }
+    this.kick(w.k, banText(p));
     this.log(`${w.k} bloccato ${untilText(p)} da ${by}.${why ? ` Motivo: ${why}.` : ''}`);
     return `${w.n} è bloccato ${untilText(p)}.`;
   }

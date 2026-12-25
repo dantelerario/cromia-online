@@ -98,7 +98,7 @@ test('telefono: pulsanti da dito, niente sovrapposizioni, negozio usabile in ogn
       await wait(500);
       assert.deepEqual(await layout(q), [], `${f}: con la guida aperta`);
       await p.locator('.mbtn').tap();
-      assert.equal(await p.locator('.dockbar.open button:visible').count(), 8);
+      assert.equal(await p.locator('.dockbar.open button:visible').count(), 9);
       assert.deepEqual((await layout(q)).filter(small), [], `${f}: menu`);
       await p.locator('.mbtn').tap();
     }

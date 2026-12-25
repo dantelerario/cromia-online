@@ -824,7 +824,7 @@ const M = {
       if (b === 'rec' && isM)
         return this.target(m, { k: 'mob' }, (r) => {
           const t = r?.m;
-          if (!t?.pl || t.guild || !this.sess(t)) return this.sys(m, 'Non può essere reclutato.');
+          if (!t?.pl || t.guild || !this.sess(t) || !this.hears(m, t)) return this.sys(m, 'Non può essere reclutato.');
           this.gump(
             t,
             {

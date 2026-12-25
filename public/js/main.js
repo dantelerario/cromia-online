@@ -203,7 +203,8 @@ async function solo() {
 }
 
 function onMsg(m) {
-  if (m.t === 'chars') return charScreen(m);
+  if (m.t === 'chars') return m.pw ? passForm(m) : charScreen(m);
+  if (m.t === 'pass') return onMsg.pass?.(m);
   if (m.t === 'enter') return game ? game.resume(m) : enter(m);
   if (m.t === 'err') {
     err.textContent = m.x;
@@ -225,6 +226,81 @@ function doll(b, q) {
     },
   });
   return c;
+}
+
+// cambio della password. Con una provvisoria è il primo passo: finché non si cambia non si gioca
+function passForm(m) {
+  chars = m;
+  const forced = !!m.pw,
+    F = (t, ac) => {
+      const i = h('input', { type: 'password', autocomplete: ac, maxLength: 64, required: true });
+      return [i, h('label', { class: 'fld' }, h('span', {}, t), i)];
+    },
+    [o, eo] = F(forced ? 'Password provvisoria' : 'Password attuale', 'current-password'),
+    [a, ea] = F('Password nuova', 'new-password'),
+    [b, eb] = F('Ripeti la nuova', 'new-password'),
+    ok = h('button', { class: 'big' }, 'Cambia password');
+  err.textContent = '';
+  onMsg.pass = (r) => {
+    ok.disabled = false;
+    if (r.x) {
+      err.textContent = r.x;
+      return sound.fx('locked');
+    }
+    // il rientro dopo una caduta usa la password: da adesso è quella nuova
+    if (net) net.pass = a.value;
+    onMsg.pass = null;
+    delete m.pw;
+    charScreen(m);
+    err.textContent = 'Password cambiata.';
+  };
+  show(
+    logo(),
+    h('h2', { class: 'ttl' }, forced ? 'Scegli la tua password' : 'Cambia password'),
+    h(
+      'form',
+      {
+        class: 'passf',
+        onsubmit: (e) => {
+          e.preventDefault();
+          click();
+          if (a.value.length < 6) return (err.textContent = 'La password nuova deve avere almeno 6 caratteri.');
+          if (a.value !== b.value) return (err.textContent = 'Le due password nuove non coincidono.');
+          err.textContent = '';
+          ok.disabled = true;
+          net?.send({ t: 'passwd', o: o.value, p: a.value });
+        },
+      },
+      forced
+        ? h('p', {}, 'Stai usando una password provvisoria. Prima di giocare scegline una che conosci solo tu.')
+        : '',
+      eo,
+      ea,
+      eb,
+      h(
+        'div',
+        { class: 'btns end' },
+        h(
+          'button',
+          {
+            type: 'button',
+            onclick: () => {
+              click();
+              onMsg.pass = null;
+              if (!forced) return charScreen(m);
+              net.close();
+              net = null;
+              home();
+            },
+          },
+          'Indietro',
+        ),
+        ok,
+      ),
+    ),
+    err,
+  );
+  o.focus();
 }
 
 function charScreen(m) {
@@ -311,6 +387,9 @@ function charScreen(m) {
       },
       'Torna all’inizio',
     ),
+    net instanceof RemoteNet
+      ? h('button', { class: 'back', onclick: () => (click(), passForm(m)) }, 'Cambia password')
+      : '',
   );
 }
 

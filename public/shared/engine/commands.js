@@ -7,7 +7,7 @@ import { CITIES, DUNGEONS } from '../map.js';
 import { clamp } from '../const.js';
 
 const HELP =
-  '[gm, [add <oggetto> [n], [spawn <creatura>, [vai <x> <y>|<luogo>, [tele, [porta <nome>, [vaida <nome>, [res, [uccidi, [rimuovi, [skill <nome> <v>, [tutte <v>, [stat <for> <des> <int>, [deck, [invisibile, [annuncia <testo>, [chi, [ora, [salva, [espelli <nome>, [blocca <nome> [durata] [motivo], [sblocca <nome>, [silenzia <nome> [durata], [voce <nome>, [puniti, [oggetti, [creature';
+  '[gm, [add <oggetto> [n], [spawn <creatura>, [vai <x> <y>|<luogo>, [tele, [porta <nome>, [vaida <nome>, [res, [uccidi, [rimuovi, [skill <nome> <v>, [tutte <v>, [stat <for> <des> <int>, [deck, [invisibile, [annuncia <testo>, [chi, [ora, [salva, [espelli <nome>, [blocca <nome> [durata] [motivo], [sblocca <nome>, [silenzia <nome> [durata], [voce <nome>, [puniti, [segnalazioni, [password <nome>, [oggetti, [creature';
 
 export default (W) => {
   W.prototype.command = function command(m, line) {
@@ -165,6 +165,9 @@ export default (W) => {
           say('Mondo salvato.');
         }
         break;
+      case 'segnalazioni':
+        this.reportsGump(m);
+        break;
       case 'espelli': {
         const p = who(rest);
         if (p?.s) {
@@ -181,6 +184,7 @@ export default (W) => {
       case 'silenzia':
       case 'voce':
       case 'puniti':
+      case 'password':
         say(this.moderate ? this.moderate(c.toLowerCase(), a, m.name) : 'Serve solo sul server: qui giochi da solo.');
         break;
       default:

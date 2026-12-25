@@ -55,6 +55,7 @@ const save = async (why = 'automatico') => {
 world.onSave = () => save('comando');
 const mod = new Moderation(accounts, world, log);
 world.moderate = (cmd, args, by) => mod.run(cmd, args, by);
+world.onReport = (r) => log(`Segnalazione ${r.id}: ${r.by} (${r.ba}) segnala ${r.who} (${r.wa}): ${r.why}`);
 let slow = 0;
 const loop = setInterval(() => {
   const t = Date.now();
@@ -196,10 +197,36 @@ wss.on('connection', (ws, req) => {
         if (ws.bufferedAmount > 4e6) return ws.terminate();
         ws.send(JSON.stringify(l));
       },
-      { mute: r.mute || null, drop: () => setTimeout(() => ws.close(), 200) },
+      { mute: r.mute || null, tmp: r.tmp, drop: () => setTimeout(() => ws.close(), 200) },
     );
     world.accountReady(s, r.name, r.admin || conf.world.admins?.includes(r.name));
     log(`${r.isNew ? 'Nuovo account' : 'Accesso'}: ${r.name} (${ip})`);
+  };
+  let wrong = 0,
+    changing = false;
+  const passwd = async (m) => {
+    if (changing) return;
+    changing = true;
+    try {
+      const me = s,
+        x = await accounts.setPass(me.acct, String(m.o || ''), String(m.p || ''));
+      if (ws.readyState !== 1) return;
+      ws.send(JSON.stringify([{ t: 'pass', x: x || undefined }]));
+      if (x) {
+        if (++wrong >= 5) fail('Troppi tentativi: riprova più tardi.', 'full');
+        return;
+      }
+      wrong = 0;
+      me.tmp = false;
+      mod.kick(me.acct, 'La password è stata cambiata da un’altra finestra: accedi con quella nuova.', me);
+      log(`Password cambiata: ${me.acct}`);
+    } catch (e) {
+      console.error('Cambio password fallito:', e);
+      if (ws.readyState === 1)
+        ws.send(JSON.stringify([{ t: 'pass', x: 'Errore del server: la password non è cambiata.' }]));
+    } finally {
+      changing = false;
+    }
   };
   ws.on('message', (raw) => {
     const now = Date.now();
@@ -215,7 +242,12 @@ wss.on('connection', (ws, req) => {
     } catch {
       return;
     }
-    if (s) return world.recv(s, m);
+    if (s) {
+      if (m?.t === 'passwd') return passwd(m);
+      // con una password provvisoria si può solo cambiarla
+      if (s.tmp && m?.t !== 'ping') return;
+      return world.recv(s, m);
+    }
     if (busy || m?.t !== 'login') return;
     busy = true;
     enter(m, now).catch((e) => {
@@ -264,7 +296,7 @@ server.listen(PORT, conf.host, () => {
   for (const l of Object.values(os.networkInterfaces()).flat())
     if (l.family === 'IPv4' && !l.internal) console.log(`  Nella tua rete:    http://${l.address}:${p}`);
   console.log(
-    '\n  Comandi: chi, annuncia <testo>, admin <account>, blocca, sblocca, silenzia, voce, puniti, salva, esci\n',
+    '\n  Comandi: chi, annuncia <testo>, admin <account>, blocca, sblocca, silenzia, voce, puniti, segnalazioni, password <nome>, salva, esci\n',
   );
 });
 
