@@ -29,25 +29,25 @@ export const NG = {
 };
 const NGOF = {};
 for (const k in NG) for (const v of NG[k][1]) NGOF[v] = k;
-const FAC = {
-    order: {
-      n: 'CromiaSec',
-      h: 0x3a5ad8,
-      r: ['Ausiliario', 'Agente', 'Sergente', 'Capitano', 'Comandante'],
-      sh: 'sh_order',
-      foe: 'chatroop',
-      ally: 'ordtroop',
-    },
-    chaos: {
-      n: 'Entropia',
-      h: 0xff3a5a,
-      r: ['Simpatizzante', 'Sabotatore', 'Incendiario', 'Agitatore', 'Flagello'],
-      sh: 'sh_chaos',
-      foe: 'ordtroop',
-      ally: 'chatroop',
-    },
+export const FAC = {
+  order: {
+    n: 'CromiaSec',
+    h: 0x3a5ad8,
+    r: ['Ausiliario', 'Agente', 'Sergente', 'Capitano', 'Comandante'],
+    sh: 'sh_order',
+    foe: 'chatroop',
+    ally: 'ordtroop',
   },
-  STEP = [0, 40, 120, 300, 700];
+  chaos: {
+    n: 'Entropia',
+    h: 0xff3a5a,
+    r: ['Simpatizzante', 'Sabotatore', 'Incendiario', 'Agitatore', 'Flagello'],
+    sh: 'sh_chaos',
+    foe: 'ordtroop',
+    ally: 'chatroop',
+  },
+};
+const STEP = [0, 40, 120, 300, 700];
 const REW = [
   ['sh', 'Lo scudo della fazione', 0],
   ['surcoat', 'Casacca con i colori', 20],

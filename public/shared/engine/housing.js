@@ -128,6 +128,11 @@ const M = {
       if (cheb(m.x, m.y, r.x, r.y) > 20) return this.sys(m, 'È troppo lontano.');
       const e = this.map.canPlaceHouse(it.ht, x, y);
       if (e) return this.sys(m, e, '#ffb03a');
+      // attorno a un'antenna o a un nodo serve spazio per combattere
+      if (
+        [...this.turf, ...this.swarms].some((q) => q.x > x - 9 && q.y > y - 9 && q.x < x + T.w + 9 && q.y < y + T.h + 9)
+      )
+        return this.sys(m, 'Troppo vicino a un’antenna o a un nodo infestato.', '#ffb03a');
       for (const o of this.mobsNear(x + T.w / 2, y + T.h / 2, 12))
         if (o.x >= x && o.x < x + T.w && o.y >= y && o.y < y + T.h)
           return this.sys(m, 'C’è qualcuno sul terreno.', '#ffb03a');
@@ -738,6 +743,13 @@ const M = {
               .filter(Boolean)
               .join(', ') || 'nessuno',
           ],
+          [
+            'Antenne',
+            this.turf
+              .filter((T) => T.own === 'g' + g.id)
+              .map((T) => T.n)
+              .join(', ') || 'nessuna',
+          ],
         ],
       },
     ];
@@ -746,7 +758,7 @@ const M = {
       ['wars', 'Guerre'],
     ];
     if (!isM && !m.guild) menu.push(['ask', 'Candidati alla gilda']);
-    if (isM) menu.push(['rec', 'Recluta un giocatore'], ['leave', 'Lascia la gilda']);
+    if (isM) menu.push(['cash', `Cassa: ${g.cr || 0}`], ['rec', 'Recluta un giocatore'], ['leave', 'Lascia la gilda']);
     if (lead)
       menu.push(
         ['cand', `Candidature (${g.cands.length})`],
@@ -820,6 +832,7 @@ const M = {
         this.gtell(g, `${m.name} si è candidato.`);
         return this.sys(m, 'Candidatura inviata.');
       }
+      if (b === 'cash' && isM) return this.guildCash(m, g, again);
       if (b === 'leave' && isM) return this.leaveGuild(m);
       if (b === 'rec' && isM)
         return this.target(m, { k: 'mob' }, (r) => {

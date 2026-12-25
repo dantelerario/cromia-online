@@ -57,6 +57,8 @@ import installGigs from './gigs.js';
 import installGuide from './guide.js';
 import installMigrate from './migrate.js';
 import installContacts from './contacts.js';
+import installTurf from './turf.js';
+import installArena from './arena.js';
 
 const SW = Math.ceil(MAP_W / SECTOR),
   SH = Math.ceil(MAP_H / SECTOR);
@@ -150,6 +152,8 @@ export class World {
     this.initSocial();
     this.initWild();
     this.initSwarms();
+    this.initTurf();
+    this.initArena();
     this.festTick(true);
     this.after(60000, () => this.weather());
   }
@@ -1879,6 +1883,7 @@ const SKIP = new Set([
   'bookT',
   'slT',
   'setC',
+  'duel',
 ]);
 function clean(o) {
   const r = {};
@@ -2104,3 +2109,5 @@ installGigs(World);
 installGuide(World);
 installMigrate(World);
 installContacts(World);
+installTurf(World);
+installArena(World);

@@ -12,7 +12,7 @@ import { NOTO } from '../public/shared/const.js';
 import { World } from '../public/shared/engine/world.js';
 
 const FX = 400, FY = 300; // zona ripulita per le prove
-const lab = (cfg) => { const w = makeWorld(cfg); w.quiet(); clearing(w, FX, FY, 20); return w; };
+const lab = (cfg) => { const w = makeWorld(cfg); w.quiet(); clearing(w, FX, FY, 20); w.swarms = []; w.turf = []; return w; };
 const clean = (w) => assert.deepEqual(w.errors, []);
 
 test('creazione del personaggio e dotazione iniziale', () => {

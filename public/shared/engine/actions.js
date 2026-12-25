@@ -900,8 +900,8 @@ const M = {
       if (t.pl && t.dead && !(this.skill(m, 'healing') >= 80 && this.skill(m, 'anatomy') >= 80))
         return this.sys(m, 'Non sei abbastanza esperto per rianimare qualcuno.');
       if (!t.dead && t.hits >= t.maxHits && !t.poison) return this.sys(m, 'Non ha bisogno di cure.');
+      if (!this.beneficial(m, t)) return;
       this.use1(it);
-      this.beneficial(m, t);
       const dx = this.stat(m, 'dex'),
         ms = t === m ? Math.max(4000, 9400 + 60 * (120 - dx) * 1) : dx >= 100 ? 3000 : dx >= 40 ? 4000 : 5000;
       m.bandage = { at: this.now + (t.dead ? 10000 : ms), t: t.id, slips: 0 };
@@ -1538,6 +1538,7 @@ const SKILL_USE = {
       let it = r.i,
         v = r.m || (it && w.root(it));
       if (!v || !v.equip || v === m || v.dead || v.vendor || v.owner) return w.sys(m, 'Non puoi rubarlo.');
+      if (w.inHall(m)) return w.sys(m, 'In arena hai gli occhi di tutti addosso.');
       if (v.pl && m.ng !== 'fence')
         return w.sys(
           m,

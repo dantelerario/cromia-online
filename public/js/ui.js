@@ -29,7 +29,7 @@ const PHONE = matchMedia('(max-width: 820px), (pointer: coarse) and (max-height:
 export const phone = () => PHONE.matches;
 // finestre che appartengono a un posto o a una persona
 const PLACE = new Set(
-  'vm train chk petshop petsell gar hs barb hire fac ng bod core seeds cat clean vst vlo bounty gate vend juke bb bbr bbw pv pvb sw'.split(
+  'vm train chk petshop petsell gar hs barb hire fac ng bod core seeds cat clean vst vlo bounty gate vend juke bb bbr bbw pv pvb sw arena turf mark'.split(
     ' ',
   ),
 );
@@ -738,6 +738,8 @@ export class UI {
       if (!auto) b.auto = false;
       return;
     }
+    // in arena le due vite sono già nel tabellone
+    if (auto && this.duEl.classList.contains('on')) return;
     const i = h('i'),
       n = h('span', {}, m.n),
       el = h('div', { class: 'hbar' }, n, h('div', { class: 'hb' }, i));
@@ -745,8 +747,9 @@ export class UI {
     this.bars.set(id, b);
     this.root.append(el);
     const w = { el, key: 'hb' + id, o: {} };
-    // sotto le notizie, o sotto la scheda dei primi passi
-    const top = this.gdEl ? this.gdEl.offsetTop + this.gdEl.offsetHeight + 8 : 54;
+    // sotto le notizie, o sotto il riquadro che in quel momento sta in alto al centro
+    const q = this.gdEl || [this.swEl, this.tfEl].find((e) => e.classList.contains('on')),
+      top = q ? q.offsetTop + q.offsetHeight + 8 : 54;
     this.moveWin(w, X != null ? X - 70 : innerWidth / 2 - 75, X != null ? Y - 14 : top);
     el.style.zIndex = ++this.z;
     this.draggable(w, el);
@@ -2427,7 +2430,7 @@ export class UI {
         h(
           'p',
           { class: 'hint' },
-          'Trascina per spostarti, rotella per lo zoom. Croce verde: capsula di clonazione. Cerchio azzurro: pedana per le isole.',
+          'Trascina per spostarti, rotella per lo zoom. Croce verde: capsula di clonazione. Cerchio azzurro: pedana per le isole. Rombo: antenna contesa, del colore di chi la tiene.',
         ),
       ],
       { cls: 'wmapw' },

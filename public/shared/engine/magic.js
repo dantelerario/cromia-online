@@ -192,7 +192,7 @@ const M = {
         if (!t.pl) this.aggro(t, a, 20);
       } else {
         if (t.dead && sp.id !== 'resurrect') return;
-        this.beneficial(m, t);
+        if (!this.beneficial(m, t)) return;
       }
     }
     if (sp.tg === 'mob' && t !== a && !RAY.has(sp.id))

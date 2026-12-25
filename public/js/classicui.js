@@ -61,7 +61,9 @@ export const CLASSIC = {
     this.root.append(this.bfEl);
     this.bfL = [];
     this.swEl = h('div', { class: 'swbox' });
-    this.root.append(this.swEl);
+    this.tfEl = h('div', { class: 'swbox tfbox' });
+    this.duEl = h('div', { class: 'swbox dubox' });
+    this.root.append(this.swEl, this.tfEl, this.duEl);
     const T = [
         ['', 'Tutto'],
         ['v', 'Voci'],
@@ -206,6 +208,39 @@ export const CLASSIC = {
         h('i', { style: `width:${boss ? (s.boss ?? 100) : Math.min(100, (s.have / Math.max(1, s.need)) * 100)}%` }),
       ),
       h('span', {}, boss ? `Vita ${s.boss ?? 100}%` : `Ondata ${s.lv + 1}: ${s.have} di ${s.need}`),
+    );
+  },
+  // antenna contesa: chi la tiene, che cosa fare, quanto manca a chi la sta prendendo
+  turfBox(s) {
+    this.tfEl.classList.toggle('on', !!s);
+    if (!s) return;
+    this.tfEl.style.setProperty('--c', hx(s.c));
+    this.tfEl.classList.toggle('hot', !!s.hot);
+    this.tfEl.replaceChildren(
+      h('b', {}, s.n),
+      h('small', {}, s.own),
+      s.p ? h('div', { class: 'swbar' }, h('i', { style: `width:${s.p}%;background:${hx(s.pc)}` })) : '',
+      h('span', {}, s.x),
+    );
+  },
+  // incontro in arena: i due nomi, le due vite, il tempo
+  duelBox(s) {
+    this.duEl.classList.toggle('on', !!s);
+    if (!s) return;
+    const side = ([n, v], c) =>
+      h('div', { class: c }, h('b', {}, n), h('div', { class: 'swbar' }, h('i', { style: `width:${v}%` })));
+    this.duEl.replaceChildren(
+      side(s.a, 'l'),
+      h(
+        'strong',
+        {},
+        s.st === 'count'
+          ? s.left || ''
+          : s.st === 'end'
+            ? '—'
+            : `${Math.floor(s.left / 60)}:${String(s.left % 60).padStart(2, '0')}`,
+      ),
+      side(s.b, 'r'),
     );
   },
   // --- contenitori a griglia, con ricerca ---

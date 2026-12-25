@@ -382,6 +382,11 @@ def('temper', { n: 'polvere di rinforzo', w: 1, g: 'temper', h: 0x8ad0ff, p: 0, 
 def('petcore', { n: 'nucleo di memoria', w: 1, g: 'petcore', h: 0x7dff5a, p: 0, u: 'petcore' });
 def('commod', { n: 'bolla di carico', w: 1, g: 'bod', h: 0x8a94a8, p: 6, u: 'commod' });
 def('swnode', { n: 'nodo infestato', w: 255, g: 'swnode', h: 0xffe14d, blk: 1, lt: 6, u: 'swnode' });
+// --- Territori, arena, mercato, operazioni ---
+def('relay', { n: 'antenna contesa', w: 255, g: 'relay', h: 0x40f0ff, blk: 1, lt: 6, u: 'relay' });
+def('arenaterm', { n: 'terminale dell’arena', w: 255, g: 'arenaterm', h: 0xff4a5a, blk: 1, lt: 4, u: 'arenaterm' });
+def('markterm', { n: 'terminale del mercato', w: 255, g: 'markterm', h: 0xffb03a, blk: 1, lt: 4, u: 'markterm' });
+def('opnode', { n: 'nodo di controllo', w: 255, g: 'opnode', h: 0xff7a3a, blk: 1, lt: 5, u: 'opnode' });
 // --- Fine anno ---
 def('gift', { n: 'pacco di fine anno', w: 3, g: 'gift', h: 0xff3a5a, p: 0, cont: 'box' });
 def('snowpile', { n: 'mucchio di neve', w: 2, g: 'snowpile', h: 0xf0f8ff, p: 0, u: 'snowball' });

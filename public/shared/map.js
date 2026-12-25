@@ -69,11 +69,11 @@ export class GameMap {
     for (const c of CITIES) if (x >= c.x - 3 && y >= c.y - 3 && x < c.x + c.w + 3 && y < c.y + c.h + 3) return c;
     return null;
   }
-  levelAt(x, y) { if (x < OVER_W) return null; for (const l of this.levels) if (x >= l.x && y >= l.y && x < l.x + l.w && y < l.y + l.h) return l; return null; }
+  levelAt(x, y) { if (x < OVER_W) return null; const A = this.hall; if (A && x >= A.x && y >= A.y && x < A.x + A.w && y < A.y + A.h) return A; for (const l of this.levels) if (x >= l.x && y >= l.y && x < l.x + l.w && y < l.y + l.h) return l; return null; }
   guarded(x, y) { const c = this.cityAt(x, y); return !!(c && c.guard); }
   regionName(x, y) {
     const c = this.cityAt(x, y); if (c) return c.n;
-    const l = this.levelAt(x, y); if (l) return `${l.d.n}, liv. ${l.lv + 1}`;
+    const l = this.levelAt(x, y); if (l) return l === this.hall ? l.d.n : `${l.d.n}, liv. ${l.lv + 1}`;
     let n = REGIONS[0][2], bd = 1e9; for (const r of REGIONS) { const dx = x - r[0], dy = y - r[1], d2 = dx * dx + dy * dy; if (d2 < bd) { bd = d2; n = r[2]; } } return n;
   }
   // Vista con gli stessi terreni ma case proprie: in solitaria client e motore condividono la memoria.
@@ -228,7 +228,7 @@ export function genWorld(seed = WORLD_SEED) {
     d.exits = exits;
   });
 
-  parkCars(m);
+  parkCars(m); arenaHall(m);
 
   // 7. Popolazione della superficie
   m.chests = m.chests.filter((c) => !m.blocked(c.x, c.y)); populate(m, seed); m.nz = null;
@@ -255,6 +255,23 @@ function parkCars(m) {
   for (const c of CITIES) for (let by = 0; by <= c.ky; by++) for (let bx = 0; bx <= c.kx; bx++) for (const hor of [true, false]) {
     const k = hash2(c.x + bx * 24, c.y + by * 24, hor ? 81 : 82); if (k > 0.5 || (hor ? bx >= c.kx : by >= c.ky)) continue; const a = 7 + Math.floor(k * 22), lane = 1 + (Math.floor(k * 4000) & 1), x0 = c.x + bx * 24 + (hor ? a : lane), y0 = c.y + by * 24 + (hor ? lane : a), w = hor ? 4 : 2, h = hor ? 2 : 4; if (fits(x0, y0, w, h, -1)) put(x0, y0, w, h, (k * 7.13) % 1, c.id === 4 ? 1 : 0);
   }
+}
+
+// Arena Zero: una sala con due fosse e le gradinate attorno. Sta nello spazio vuoto sotto i sotterranei, quindi non sposta niente di ciò che c'era.
+export const HALL = { x: OVER_W + 70, y: 1420, w: 70, h: 40, pits: [{ x: 9, y: 12, w: 22, h: 17 }, { x: 39, y: 12, w: 22, h: 17 }], door: [35, 34] };
+function arenaHall(m) {
+  const { x: X, y: Y, w: W, h: H } = HALL, put = (x, y, s) => m.setS(X + x, Y + y, s), C = CITIES[0];
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { m.setG(X + x, Y + y, G.FL_METAL); put(x, y, x === 0 || y === 0 || x === W - 1 || y === H - 1 ? S.dwall : 0); }
+  for (const P of HALL.pits) {
+    for (let y = -1; y <= P.h; y++) for (let x = -1; x <= P.w; x++) { const e = x < 0 || y < 0 || x === P.w || y === P.h; m.setG(X + P.x + x, Y + P.y + y, e ? G.CONCRETE : G.D_HEX); if (e) put(P.x + x, P.y + y, S.barrier); }
+    for (const [x, y] of [[-2, -2], [P.w + 1, -2], [-2, P.h + 1], [P.w + 1, P.h + 1]]) put(P.x + x, P.y + y, S.streetlamp);
+    // due pilastri per parte: un riparo per chi spara e per chi scappa
+    for (const [x, y] of [[6, 5], [6, P.h - 6], [P.w - 7, 5], [P.w - 7, P.h - 6]]) put(P.x + x, P.y + y, S.crates);
+    for (let x = 1; x < P.w; x += 3) { put(P.x + x, P.y - 4, S.bench); put(P.x + x, P.y + P.h + 3, S.bench); }
+  }
+  for (const x of [4, 20, 35, 50, 65]) { put(x, 2, x === 35 ? S.jukebox : S.holo); if (x !== 35) put(x, H - 3, S.neonpole); }
+  put(30, 2, S.vending); put(40, 2, S.vending);
+  m.hall = { hall: 1, x: X, y: Y, w: W, h: H, lv: 0, light: 0.62, d: { id: 'arena', n: 'Arena Zero', ex: C.plaza.x + 9, ey: C.plaza.y + 12, music: 'd_bunk' } };
 }
 
 // Piazza centrale: fontana, terminali, panchine

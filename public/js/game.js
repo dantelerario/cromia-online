@@ -146,6 +146,7 @@ export class Game {
       sw: null,
       track: null,
       party: null,
+      turfs: null,
     });
     this.vehs = [];
     this.vg = null;
@@ -863,6 +864,16 @@ export class Game {
     this.sw = m.n ? m : null;
     this.ui.swBox(this.sw);
     if (this.sw && !was) this.sound.sting('found');
+  }
+  // antenna contesa nei paraggi, e quelle di tutto il continente per la mappa
+  m_turf(m) {
+    this.ui.turfBox(m.n ? m : null);
+  }
+  m_turfs(m) {
+    this.turfs = m.l;
+  }
+  m_duel(m) {
+    this.ui.duelBox(m.a ? m : null);
   }
   m_swb(m) {
     this.ui.banner(m.b, m.a);

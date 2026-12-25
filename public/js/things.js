@@ -52,6 +52,32 @@ export const THINGS = {
     for (let i = 0; i < 6; i++) { const a = i * 1.047 + 0.4; M.cap([cos(a) * 0.23, sin(a) * 0.23, 0.42], [cos(a) * 0.22, sin(a) * 0.22, 0.95], 0.035, 0.03, 0x241e30); M.cap([cos(a) * 0.22, sin(a) * 0.22, 0.95], [cos(a) * 0.05, sin(a) * 0.05, 1.32], 0.03, 0.012, 0x3a3048); M.sph(cos(a) * 0.25, sin(a) * 0.25, 0.7, 0.024, h, G); }
     M.cap([0, 0, 1.28], [0.02, 0, 1.52], 0.03, 0.006, 0x3a3048); M.sph(0.02, 0, 1.54, 0.03, h, G);
   },
+  // --- territori, arena, mercato, operazioni ---
+  // antenna contesa: tre gambe, anelli del colore di chi la tiene, una parabola e la luce in cima
+  relay(M, h) {
+    M.cyl(0, 0, 0.05, 0.4, 0.05, 0x23273a); M.cyl(0, 0, 0.11, 0.3, 0.014, h, G);
+    for (let i = 0; i < 3; i++) { const a = i * 2.094 + 0.5; M.cap([cos(a) * 0.38, sin(a) * 0.38, 0.08], [cos(a) * 0.07, sin(a) * 0.07, 1.25], 0.034, 0.022, 0x5a647c); M.cyl(cos(a) * 0.38, sin(a) * 0.38, 0.07, 0.07, 0.04, DK); for (const z of [0.42, 0.8]) { const k = 0.38 - z * 0.265, b = a + 2.094; M.cap([cos(a) * k, sin(a) * k, z], [cos(b) * k, sin(b) * k, z], 0.013, 0.013, 0x7a849c); } }
+    M.cap([0, 0, 0.12], [0, 0, 2.5], 0.036, 0.014, 0x8a94ac); M.box(0.11, 0.05, 0.5, 0.09, 0.08, 0.13, 0x2a2e40); M.box(0.11, 0.134, 0.54, 0.066, 0.004, 0.05, h, G);
+    for (const [z, r] of [[1.45, 0.24], [1.85, 0.18], [2.2, 0.12]]) for (let i = 0; i < 12; i++) { const a = i * 0.5236, b = a + 0.56; M.cap([cos(a) * r, sin(a) * r, z], [cos(b) * r, sin(b) * r, z], 0.018, 0.018, h, G); if (i % 4 === 0) M.cap([0, 0, z], [cos(a) * r, sin(a) * r, z], 0.011, 0.011, 0x5a647c); }
+    M.ell(0.2, 0.1, 1.12, 0.17, 0.05, 0.17, 0xc8d0e0, { rot: [0, 0, -0.5] }); M.sph(0.25, 0.2, 1.14, 0.03, h, G); M.sph(0, 0, 2.54, 0.055, 0xffffff, G);
+  },
+  // terminale dell'arena: colonna con due lame incrociate di luce
+  arenaterm(M, h) {
+    M.box(0, 0, 0.06, 0.32, 0.24, 0.06, DK); M.box(0, 0, 0.55, 0.2, 0.13, 0.45, 0x2a2436); for (const s of S2) M.box(s * 0.205, 0, 0.55, 0.014, 0.135, 0.44, h, G);
+    M.box(0, 0.02, 1.1, 0.34, 0.07, 0.24, 0x1a1626); M.box(0, 0.094, 1.1, 0.31, 0.004, 0.21, 0x2a0c16); for (const s of S2) { M.cap([s * -0.2, 0.105, 0.95], [s * 0.2, 0.105, 1.25], 0.02, 0.012, s > 0 ? h : 0xffe14d, G); M.cap([s * -0.24, 0.105, 0.99], [s * -0.17, 0.105, 0.93], 0.014, 0.014, 0xffffff, G); }
+    M.box(0, 0.14, 0.86, 0.2, 0.05, 0.012, 0x4a5068, { rot: [0.4, 0, 0] }); M.box(0, 0, 1.37, 0.36, 0.09, 0.022, 0x3a3048); M.cyl(0, 0, 1.42, 0.05, 0.03, h, G);
+  },
+  // terminale del mercato: schermo con listino e moneta che gira
+  markterm(M, h) {
+    M.box(0, 0, 0.06, 0.32, 0.24, 0.06, DK); M.box(0, 0, 0.5, 0.17, 0.13, 0.42, 0x23303a); M.box(0, 0.132, 0.5, 0.012, 0.004, 0.36, h, G);
+    M.box(0, 0.02, 1.08, 0.36, 0.06, 0.27, 0x18222c); M.box(0, 0.084, 1.08, 0.33, 0.004, 0.24, 0x0c2428); for (let i = 0; i < 5; i++) { const z = 1.25 - i * 0.085, k = [0.13, 0.09, 0.15, 0.07, 0.11][i]; M.box(-0.27 + k, 0.09, z, k, 0.003, 0.014, i % 2 ? CY : 0xe8f0ff, G); M.box(0.23, 0.09, z, 0.05, 0.003, 0.014, i === 2 ? 0x5affc0 : h, G); }
+    M.box(0, 0.15, 0.83, 0.2, 0.06, 0.012, 0x4a5068, { rot: [0.4, 0, 0] }); M.cyl(0, 0, 1.52, 0.11, 0.018, h, { ...QX, em: 1 }); M.cyl(0, 0.021, 1.52, 0.07, 0.003, 0xfff0b0, { ...QX, em: 1 }); M.cap([0, 0, 1.35], [0, 0, 1.42], 0.02, 0.014, STEEL);
+  },
+  // nodo di controllo delle operazioni: da spegnere
+  opnode(M, h) {
+    M.cyl(0, 0, 0.05, 0.3, 0.05, DK); M.cyl(0, 0, 0.45, 0.15, 0.36, 0x2a2e40, { r2: 0.11 }); for (let i = 0; i < 4; i++) { const a = i * 1.571 + 0.785; M.box(cos(a) * 0.17, sin(a) * 0.17, 0.45, 0.02, 0.02, 0.36, 0x5a647c, { rot: [0, 0, a] }); M.cap([cos(a) * 0.28, sin(a) * 0.28, 0.03], [cos(a) * 0.16, sin(a) * 0.16, 0.2], 0.026, 0.02, 0x14101e); }
+    for (const z of [0.25, 0.45, 0.65]) M.cyl(0, 0, z, 0.158, 0.012, h, G); M.sph(0, 0, 0.98, 0.13, h, { em: 1, a: 0.7 }); M.sph(0, 0, 0.98, 0.07, 0xffffff, G); for (let i = 0; i < 3; i++) { const a = i * 2.094; M.cap([cos(a) * 0.1, sin(a) * 0.1, 0.82], [cos(a) * 0.17, sin(a) * 0.17, 1.02], 0.018, 0.008, 0x5a647c); }
+  },
   // --- fine anno ---
   gift(M, h) { M.box(0, 0, 0.13, 0.17, 0.17, 0.13, h); M.box(0, 0, 0.27, 0.18, 0.18, 0.022, shade(h, 0.15)); M.box(0, 0, 0.14, 0.03, 0.182, 0.155, 0xffe9a0, G); M.box(0, 0, 0.14, 0.182, 0.03, 0.155, 0xffe9a0, G); for (const s of S2) { M.ell(s * 0.06, 0, 0.34, 0.06, 0.025, 0.036, 0xffe9a0, G); M.cap([0, 0, 0.32], [s * 0.1, 0.06, 0.3], 0.014, 0.006, 0xffe9a0, G); } M.sph(0, 0, 0.32, 0.024, 0xffffff, G); },
   snowpile(M, h) { for (const [x, y, z, r] of [[0, 0, 0.05, 0.16], [0.1, 0.07, 0.04, 0.1], [-0.11, 0.04, 0.04, 0.1], [0.03, -0.1, 0.04, 0.1]]) M.ell(x, y, z, r, r, r * 0.6, shade(h, r > 0.12 ? 0 : -0.05)); for (const [x, y, z] of [[0, 0, 0.17], [0.1, -0.06, 0.1], [-0.07, 0.09, 0.1]]) M.sph(x, y, z, 0.055, 0xffffff); },

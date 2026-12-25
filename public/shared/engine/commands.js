@@ -7,7 +7,7 @@ import { CITIES, DUNGEONS } from '../map.js';
 import { clamp } from '../const.js';
 
 const HELP =
-  '[gm, [add <oggetto> [n], [spawn <creatura>, [vai <x> <y>|<luogo>, [tele, [porta <nome>, [vaida <nome>, [res, [uccidi, [rimuovi, [skill <nome> <v>, [tutte <v>, [stat <for> <des> <int>, [deck, [invisibile, [annuncia <testo>, [chi, [ora, [salva, [espelli <nome>, [blocca <nome> [durata] [motivo], [sblocca <nome>, [silenzia <nome> [durata], [voce <nome>, [puniti, [segnalazioni, [password <nome>, [oggetti, [creature';
+  '[gm, [add <oggetto> [n], [spawn <creatura>, [vai <x> <y>|<luogo>, [tele, [porta <nome>, [vaida <nome>, [res, [uccidi, [rimuovi, [skill <nome> <v>, [tutte <v>, [stat <for> <des> <int>, [deck, [invisibile, [annuncia <testo>, [chi, [ora, [salva, [espelli <nome>, [blocca <nome> [durata] [motivo], [sblocca <nome>, [silenzia <nome> [durata], [voce <nome>, [puniti, [segnalazioni, [torneo [minuti], [password <nome>, [oggetti, [creature';
 
 export default (W) => {
   W.prototype.command = function command(m, line) {
@@ -164,6 +164,9 @@ export default (W) => {
           this.onSave();
           say('Mondo salvato.');
         }
+        break;
+      case 'torneo':
+        if (!this.cupOpen(clamp(+a[0] || 5, 0.2, 120))) say('C’è già un torneo aperto o in corso.');
         break;
       case 'segnalazioni':
         this.reportsGump(m);
