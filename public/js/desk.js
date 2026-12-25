@@ -121,12 +121,12 @@ export function mapEl(q, g) {
 
 // ---------------------------------------------------------------- macro
 const WINS = [
-  ['P', 'Scheda del personaggio', 'KeyP'],
-  ['I', 'Zaino', 'KeyI'],
-  ['L', 'Cyberdeck', 'KeyL'],
-  ['K', 'Abilità', 'KeyK'],
-  ['M', 'Mappa', 'KeyM'],
-  ['N', 'Diario', 'KeyN'],
+  ['P', 'Scheda del personaggio', 'paper'],
+  ['I', 'Zaino', 'pack'],
+  ['L', 'Cyberdeck', 'deck'],
+  ['K', 'Abilità', 'skills'],
+  ['M', 'Mappa', 'map'],
+  ['N', 'Diario', 'diary'],
 ];
 const CMDS = {
   spell: ['Esegui programma', 'spell'],
@@ -307,7 +307,7 @@ export const DESK = {
           }
           break;
         case 'near':
-          this.hotkey('Space');
+          this.act('attack');
           break;
         case 'again':
           if (g.last.atk) g.send({ t: 'atk', id: g.last.atk });
@@ -325,19 +325,19 @@ export const DESK = {
           g.war(!g.st.war);
           break;
         case 'lastobj':
-          this.hotkey('KeyE');
+          this.act('again');
           break;
         case 'lastspell':
-          this.hotkey('KeyR');
+          this.act('spell');
           break;
         case 'handy':
           g.handy();
           break;
         case 'loot':
-          this.hotkey('KeyZ');
+          this.act('loot');
           break;
         case 'win':
-          this.hotkey(WINS.find((q) => q[0] === v)?.[2] || 'KeyP');
+          this.act(WINS.find((q) => q[0] === v)?.[2] || 'paper');
           break;
         default:
       }

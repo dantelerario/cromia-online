@@ -486,6 +486,7 @@ const SP = {
     w.fx('access', { x: r.x, y: r.y });
     w.snd(m, 'unlock');
     w.sys(m, 'Accesso consentito.');
+    w.unlocked(m, i);
   },
   wall(w, m, t, r) {
     w.field(m, r, 'wall', 10000, { solid: 1 });

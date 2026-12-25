@@ -52,10 +52,210 @@ const L = [
   ['camping', 'Bivacco', 'Mestieri', [0.4, 0.2, 0.4], 'Nomade', 1],
 ];
 
+// A che cosa serve e come cresce, in parole: si legge passando sull'abilità nella sua finestra e quando si crea il personaggio.
+const D = {
+  tactics: [
+    'Decide quanto male fanno i colpi: a 50 il danno di base, a 100 metà in più. Con l’arma a 70 e a 90 apre le mosse speciali.',
+    'a ogni colpo che va a segno; i manichini la portano fino a 25',
+  ],
+  anatomy: [
+    'Aggiunge danno ai colpi, fino a quasi un terzo in più, e rende le bende molto più efficaci. Usata su qualcuno ne stima Forza e Destrezza.',
+    'colpendo, bendando e studiando persone e creature',
+  ],
+  swords: [
+    'Precisione e difesa con lame, asce e motoseghe: colpisci più spesso e vieni colpito di meno.',
+    'a ogni colpo con una lama, di più contro chi è bravo quanto te; i manichini la portano fino a 25',
+  ],
+  maces: [
+    'Precisione e difesa con mazze, martelli e bastoni. Ogni colpo toglie anche stamina a chi lo riceve.',
+    'a ogni colpo con un’arma contundente; i manichini la portano fino a 25',
+  ],
+  fencing: [
+    'Precisione e difesa con stiletti, arpioni e lance, le armi più svelte. Quelle a due mani a volte paralizzano.',
+    'a ogni colpo con un’arma da affondo; i manichini la portano fino a 25',
+  ],
+  guns: [
+    'Precisione con armi da fuoco, archi e balestre. Si spara da fermi e servono munizioni.',
+    'a ogni colpo sparato; i bersagli del poligono la portano fino a 25',
+  ],
+  wrestling: [
+    'Colpire e difendersi a mani nude. È la tua difesa ogni volta che non impugni un’arma, quindi serve anche a chi lancia programmi.',
+    'combattendo a mani vuote, anche solo schivando',
+  ],
+  parry: [
+    'Con uno scudo al braccio ferma parte dei colpi e fa valere di più la sua protezione.',
+    'quando ti colpiscono mentre imbracci uno scudo',
+  ],
+  healing: [
+    'Fa funzionare le bende, su di te e su chi ti sta accanto. Con Anatomia a 60 ferma le tossine, a 80 rianima i caduti.',
+    'fasciando chi è ferito',
+  ],
+  hacking: [
+    'Lancia i programmi del cyberdeck. Salendo riescono quelli dei livelli più alti e gli effetti sono più forti.',
+    'a ogni lancio, soprattutto con i programmi al limite della tua portata',
+  ],
+  evalint: [
+    'Aumenta il danno dei tuoi programmi contro chi ha un Firewall più debole. Usata su qualcuno ne stima Intelligenza e banda.',
+    'lanciando programmi d’attacco e analizzando gli altri',
+  ],
+  resist: [
+    'Riduce il danno dei programmi ostili e ogni tanto li respinge in parte.',
+    'quando un programma nemico ti colpisce',
+  ],
+  meditation: [
+    'Fa tornare prima la banda, sempre. Attivandola torna il doppio più in fretta finché resti fermo. Le corazze pesanti la annullano.',
+    'mentre la banda si ricarica e a ogni attivazione',
+  ],
+  inscribe: [
+    'Scrive datashard da usare, installare o vendere. Rinforza anche la Schermatura.',
+    'scrivendo datashard: servono uno scrittore, shard vuoti, componenti e il programma nel cyberdeck',
+  ],
+  spirit: [
+    'Per un po’ vedi i morti che si aggirano nella rete e capisci quello che dicono.',
+    'a ogni uso',
+  ],
+  hiding: [
+    'Ti rende invisibile finché resti fermo e non fai niente. Non riesce se qualcuno ti sta attaccando. A 80 apre Furtività.',
+    'a ogni tentativo, riuscito o no',
+  ],
+  stealth: [
+    'Permette di camminare restando nascosto: un passo ogni 5 punti. Serve Occultamento a 80 e nessuna corazza rumorosa.',
+    'attivandola mentre sei nascosto',
+  ],
+  stealing: [
+    'Sfila qualcosa dalle tasche di chi hai accanto, a mani libere. Se ti vedono diventi un ricercato, e in città arrivano le guardie.',
+    'rubando cose di peso adatto: né troppo leggere né troppo pesanti per te',
+  ],
+  snooping: [
+    'Apre lo zaino degli altri giocatori per vedere che cosa portano.',
+    'ogni volta che provi a sbirciare in uno zaino altrui',
+  ],
+  lockpick: [
+    'Apre casse e serrature con i grimaldelli, e le auto parcheggiate. I negozianti ti affidano cassette senza chiave.',
+    'a ogni tentativo su una serratura alla tua portata',
+  ],
+  poison: [
+    'Applica tossine a lame e cibo. Insieme a Hacking rende più forti i programmi tossici.',
+    'applicando tossine adatte al tuo livello',
+  ],
+  detect: [
+    'Scopre chi è nascosto nel punto che indichi e segnala le trappole. Il raggio cresce con l’abilità.',
+    'a ogni uso',
+  ],
+  tracking: [
+    'Elenca chi c’è nei dintorni, anche fuori dallo schermo, e una freccia ti porta da quello che scegli.',
+    'a ogni uso',
+  ],
+  begging: [
+    'Chiede qualche credito ai cittadini. Costa un filo di karma.',
+    'a ogni richiesta, anche quando ti dicono di no',
+  ],
+  disarm: [
+    'Toglie le trappole da casse e contenitori e spegne le piastre dei sotterranei.',
+    'disinnescando trappole alla tua portata',
+  ],
+  forensic: [
+    'Legge un corpo, una serratura o un volto: chi ha ucciso, chi ha frugato, chi vive di furti.',
+    'a ogni esame',
+  ],
+  taming: [
+    'Prende il controllo di droni e creature, che poi ti seguono, combattono e portano carichi. Fino a cinque insieme; i maestri di droni li comprano.',
+    'collegandoti a creature vicine al tuo livello',
+  ],
+  lore: [
+    'Mostra i dati di una creatura e quanto è difficile controllarla. Rende più efficaci le bende sui droni.',
+    'a ogni analisi, a ogni collegamento e curando i droni',
+  ],
+  vet: [
+    'Ripara i tuoi droni con le bende. A 60, insieme ad Analisi Droni, ricostruisce quelli legati a te.',
+    'fasciando droni danneggiati',
+  ],
+  music: [
+    'È la base di Disturbo, Frequenza Calmante e Richiamo: se suoni male non succede nulla. In città la gente lascia qualche mancia.',
+    'ogni volta che suoni uno strumento',
+  ],
+  provoke: [
+    'Mette due creature una contro l’altra. Prima deve riuscire Musica Synth.',
+    'provandoci su creature adatte al tuo livello',
+  ],
+  peace: [
+    'Calma una creatura, oppure tutti quelli attorno se scegli te stesso. Prima deve riuscire Musica Synth.',
+    'calmando creature adatte al tuo livello, o la folla attorno a te',
+  ],
+  entice: [
+    'Attira verso di te una creatura o un passante. Prima deve riuscire Musica Synth.',
+    'provandoci su bersagli adatti al tuo livello',
+  ],
+  herding: [
+    'Conduce gli animali dove indichi, con un bastone da richiamo in mano.',
+    'conducendo animali adatti al tuo livello',
+  ],
+  mining: [
+    'Recupera rottami da rocce e macerie con il piccone, e li fonde in lingotti. Salendo trovi metalli più pregiati.',
+    'scavando e fondendo',
+  ],
+  lumber: [
+    'Ricava polimeri da alberi e tronchi con la sega. Aggiunge danno alle asce.',
+    'tagliando',
+  ],
+  smith: [
+    'Forgia armi da mischia, corazze e scudi accanto a fornace e banco. Ripara e rifonde il metallo.',
+    'forgiando oggetti che non ti riescono sempre',
+  ],
+  gunsmith: [
+    'Costruisce armi da fuoco, archi e munizioni con il kit da armaiolo.',
+    'costruendo oggetti che non ti riescono sempre',
+  ],
+  tailor: [
+    'Cuce vestiti, borse e corazze leggere con il kit da cucito.',
+    'cucendo oggetti che non ti riescono sempre',
+  ],
+  tinker: [
+    'Fabbrica attrezzi, molle, trappole, gioielli e dispositivi. Ripara i mezzi.',
+    'fabbricando oggetti che non ti riescono sempre',
+  ],
+  carpentry: [
+    'Assembla mobili, contenitori e bastoni in polimero con la sparachiodi.',
+    'assemblando oggetti che non ti riescono sempre',
+  ],
+  alchemy: [
+    'Prepara cure, stimolanti, tossine ed esplosivi con il mortaio. Rende più forti gli esplosivi che lanci.',
+    'preparando miscele che non ti riescono sempre',
+  ],
+  cooking: [
+    'Cucina cibo che sazia, vicino a una fonte di calore.',
+    'cucinando ciò che non ti riesce sempre',
+  ],
+  fishing: [
+    'Pesca pesci e, con un po’ di mano, anche casse. Al largo si recuperano messaggi e relitti.',
+    'a ogni lancio della lenza',
+  ],
+  armslore: [
+    'Fa costare meno le mosse speciali. Usata su un’arma o una corazza ne mostra qualità e condizioni e la identifica.',
+    'usando le mosse speciali ed esaminando armi e corazze',
+  ],
+  itemid: [
+    'Riconosce gli oggetti speciali, anche i gioielli, e ne stima il valore.',
+    'a ogni esame',
+  ],
+  taste: [
+    'Scopre se un cibo è avvelenato e che cosa fa uno stimolante.',
+    'a ogni assaggio',
+  ],
+  carto: [
+    'Disegna carte dei luoghi e decifra le mappe del tesoro con un plotter.',
+    'disegnando carte e decifrando mappe',
+  ],
+  camping: [
+    'Accende un fuoco con gli accenditori: dopo mezzo minuto riposi in fretta e puoi uscire dal gioco al sicuro anche nei boschi.',
+    'a ogni fuoco che provi ad accendere',
+  ],
+};
+
 export const SKILLS = {};
 export const SKILL_IDS = [];
 for (const [id, name, group, g, title, use] of L) {
-  SKILLS[id] = { id, name, group, g, title, use: !!use };
+  SKILLS[id] = { id, name, group, g, title, use: !!use, d: D[id][0], up: D[id][1] };
   SKILL_IDS.push(id);
 }
 export const SKILL_GROUPS = [...new Set(L.map((l) => l[2]))];

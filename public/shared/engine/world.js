@@ -30,6 +30,7 @@ import { SKILLS, SKILL_IDS, skillTitle, repTitle } from '../skills.js';
 import { SPELLS } from '../spells.js';
 import { MOBS } from '../mobs.js';
 import { genWorld, CITIES, HOUSE_TYPES, MAP_VER } from '../map.js';
+import { PROFS, profOf } from '../professions.js';
 import installCombat from './combat.js';
 import installMagic from './magic.js';
 import installAI from './ai.js';
@@ -52,6 +53,8 @@ import installSocial from './social.js';
 import installWild from './wild.js';
 import installClassic from './classic.js';
 import installSwarm from './swarm.js';
+import installGigs from './gigs.js';
+import installGuide from './guide.js';
 import installMigrate from './migrate.js';
 
 const SW = Math.ceil(MAP_W / SECTOR),
@@ -1415,6 +1418,7 @@ export class World {
       dex: st[1],
       int: st[2],
       skills,
+      prof: PROFS[d.prof] && d.prof !== 'libero' ? d.prof : profOf(skills),
       locks: {},
       slock: {},
       equip: {},
@@ -1452,18 +1456,24 @@ export class World {
     m.bank = b.id;
     const g = (t, n, o) => this.give(m, t, n, o),
       sk = m.skills;
+    // in mano se c'è posto e forza, altrimenti nello zaino
+    const arm = (t) => {
+      const free = !m.equip[ITEMS[t].ly] && !(ITEMS[t].two && m.equip.rh);
+      if (free && m.str >= (ITEMS[t].wp?.str || 0)) put(t);
+      else g(t, 1, { bl: 1 });
+    };
     g('credit', this.cfg.startCredits);
     g('ration', 3);
     g('torch', 1, { bl: 1 });
     const T = {
-      swords: () => put('cutlass'),
-      maces: () => put('club'),
-      fencing: () => g('kryss', 1, { bl: 1 }),
+      swords: () => arm('cutlass'),
+      maces: () => arm('club'),
+      fencing: () => arm('kryss'),
       guns: () => {
-        g('pistol', 1, { bl: 1 });
+        arm('pistol');
         g('ammo', 100);
       },
-      parry: () => put('buckler'),
+      parry: () => arm('buckler'),
       healing: () => {
         g('medikit', 60);
         g('scissors', 1, { bl: 1 });
@@ -1513,6 +1523,7 @@ export class World {
       },
       fishing: () => g('rod', 1, { bl: 1 }),
       taming: () => g('ration', 10),
+      vet: () => g('medikit', 30),
       stealing: () => g('lockpick', 10),
       lockpick: () => g('lockpick', 25),
       gunsmith: () => {
@@ -1577,6 +1588,7 @@ export class World {
       admin: s.admin ? 1 : 0,
       v: VERSION,
       pk: m.equip.pack,
+      bar: this.barOf(m),
     });
     this.out(s, { t: 'sk', k: Object.fromEntries(SKILL_IDS.map((k) => [k, this.skPkt(m, k)])) });
     this.refreshView(s);
@@ -1952,6 +1964,10 @@ const HANDLERS = {
   help(w, m) {
     w.helpStuck(m);
   },
+  guide(w, m, q) {
+    if (q.a === 'skip') w.guideEnd(m, false);
+    else if (q.a === 'go' && !m.gd) w.guideStart(m);
+  },
   lootall(w, m, q, s) {
     w.lootAll(m, q.id, s);
   },
@@ -2024,4 +2040,6 @@ installSocial(World);
 installWild(World);
 installClassic(World);
 installSwarm(World);
+installGigs(World);
+installGuide(World);
 installMigrate(World);

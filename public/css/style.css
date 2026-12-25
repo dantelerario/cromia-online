@@ -178,3 +178,18 @@ select option{background:#130b24}
 /* ---- linea caduta e conferma dell'account ---- */
 .lost{position:fixed;inset:0;z-index:60;display:grid;place-items:center;padding:16px;background:rgba(8,3,18,.58)}.lost>div{max-width:420px;padding:20px 26px;text-align:center;background:linear-gradient(170deg,var(--pan2),var(--pan) 45%);border:1px solid var(--line);border-left:3px solid var(--am);box-shadow:0 14px 40px rgba(0,0,0,.6)}.lost strong{display:block;font-size:19px}.lost p{margin:8px 0 14px;color:var(--dim)}.lost p:empty{margin:14px 0 0}.lost button{min-height:40px;padding:6px 16px;background:#2a1a4c;border:1px solid var(--line);font-weight:600}.lost button:hover{border-color:var(--cy)}
 .ask:not(:empty){margin-top:12px;padding:12px 14px;border-left:3px solid var(--am);background:rgba(28,18,53,.9)}#panel .ask p{margin:0}
+
+/* ---- primi passi ---- */
+.guide{position:absolute;left:50%;top:12px;transform:translateX(-50%);width:min(440px,calc(100vw - 420px));padding:10px 14px 9px;background:rgba(14,8,28,.94);border:1px solid var(--line);border-left:3px solid var(--gr);z-index:9}
+.guide.new{animation:gdn .5s ease}@keyframes gdn{0%{opacity:0;transform:translate(-50%,-14px)}100%{opacity:1;transform:translate(-50%,0)}}
+.guide header{display:flex;align-items:center;justify-content:space-between;gap:12px}.guide header b{color:var(--gr);font-size:15px}
+.guide .pips{display:flex;gap:4px}.guide .pips i{width:14px;height:4px;background:#38245e}.guide .pips .f{background:var(--gr)}.guide .pips .c{background:var(--ink)}
+.guide p{margin:6px 0 8px;line-height:1.5}.guide kbd{display:inline-block;min-width:20px;padding:0 6px;text-align:center;font:600 13px/19px var(--f);background:#2a1a4c;border:1px solid var(--line);border-bottom-width:2px;color:var(--ink)}
+.guide footer{display:flex;align-items:center;justify-content:space-between;gap:12px;background:none;padding:0;font-size:12.5px}.guide footer span{color:var(--gr);font-weight:600}.guide footer button{padding:4px 10px;color:var(--dim);border:1px solid var(--line)}.guide footer button:hover{color:var(--ink);border-color:var(--cy)}
+.guided .jobbox,.guided .news{display:none}
+.jobbox{cursor:pointer}.jobbox.min small,.jobbox.min .jbar,.jobbox.min span{display:none}.jobbox.min{padding:3px 9px;opacity:.86}.jobbox.min:hover{opacity:1}
+/* ---- descrizioni delle abilità ---- */
+.skn{cursor:help}.skn:hover{color:var(--cy)}.ski{margin:1px 4px 6px 24px;padding:6px 9px;border-left:2px solid var(--cy);background:#1a1030;font-size:12.5px;line-height:1.45}.ski p{margin:0}.ski p+p{margin-top:5px;color:var(--dim)}.ski b{color:var(--cy)}
+#panel .skd{margin:-2px 0 8px;color:var(--dim);font-size:12.5px;line-height:1.35}
+@media (max-width:820px){.guide{top:auto;bottom:210px;width:calc(100vw - 16px)}}
+@media (prefers-reduced-motion:reduce){.guide.new{animation:none}}

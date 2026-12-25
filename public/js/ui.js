@@ -14,6 +14,7 @@ import { newCanvas, hex } from './raster.js';
 import { store } from './store.js';
 import { DESK, areaEl, mapEl } from './desk.js';
 import { CLASSIC } from './classicui.js';
+import { keyOf, touch } from './keys.js';
 
 const VEH_K = {
   vespide: 1.95,
@@ -291,14 +292,14 @@ export class UI {
     this.dockEl = h(
       'nav',
       { class: 'dockbar' },
-      B('Personaggio', 'P', () => this.hotkey('KeyP')),
-      B('Zaino', 'I', () => this.hotkey('KeyI')),
-      B('Abilità', 'K', () => this.hotkey('KeyK')),
-      B('Cyberdeck', 'L', () => this.hotkey('KeyL')),
-      B('Mappa', 'M', () => this.hotkey('KeyM')),
-      B('Diario', 'N', () => this.hotkey('KeyN')),
-      B('Opzioni', 'O', () => this.hotkey('KeyO')),
-      B('Guida', 'H', () => this.hotkey('KeyH')),
+      B('Personaggio', 'P', () => this.act('paper')),
+      B('Zaino', 'I', () => this.act('pack')),
+      B('Abilità', 'K', () => this.act('skills')),
+      B('Cyberdeck', 'L', () => this.act('deck')),
+      B('Mappa', 'M', () => this.act('map')),
+      B('Diario', 'N', () => this.act('diary')),
+      B('Opzioni', 'O', () => this.act('opt')),
+      B('Guida', 'H', () => this.act('help')),
     );
     this.warEl = h(
       'button',
@@ -336,6 +337,7 @@ export class UI {
   }
   enter(m) {
     this.hotLoaded = false;
+    this.bar = m.bar;
     this.pk = m.pk;
   }
   // dopo una caduta: via ciò che apparteneva alla sessione precedente (contenitori, dialoghi, negozi, scambi)
@@ -386,6 +388,21 @@ export class UI {
     while (this.logEl.childElementCount > 220) this.logEl.firstChild.remove();
     if (at) this.logEl.scrollTop = 1e9;
   }
+  // Avvisi grandi, uno alla volta: i titoli al centro e le notizie in alto non si sovrappongono. kind: di un tipo ne aspetta uno solo, l'ultimo.
+  notice(kind, ms, show) {
+    const Q = (this.nt = this.nt || []);
+    if (kind) this.nt = Q.filter((q) => q.kind !== kind);
+    this.nt.push({ kind, ms, show });
+    if (this.nt.length > 5) this.nt.shift();
+    if (!this.ntOn) this.noticeNext();
+  }
+  noticeNext() {
+    const q = this.banEl.isConnected ? this.nt.shift() : null;
+    this.ntOn = !!q;
+    if (!q) return;
+    q.show();
+    setTimeout(() => this.noticeNext(), q.ms);
+  }
   banner(a, b) {
     this.banEl.replaceChildren(h('strong', {}, a), b ? h('span', {}, b) : '');
     this.banEl.classList.remove('on');
@@ -394,7 +411,7 @@ export class UI {
   }
   region(n) {
     this.regEl.firstChild ? (this.regEl.firstChild.textContent = n) : this.regEl.append(h('b', {}, n), h('span'));
-    this.banner(n, '');
+    if (!this.g.guide) this.notice('reg', 2600, () => this.banner(n, ''));
   }
   // titolo del brano che comincia
   track(n) {
@@ -477,7 +494,12 @@ export class UI {
     this.vig.className = `vig${s.h[0] < s.h[1] * 0.3 && !s.dead ? ' low' : ''}${s.crim ? ' crim' : ''}${s.para > 0 ? ' para' : ''}`;
     if (!this.hotLoaded) {
       this.hotLoaded = true;
-      this.hotD = store.get('hot:' + s.n, null) || Array(10).fill(null);
+      // chi non ha mai toccato la barra ne trova una pronta per il suo mestiere
+      this.hotD = store.get('hot:' + s.n, null);
+      if (!this.hotD) {
+        this.hotD = (this.bar || Array(10).fill(null)).map((d) => (d?.k === 'item' ? { ...d, h: ITEMS[d.i].h } : d));
+        if (this.bar) store.set('hot:' + s.n, this.hotD);
+      }
       this.drawHot();
     }
     if (this.wins.has('status')) this.status();
@@ -602,7 +624,9 @@ export class UI {
     this.bars.set(id, b);
     this.root.append(el);
     const w = { el, key: 'hb' + id, o: {} };
-    this.moveWin(w, X != null ? X - 70 : innerWidth / 2 - 75, X != null ? Y - 14 : 14);
+    // sotto le notizie, o sotto la scheda dei primi passi
+    const top = this.gdEl ? this.gdEl.offsetTop + this.gdEl.offsetHeight + 8 : 54;
+    this.moveWin(w, X != null ? X - 70 : innerWidth / 2 - 75, X != null ? Y - 14 : top);
     el.style.zIndex = ++this.z;
     this.draggable(w, el);
     el.addEventListener('contextmenu', (e) => {
@@ -811,7 +835,7 @@ export class UI {
           m.out
             ? h(
                 'button',
-                { class: 'pri', title: 'Tasto Z', onclick: () => this.g.send({ t: 'lootall', id: m.id }) },
+                { class: 'pri', title: `Tasto ${keyOf('loot')}`, onclick: () => this.lootAll(m.id) },
                 'Prendi tutto',
               )
             : '',
@@ -875,7 +899,13 @@ export class UI {
       if (c.items.delete(id)) {
         c.area.querySelector(`[data-id="${id}"]`)?.remove();
         this.contFoot(c);
+        // svuotato con «Prendi tutto»: non serve più
+        if (c.out && !c.items.size && performance.now() - (this.lootT || -1e9) < 1500) this.close('c' + c.id);
       }
+  }
+  lootAll(id) {
+    this.lootT = performance.now();
+    this.g.send({ t: 'lootall', id });
   }
   grab(it) {
     this.g.send({ t: 'pick', id: it.id });
@@ -919,8 +949,8 @@ export class UI {
           h(
             'div',
             { class: 'dbtn' },
-            pass ? '' : b('Clacson', 'Tasto C', () => this.hotkey('KeyC')),
-            b('Radio', 'Tasto Y', () => this.hotkey('KeyY')),
+            pass ? '' : b('Clacson', 'Tasto C', () => this.act('horn')),
+            b('Radio', 'Tasto Y', () => this.act('radio')),
             b('Scendi', 'Tasto V', () => g.handy()),
           ),
         ),
@@ -972,7 +1002,7 @@ export class UI {
   }
   jobBox(j) {
     if (!this.jobEl) {
-      this.jobEl = h('div', { class: 'jobbox' });
+      this.jobEl = h('div', { class: 'jobbox', onclick: () => this.focusBox(this.jobEl) });
       this.radEl.append(this.jobEl);
     }
     this.jobEl.replaceChildren(
@@ -985,18 +1015,32 @@ export class UI {
           ]
         : []),
     );
-    if (j) this.jobEl.classList.add('new');
-    setTimeout(() => this.jobEl.classList.remove('new'), 900);
+    if (j && j.n !== this.jobN) {
+      this.jobEl.classList.add('new');
+      setTimeout(() => this.jobEl.classList.remove('new'), 900);
+      this.focusBox(this.jobEl);
+    }
+    this.jobN = j?.n;
+    this.focusBox();
     this.jobDist();
   }
   // trama ed eventi: stessi riquadri dell'incarico, altri colori
   box(k, v, el) {
     if (!this.bx) {
       this.bx = { story: h('div', { class: 'jobbox story' }), ev: h('div', { class: 'jobbox ev' }) };
+      for (const q in this.bx) this.bx[q].onclick = () => this.focusBox(this.bx[q]);
       this.regEl.after(this.bx.story, this.bx.ev);
     }
     this.bx[k].replaceChildren(...(v ? el : []));
+    this.focusBox();
     return this.bx[k];
+  }
+  // trama, incarico ed evento: uno aperto alla volta, degli altri resta il titolo. Si apre l'ultimo arrivato, o quello che si tocca
+  focusBox(el) {
+    const L = [this.jobEl, this.bx?.story, this.bx?.ev].filter((q) => q?.childElementCount);
+    if (el) this.fb = el;
+    if (!L.includes(this.fb)) this.fb = L[0];
+    for (const q of L) q.classList.toggle('min', q !== this.fb);
   }
   storyBox(s) {
     const e = this.box(
@@ -1012,6 +1056,7 @@ export class UI {
       ],
     );
     if (s && s.n !== this.stN) {
+      this.focusBox(e);
       e.classList.add('new');
       setTimeout(() => e.classList.remove('new'), 900);
     }
@@ -1021,6 +1066,7 @@ export class UI {
   evBox(v, same) {
     const e = this.box('ev', v, v && [h('b', {}, v.n), (this.evD = h('span', {}))]);
     if (v && !same) {
+      this.focusBox(e);
       e.classList.add('new');
       setTimeout(() => e.classList.remove('new'), 900);
     }
@@ -1032,20 +1078,16 @@ export class UI {
     return d < 0 ? '' : d < 4 ? 'sei arrivato' : `a ${d} passi`;
   }
   chapter(m) {
-    this.banner(m.n, `Capitolo ${m.k}`);
+    this.notice('cap', 3600, () => this.banner(m.n, `Capitolo ${m.k}`));
   }
-  // CromiaNews: una riga che scorre in alto, una notizia alla volta
+  // CromiaNews: una riga in alto. Durante i primi passi aspetta, e si tiene solo l'ultima notizia
   news(x) {
-    this.nq = this.nq || [];
-    if (this.nq.length < 4) this.nq.push(x);
-    if (this.nwOn) return;
-    const go = () => {
-      const t = this.nq.shift();
-      if (!t || !this.root.isConnected) {
-        this.nwOn = 0;
-        this.nwEl?.classList.remove('on');
-        return;
-      }
+    if (this.g.guide) {
+      this.nwKeep = x;
+      return;
+    }
+    const ms = 5200 + x.length * 50;
+    this.notice(null, ms, () => {
       if (!this.nwEl) {
         this.nwEl = h(
           'div',
@@ -1055,18 +1097,94 @@ export class UI {
         );
         this.root.append(this.nwEl);
       }
-      this.nwOn = 1;
-      this.nwEl.lastChild.textContent = t;
+      this.nwEl.lastChild.textContent = x;
       this.nwEl.classList.remove('on');
       void this.nwEl.offsetWidth;
       this.nwEl.classList.add('on');
       this.sfx('news');
-      this.journal(t, '#ffb86a', true);
-      setTimeout(go, 5200 + t.length * 50);
-    };
-    go();
+      this.journal(x, '#ffb86a', true);
+      setTimeout(() => this.nwEl.classList.remove('on'), ms - 400);
+    });
+  }
+  // --- primi passi: una scheda sola, in alto al centro, finché non si finisce o si salta ---
+  guideBox(q, was) {
+    this.root.classList.toggle('guided', !!q);
+    if (!q) {
+      this.gdEl?.remove();
+      this.gdEl = null;
+      if (this.nwKeep) {
+        const x = this.nwKeep;
+        this.nwKeep = null;
+        setTimeout(() => this.news(x), 9000);
+      }
+      return;
+    }
+    const T = touch(),
+      // sul telefono i tasti non ci sono: si nominano i pulsanti
+      K = T
+        ? {
+            attack: 'Attacca',
+            handy: 'Usa',
+            loot: 'Prendi tutto',
+            last: 'Ultimo',
+            bandage: 'la benda nella barra',
+            pack: 'Zaino',
+          }
+        : {},
+      word = (k) =>
+        k === 'walk'
+          ? T
+            ? 'Tieni il dito premuto dalla parte in cui vuoi andare.'
+            : [
+                'Tieni premuto il tasto destro del mouse verso dove vuoi andare, oppure usa ',
+                h('kbd', {}, ['up', 'left', 'down', 'right'].map(keyOf).join(' ')),
+                '.',
+              ]
+          : h(
+              'kbd',
+              {},
+              k.startsWith('hot') ? (T ? `casella ${k.slice(3)}` : keyOf(`hot${+k.slice(3) - 1}`)) : K[k] || keyOf(k),
+            );
+    if (!this.gdEl) this.root.append((this.gdEl = h('aside', { class: 'guide', 'aria-live': 'polite' })));
+    this.gdEl.replaceChildren(
+      h(
+        'header',
+        {},
+        h('b', {}, q.n),
+        h(
+          'span',
+          { class: 'pips' },
+          Array.from({ length: q.of }, (_, i) => h('i', { class: i < q.i - 1 ? 'f' : i === q.i - 1 ? 'c' : '' })),
+        ),
+      ),
+      h(
+        'p',
+        {},
+        q.x.split(/(\{\w+\})/).flatMap((s) => (s[0] === '{' ? word(s.slice(1, -1)) : s)),
+      ),
+      h(
+        'footer',
+        {},
+        (this.gdD = h('span', {})),
+        h(
+          'button',
+          { onclick: (e) => (e.currentTarget.blur(), this.g.send({ t: 'guide', a: 'skip' })) },
+          'Salta la guida',
+        ),
+      ),
+    );
+    if (was?.i !== q.i) {
+      this.gdEl.classList.remove('new');
+      void this.gdEl.offsetWidth;
+      this.gdEl.classList.add('new');
+      if (was) this.sfx('up');
+    }
+    this.jobDist();
   }
   jobDist() {
+    const G = this.g.guide;
+    if (G && this.gdD)
+      this.gdD.textContent = [G.need > 1 ? `${G.have} di ${G.need}` : '', this.steps(G.to)].filter(Boolean).join(', ');
     if (this.stD && this.g.story)
       this.stD.textContent = this.g.story.need
         ? `segnale ${Math.round((this.g.story.have / this.g.story.need) * 100)}%`
@@ -1180,7 +1298,7 @@ export class UI {
                 btn('Macro', () => this.toggle('mac', () => this.macroWin())),
                 btn('Stato', () => this.status()),
                 btn('Abilità', () => this.skillsWin()),
-                btn('Cyberdeck', () => this.hotkey('KeyL')),
+                btn('Cyberdeck', () => this.act('deck')),
                 btn(m.f & 1 ? 'Guerra' : 'Pace', () => g.war(!g.st.war), m.f & 1 ? 'red' : ''),
                 btn('Esci', () => g.onLeave('quit')),
                 h(
@@ -1248,7 +1366,7 @@ export class UI {
           h('b', {}, s.toFixed(1)),
         ),
         op[gr]
-          ? l.map((k) => {
+          ? l.flatMap((k) => {
               const [v, lk, cp] = g.skills[k] || [0, 0],
                 u = SKILLS[k].use,
                 r = h(
@@ -1262,7 +1380,14 @@ export class UI {
                   }),
                   h(
                     'span',
-                    {},
+                    {
+                      class: 'skn',
+                      onclick: () => {
+                        this.skInfo = this.skInfo === k ? null : k;
+                        this.tip(null);
+                        this.skillsWin();
+                      },
+                    },
                     SKILLS[k].name,
                     cp ? h('small', { title: 'Tetto alzato da un chip di potenziamento' }, ` max ${cp}`) : '',
                   ),
@@ -1274,6 +1399,17 @@ export class UI {
                   }),
                 );
               if (u) this.dragHot(r, { k: 'skill', id: k });
+              if (this.skInfo === k)
+                return [
+                  r,
+                  h(
+                    'div',
+                    { class: 'ski' },
+                    h('p', {}, SKILLS[k].d),
+                    h('p', {}, h('b', {}, 'Cresce '), SKILLS[k].up, '.'),
+                  ),
+                ];
+              this.tipOn(r.querySelector('.skn'), `${SKILLS[k].name}\n${SKILLS[k].d}\nCresce ${SKILLS[k].up}.`);
               return r;
             })
           : '',
@@ -1287,6 +1423,7 @@ export class UI {
       [
         h('div', { class: 'sklist' }, rows),
         h('div', { class: 'sktot' }, h('span', {}, 'Totale'), h('b', {}, `${tot.toFixed(1)} / 700`)),
+        h('p', { class: 'hint' }, 'Clicca un nome per sapere a che cosa serve e come cresce.'),
       ],
       { w: 296, x: innerWidth - 480, y: 16, keep: 1, quiet: !!w },
     );
@@ -1458,106 +1595,104 @@ export class UI {
       else this.setHot(i, null);
     }
   }
-  hotkey(c) {
+  // esegue un'azione: la chiamano i tasti, i pulsanti e le macro
+  act(id) {
     const g = this.g,
       P = this.packId();
-    switch (c) {
-      case 'KeyP':
+    if (id.startsWith('hot')) return this.hot(+id.slice(3));
+    switch (id) {
+      case 'war':
+        return g.war(!g.st?.war);
+      case 'paper':
         if (this.wins.has('paper:' + g.meId)) this.close('paper:' + g.meId);
         else g.send({ t: 'paper', id: g.meId });
-        return true;
-      case 'KeyI':
-      case 'KeyB':
+        break;
+      case 'pack':
         if (P && this.wins.has('c' + P)) this.close('c' + P);
         else g.use(P);
-        return true;
-      case 'KeyK':
+        break;
+      case 'skills':
         this.toggle('skills', () => this.skillsWin());
-        return true;
-      case 'KeyM':
+        break;
+      case 'map':
         this.toggle('map', () => this.map());
-        return true;
-      case 'KeyO':
+        break;
+      case 'opt':
         this.toggle('opt', () => this.options());
-        return true;
-      case 'KeyN':
+        break;
+      case 'diary':
         if (this.wins.has('gdiary')) this.close('gdiary');
         else g.send({ t: 'diary' });
-        return true;
-      case 'KeyH':
+        break;
+      case 'help':
         this.toggle('help', () => this.help());
-        return true;
-      case 'KeyL': {
-        if (this.wins.has('deck')) {
-          this.close('deck');
-          return true;
-        }
-        g.send({ t: 'usetype', i: 'deck' });
-        return true;
-      }
-      case 'KeyT':
+        break;
+      case 'deck':
+        if (this.wins.has('deck')) this.close('deck');
+        else g.send({ t: 'usetype', i: 'deck' });
+        break;
+      case 'last':
         if (g.tgt && g.last.tgt) g.answer(g.last.tgt);
-        return true;
-      case 'KeyQ':
+        break;
+      case 'self':
         if (g.tgt) g.answer({ mob: g.meId });
-        return true;
-      case 'KeyE':
+        break;
+      case 'again':
         if (g.last.use) g.use(g.last.use);
-        return true;
-      case 'KeyR':
+        break;
+      case 'spell':
         if (g.last.spell) g.castSpell(g.last.spell);
-        return true;
-      case 'KeyX':
+        break;
+      case 'bandage':
         g.send({ t: 'usetype', i: 'medikit' });
-        return true;
-      case 'Space': {
+        break;
+      case 'attack': {
         const n = g.nearest();
         if (n) {
           g.last.atk = n.id;
           g.send({ t: 'atk', id: n.id });
-        }
-        return true;
+        } else g.sys('Non vedi nessuno da attaccare.');
+        break;
       }
-      case 'KeyF': {
+      case 'follow': {
         const m = g.hover?.m;
         g.follow = g.follow ? 0 : m && m !== g.me ? m.id : 0;
-        if (g.follow) g.sys(`Segui ${m.n}. Premi F per smettere.`);
-        return true;
+        if (g.follow) g.sys(`Segui ${m.n}. Premi ${keyOf('follow')} per smettere.`);
+        break;
       }
-      case 'KeyV':
+      case 'handy':
         g.handy();
-        return true;
-      case 'KeyC':
+        break;
+      case 'horn':
         if (g.dashV) g.send({ t: 'horn' });
-        return true;
-      case 'KeyU':
+        break;
+      case 'vcall':
         g.send({ t: 'vcall' });
-        return true;
-      case 'KeyY':
+        break;
+      case 'radio':
         if (g.dashV) g.tune();
-        return true;
-      case 'KeyG':
+        break;
+      case 'party':
         g.send({ t: 'party' });
-        return true;
-      case 'KeyZ':
+        break;
+      case 'loot':
         for (const [id, c] of [...this.conts].reverse())
           if (c.out) {
-            g.send({ t: 'lootall', id });
+            this.lootAll(id);
             break;
           }
-        return true;
-      case 'Comma':
+        break;
+      case 'mv0':
         this.useMove(0);
-        return true;
-      case 'Period':
+        break;
+      case 'mv1':
         this.useMove(1);
-        return true;
-      case 'KeyJ':
+        break;
+      case 'log':
         this.chatEl.classList.toggle('big');
         this.logEl.scrollTop = 1e9;
-        return true;
+        break;
       default:
-        return false;
     }
   }
 
@@ -2194,6 +2329,7 @@ export class UI {
           ck('Nomi dei giocatori sempre visibili', 'names'),
           ck('Corri sempre', 'alwaysRun'),
           ck('Apri le porte camminando', 'autodoor'),
+          ck('Avvicinati da solo a chi attacchi', 'approach'),
         ),
         h(
           'div',
@@ -2232,6 +2368,22 @@ export class UI {
       h(
         'div',
         { class: 'help' },
+        this.g.guide
+          ? ''
+          : h(
+              'div',
+              { class: 'btns' },
+              h(
+                'button',
+                {
+                  onclick: () => {
+                    this.close('help');
+                    this.g.send({ t: 'guide', a: 'go' });
+                  },
+                },
+                'Rifai i primi passi',
+              ),
+            ),
         h('h3', {}, 'Muoversi'),
         R('tasto destro tenuto', 'Cammina verso il cursore, lontano = corri'),
         R('W A S D o frecce', 'Movimento da tastiera'),
@@ -2243,7 +2395,7 @@ export class UI {
         R('tasto destro su una finestra', 'La chiude'),
         h('h3', {}, 'Combattere'),
         R('Tab', 'Pace o guerra'),
-        R('Spazio', 'Attacca il nemico più vicino'),
+        R('Spazio', 'Attacca il nemico più vicino: se è lontano ti avvicini da solo'),
         R('1–0', 'Barra rapida'),
         R(', e .', 'Le due mosse speciali dell’arma: si armano e si pagano in banda se il colpo va a segno'),
         R('X', 'Usa una benda'),

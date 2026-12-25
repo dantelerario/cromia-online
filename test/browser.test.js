@@ -2,6 +2,8 @@
 // Usa Chrome o Edge già installati. Se mancano (o manca playwright-core) la prova si salta, tranne nei controlli di GitHub.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import os from 'node:os';
+import path from 'node:path';
 import { Server, Bridge, Client, wait } from './server-kit.js';
 
 const CI = !!process.env.CI;
@@ -49,6 +51,13 @@ test('nel browser si entra, ci si muove, si combatte, si compra e si rientra dop
         await p.keyboard.press('Enter');
       };
 
+    // spostamento da amministratore: si aspetta di essere davvero arrivati
+    const go = async (x, y) => {
+      await say(`[vai ${x} ${y}`);
+      await until((g, [x, y]) => Math.max(Math.abs(g.me.x - x), Math.abs(g.me.y - y)) <= 4, [x, y]);
+      await wait(400);
+    };
+
     // --- ingresso: l'account nuovo va confermato
     await p.goto(`http://localhost:${net.port}/`);
     await p.locator('input[autocomplete=username]').fill('primo');
@@ -69,14 +78,41 @@ test('nel browser si entra, ci si muove, si combatte, si compra e si rientra dop
     await p.keyboard.up('KeyS');
     await until((g) => g.pend === 0);
 
-    // --- attacco: Spazio sceglie il nemico più vicino, il colpo arriva
-    await say('[spawn rat');
-    await until((g) => [...g.mobs.values()].some((m) => m.tp === 'rat'));
-    await p.keyboard.press('Space');
-    await until((g) => g.st.war && g.combat);
-    const rat = await see((g) => g.combat);
-    await until((g, id) => !g.mobs.has(id) || g.mobs.get(id).h < 100, rat);
-    await p.keyboard.press('Tab');
+    // --- primi passi: una scheda sola, barra già pronta, niente trama finché non si finisce
+    assert.ok(await see((g) => g.ui.hotD.filter(Boolean).length >= 3 && !g.story));
+    assert.equal(await p.locator('.guide').count(), 1);
+    await say('[gm');
+    await go(...(await see((g) => g.guide.to)));
+    await until((g) => g.guide.i === 2 && g.guide.to);
+
+    // --- attacco da otto caselle: Spazio sceglie il più vicino, il personaggio si avvicina e colpisce da solo
+    const [gx, gy] = await see((g) => g.guide.to);
+    await go(gx, gy - 8);
+    await say('[gm');
+    await until((g) => [...g.mobs.values()].some((m) => m.tp === 'mongbat'));
+    for (let i = 0; i < 40 && (await see((g) => g.guide?.i)) === 2; i++) {
+      if (!(await see((g) => g.combat && g.mobs.has(g.combat)))) await p.keyboard.press('Space');
+      await wait(700);
+    }
+    await until((g) => g.guide?.i === 3);
+    if (await see((g) => g.st.war)) await p.keyboard.press('Tab');
+    await until((g) => !g.st.war && !g.chase);
+    await until((g) => [...g.items.values()].some((i) => i.i === 'corpse' && /vespa/.test(i.nm)));
+
+    // --- bottino: V sui resti, Z per prendere tutto, e la guida finisce
+    const cr0 = await see((g) => g.st.cr);
+    const [cx, cy] = await see((g) => {
+      const c = [...g.items.values()].find((i) => i.i === 'corpse' && /vespa/.test(i.nm));
+      return [c.x, c.y];
+    });
+    await go(cx, cy);
+    for (let i = 0; i < 6 && !(await p.locator('.c-corpse').count()); i++) {
+      await p.keyboard.press('KeyV');
+      await wait(900);
+    }
+    await p.keyboard.press('KeyZ');
+    await until((g, cr) => g.st.cr > cr && !g.guide, cr0);
+    await go(...a);
 
     // --- negozio: si va dal mercante, si compra, i crediti calano
     await until((g) => [...g.mobs.values()].some((m) => m.f & 256));
@@ -85,8 +121,7 @@ test('nel browser si entra, ci si muove, si combatte, si compra e si rientra dop
       for (const [id, x, y] of await see((g) =>
         [...g.mobs.values()].filter((m) => m.f & 256 && m.b.r === 'human').map((m) => [m.id, m.x, m.y]),
       )) {
-        await say(`[vai ${x} ${y + 1}`);
-        await wait(500);
+        await go(x, y + 1);
         await see((g, id) => g.use(id), id);
         const buy = p.locator('.win button', { hasText: /^Compra$/ }).first();
         try {
@@ -124,6 +159,17 @@ test('nel browser si entra, ci si muove, si combatte, si compra e si rientra dop
     await until((g, a) => g.me.x !== a[1] || g.me.y !== a[2], was);
     await p.keyboard.up('KeyW');
     assert.deepEqual(errs, []);
+  } catch (e) {
+    // che cosa si vedeva quando è andata male
+    const p = b.contexts()[0]?.pages()[0],
+      f = path.join(os.tmpdir(), 'cromia-prova-browser.png');
+    await p?.screenshot({ path: f }).catch(() => {});
+    t.diagnostic(`schermata: ${f}`);
+    t.diagnostic(
+      `registro: ${await p?.evaluate(() => document.querySelector('.log')?.innerText.slice(-600)).catch(() => '')}`,
+    );
+    t.diagnostic(`errori: ${errs.join(' | ')}`);
+    throw e;
   } finally {
     await b.close();
     net.close();

@@ -17,7 +17,7 @@ export class Bot {
   constructor(w, name, o = {}) {
     this.w = w; this.log = []; this.answers = []; this.gumps = [];
     this.s = w.connect((q) => { for (const m of q) this.on(m); }); w.accountReady(this.s, o.acct || name, !!o.admin);
-    this.send({ t: 'create', name, str: 45, dex: 10, int: 10, skills: o.skills || { swords: 50, tactics: 50 }, city: o.city || 0, female: o.female }); w.run(100); this.m = this.s.mob;
+    const [str, dex, int] = o.st || [45, 10, 10]; this.send({ t: 'create', name, str, dex, int, prof: o.prof, skills: o.skills || { swords: 50, tactics: 50 }, city: o.city || 0, female: o.female }); w.run(100); this.m = this.s.mob;
   }
   on(m) { this.log.push(m); if (m.t === 'tgt' && m.id) this.tgt = m; if (m.t === 'gump') this.gumps.push(m); if (this.log.length > 5000) this.log.splice(0, 2500); }
   send(m) { this.w.recv(this.s, JSON.parse(JSON.stringify(m))); }

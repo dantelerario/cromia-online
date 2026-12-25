@@ -1322,6 +1322,7 @@ const USE = {
           w.itemChanged(i);
           w.sys(m, 'La serratura cede.', '#7de8ff');
           w.snd(m, 'unlock');
+          w.unlocked(m, i);
         } else {
           w.sys(m, 'Non riesci ad aprirla.');
           if (chance(0.5)) {
@@ -1482,6 +1483,7 @@ const SKILL_USE = {
       w.snd(m, 'cloak', 4);
       w.mobChanged(m);
       m.dSt = true;
+      w.guideDo(m, 'hide');
     } else w.sys(m, 'Non riesci a nasconderti qui.');
   },
   stealth(w, m) {
@@ -1787,6 +1789,7 @@ const SKILL_USE = {
           w.fx('buff', { x: t.x, y: t.y, id: t.id });
           w.snd(t, 'tamed');
           w.sys(m, 'Collegamento riuscito: ora risponde a te.', '#7de8ff');
+          w.guideDo(m, 'tame');
         } else w.sys(m, 'Il collegamento cade.');
       };
       go();

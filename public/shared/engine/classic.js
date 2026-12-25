@@ -677,10 +677,7 @@ const M = {
       d = `${D.getFullYear()}-${D.getMonth() + 1}-${D.getDate()}`;
     if (m.ph?.d !== d) {
       m.ph = { d, t: m.played || 0 };
-      this.after(6000, () => {
-        if (this.goldLeft(m) > MIN)
-          this.sys(m, 'Ora d’oro: per la prima ora di gioco di oggi impari una volta e mezza più in fretta.', GOLD);
-      });
+      this.hint(m, 'Ora d’oro: per la prima ora di gioco di oggi impari una volta e mezza più in fretta.', GOLD);
     }
   },
   goldLeft(m) {
@@ -732,7 +729,7 @@ const M = {
     ])
       this.putIn(q, b);
     this.giveItem(m, b);
-    this.after(2500, () => this.sys(m, 'Buone feste da Cromia: nello zaino c’è un pacco per te.', '#ff8ad8'));
+    this.hint(m, 'Buone feste da Cromia: nello zaino c’è un pacco per te.', '#ff8ad8');
   },
   throwSnow(m, it) {
     if (this.now < (m.snT || 0)) return this.sys(m, 'Hai ancora le mani gelate.');
@@ -1024,14 +1021,10 @@ export default (W) => {
     this.goldStart(m);
     this.festGift(m);
     if (m.yg && (m.played || 0) < MIN)
-      this.after(9000, () => {
-        if (m.yg)
-          this.sys(
-            m,
-            'Sei un novizio: le creature in superficie non ti attaccano per prime. Clicca sull’icona NOV in alto per saperne di più o rinunciare.',
-            GREEN,
-          );
-      });
+      this.hint(
+        m,
+        'Sei un novizio: le creature in superficie non ti attaccano per prime. Clicca sull’icona NOV in alto per saperne di più o rinunciare.',
+      );
   };
   P.startGear = function sg(m, ...a) {
     startGear.call(this, m, ...a);

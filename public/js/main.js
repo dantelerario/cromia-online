@@ -2,6 +2,7 @@
 import { genWorld } from '../shared/map.js';
 import { SKILLS, SKILL_IDS } from '../shared/skills.js';
 import { VERSION } from '../shared/const.js';
+import { PROFS } from '../shared/professions.js';
 import { Game } from './game.js';
 import { RemoteNet, LocalNet, saveLocal } from './net.js';
 import { Sound } from './audio.js';
@@ -313,64 +314,6 @@ function charScreen(m) {
   );
 }
 
-const PROF = {
-  Samurai: {
-    str: 35,
-    dex: 20,
-    int: 10,
-    s: { swords: 40, tactics: 30, healing: 30 },
-    d: 'Lame, tattica e bende. Il modo più diretto di sopravvivere.',
-  },
-  Netrunner: {
-    str: 25,
-    dex: 10,
-    int: 30,
-    s: { hacking: 50, meditation: 30, evalint: 20 },
-    d: 'Lancia programmi dal cyberdeck: patch, plasma, trappole e portali.',
-  },
-  Pistolero: {
-    str: 25,
-    dex: 30,
-    int: 10,
-    s: { guns: 45, tactics: 30, healing: 25 },
-    d: 'Colpisce da lontano, ma le munizioni costano.',
-  },
-  Tecnico: {
-    str: 40,
-    dex: 15,
-    int: 10,
-    s: { mining: 40, smith: 40, tinker: 20 },
-    d: 'Recupera rottami, li fonde e fabbrica armi e corazze.',
-  },
-  Synther: {
-    str: 25,
-    dex: 15,
-    int: 25,
-    s: { music: 40, provoke: 35, peace: 25 },
-    d: 'Con la keytar mette i nemici uno contro l’altro.',
-  },
-  Dronista: {
-    str: 30,
-    dex: 10,
-    int: 25,
-    s: { taming: 45, lore: 35, vet: 20 },
-    d: 'Riprogramma droni e creature e li fa combattere.',
-  },
-  Ombra: {
-    str: 25,
-    dex: 30,
-    int: 10,
-    s: { hiding: 35, stealing: 35, lockpick: 30 },
-    d: 'Si nasconde, ruba, scassina. Le guardie non apprezzano.',
-  },
-  Personalizzato: {
-    str: 25,
-    dex: 20,
-    int: 20,
-    s: { swords: 40, tactics: 30, healing: 30 },
-    d: 'Scegli tu tre abilità e le caratteristiche.',
-  },
-};
 const HAIR = ['Rasato', 'Corto', 'Lungo', 'Cresta', 'Coda', 'Punte', 'Molto lungo', 'Caschetto'],
   SK = [0xf0c8a0, 0xe8b898, 0xd8a080, 0xc89878, 0xb87a58, 0x8a5a40, 0x6a4230],
   HC = [0xff3ad0, 0x40f0ff, 0x7dff5a, 0xff8a3a, 0x8a4aff, 0xe8d0a0, 0x8a4a2a, 0x2a2030, 0xd8d8e8, 0xd83a3a],
@@ -384,7 +327,7 @@ const A = {
   beard: 0,
   cloth: CC[1],
   pants: CC[7],
-  prof: 'Samurai',
+  prof: 'samurai',
   city: 0,
   st: null,
   sk: null,
@@ -392,10 +335,10 @@ const A = {
 function create() {
   click();
   err.textContent = '';
-  const P = PROF[A.prof],
+  const P = PROFS[A.prof],
     st = A.st || { str: P.str, dex: P.dex, int: P.int },
     sk = A.sk || Object.entries(P.s),
-    custom = A.prof === 'Personalizzato';
+    custom = A.prof === 'libero';
   const left = 65 - st.str - st.dex - st.int,
     ls = 100 - sk.reduce((a, [, v]) => a + v, 0);
   const sw = (l, k, t) =>
@@ -434,19 +377,14 @@ function create() {
     ['pants', 'pants', A.pants, 0, 0],
     ['feet', 'sneakers', 0xe8e8f0, 0, 0],
   ];
-  const W = {
-    Samurai: ['rh', 'cutlass', 0x9aa4b8],
-    Netrunner: ['rh', 'deck', 0x40f0ff],
-    Pistolero: ['rh', 'pistol', 0x9aa4b8],
-    Tecnico: ['rh', 'smithhammer', 0x9aa4b8],
-  }[A.prof];
-  if (W) q.push([...W, 0, 0]);
+  if (P.show) q.push([...P.show, 0, 0]);
   const go = () => {
     click();
     A.name = nm.value;
     net.send({
       t: 'create',
       name: A.name,
+      prof: A.prof,
       female: A.female,
       skin: A.skin,
       hair: A.hair,
@@ -558,7 +496,7 @@ function create() {
         h(
           'div',
           { class: 'profs' },
-          Object.keys(PROF).map((k) =>
+          Object.keys(PROFS).map((k) =>
             h(
               'button',
               {
@@ -570,7 +508,7 @@ function create() {
                   create();
                 },
               },
-              k,
+              PROFS[k].n,
             ),
           ),
         ),
@@ -619,7 +557,7 @@ function create() {
         custom
           ? h('p', { class: 'hint' }, `Punti da assegnare: ${left} alle caratteristiche, ${ls} alle abilità.`)
           : '',
-        ...sk.map(([k, v], i) =>
+        ...sk.flatMap(([k, v], i) => [
           h(
             'div',
             { class: 'strow' },
@@ -674,7 +612,8 @@ function create() {
                 ]
               : '',
           ),
-        ),
+          h('p', { class: 'skd' }, SKILLS[k].d),
+        ]),
       ),
     ),
     err,
@@ -714,10 +653,6 @@ function enter(m) {
   onMsg.q = null;
   if (q) for (const x of q) game.on(x);
   window.__game = game;
-  if (!store.get('seen', false)) {
-    store.set('seen', true);
-    setTimeout(() => game?.ui.help(), 900);
-  }
 }
 function leave() {
   if (game) {

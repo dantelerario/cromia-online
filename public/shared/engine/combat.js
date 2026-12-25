@@ -175,7 +175,7 @@ const M = {
     if (a.dead) return this.sys(a, 'Sei morto.');
     if (a === t || t.dead) return;
     if (t.owner === a.id) return this.sys(a, 'Non puoi attaccare il tuo stesso drone.');
-    if (!this.canSee(a, t) || dist(a, t) > 18) return;
+    if (!this.canSee(a, t) || dist(a, t) > 18) return this.sys(a, 'È troppo lontano per attaccarlo.');
     if (t.vendor || t.invul) return this.sys(a, 'Non puoi attaccare questo bersaglio.');
     a.combatant = t.id;
     const s = this.sess(a);

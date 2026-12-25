@@ -27,6 +27,8 @@ import { FIGHT } from './music.js';
 import { store } from './store.js';
 import { keyOf } from './figure.js';
 import { DRIVE, vehOf } from './drive.js';
+import { CHASE } from './chase.js';
+import { actionOf } from './keys.js';
 import { VEH } from '../shared/vehicles.js';
 
 const key = (x, y) => y * MAP_W + x;
@@ -39,6 +41,7 @@ const COL = {
   spell: '#40f0ff',
   over: '#c0c8e0',
 };
+const HOLD = new Set(['up', 'down', 'left', 'right', 'slow']);
 export class Game {
   constructor({ net, map, sound, opt, dom, onLeave }) {
     this.net = net;
@@ -111,7 +114,7 @@ export class Game {
     this.frozen = on;
     this.keys.clear();
     this.moveBtn = false;
-    this.follow = 0;
+    this.follow = this.chase = 0;
     if (on) this.ui.blurChat();
   }
   // Rientro dopo una caduta. Il server manda di nuovo tutto ciò che si vede; registro, finestre proprie e barre restano.
@@ -126,6 +129,7 @@ export class Game {
       under: -1e9,
       job: null,
       story: null,
+      guide: null,
       ev: null,
       sw: null,
       track: null,
@@ -558,8 +562,10 @@ export class Game {
     this.combat = m.id;
     if (m.id) {
       this.last.atk = m.id;
+      this.last.tgt = this.last.tgt || { mob: m.id };
       this.ui.healthBar(m.id, true);
-    }
+      this.engage(m.id);
+    } else this.chase = 0;
     this.fightT = performance.now();
     this.music();
   }
@@ -612,6 +618,8 @@ export class Game {
   m_pos(m) {
     const o = this.me;
     this.pend = 0;
+    this.chP = null;
+    if (m.tp) this.chase = 0;
     if (!o) {
       this.pos = m;
       return;
@@ -714,6 +722,12 @@ export class Game {
     this.party = m.l;
     this.ui.partyBox(m.l);
   }
+  // primi passi
+  m_guide(m) {
+    const was = this.guide;
+    this.guide = m.n ? m : null;
+    this.ui.guideBox(this.guide, was);
+  }
   // trama, notizie ed eventi del mondo
   m_story(m) {
     this.story = m.n ? m : null;
@@ -751,6 +765,11 @@ export class Game {
   goals() {
     const L = [],
       me = this.me;
+    if (this.guide) {
+      // durante i primi passi c'è una freccia sola
+      if (this.guide.to) L.push([...this.guide.to, '#5affc0', '']);
+      return L;
+    }
     if (this.job?.to) L.push([...this.job.to, '#ffe14d', '']);
     if (this.story?.to) L.push([...this.story.to, '#40f0ff', '']);
     if (this.ev?.to) L.push([...this.ev.to, '#ff9a3a', '']);
@@ -989,14 +1008,15 @@ export class Game {
     return null;
   }
   // dove si vuole andare: { d, run } oppure niente
-  wish() {
+  wish(now) {
     let d = -1,
       run = true;
     const k = this.keys,
-      U = k.has('KeyW') || k.has('ArrowUp'),
-      D = k.has('KeyS') || k.has('ArrowDown'),
-      L = k.has('KeyA') || k.has('ArrowLeft'),
-      R = k.has('KeyD') || k.has('ArrowRight');
+      U = k.has('up'),
+      D = k.has('down'),
+      L = k.has('left'),
+      R = k.has('right');
+    if (this.moveBtn || U || D || L || R) this.chase = 0;
     if (this.moveBtn) {
       const dx = this.mx - innerWidth / 2,
         dy = (this.my - innerHeight / 2 - 10) * 2,
@@ -1010,8 +1030,9 @@ export class Game {
         y = (D ? 1 : 0) - (U ? 1 : 0);
       if (!x && !y) return null;
       d = { '0,-1': 7, '1,-1': 0, '1,0': 1, '1,1': 2, '0,1': 3, '-1,1': 4, '-1,0': 5, '-1,-1': 6 }[`${x},${y}`];
-      run = !k.has('ShiftLeft') && !k.has('ShiftRight');
-    } else if (this.follow) {
+      run = !k.has('slow');
+    } else if (this.chase) return this.chaseWish(now);
+    else if (this.follow) {
       const m = this.mobs.get(this.follow);
       if (!m || cheb(m.x, m.y, this.me.x, this.me.y) <= (vehOf(this.me) ? 4 : 1)) return null;
       d = dirTo(this.me.x, this.me.y, m.x, m.y);
@@ -1023,7 +1044,7 @@ export class Game {
     const V = vehOf(this.me);
     if (V) return this.drive(now, V);
     if (this.st.para > 0 || (this.casting && now < this.casting) || this.pend > 5) return;
-    const w = this.wish();
+    const w = this.wish(now);
     if (!w) return;
     const { d, run } = w;
     if (this.st.sm[0] <= 0 && !this.st.dead) {
@@ -1055,6 +1076,7 @@ export class Game {
         }
       }
     if (q < 0) {
+      this.chP = null;
       if (me.d !== d) {
         me.d = d;
         this.send({ t: 'turn', d });
@@ -1075,6 +1097,7 @@ export class Game {
     me.y += DY[q];
     me.d = q;
     me.run = run;
+    if (w.ch) this.chased(q);
     slide(me, now, dl + 12);
     this.nextStep = Math.max(now, this.nextStep + dl) - (now - this.nextStep < 40 ? 0 : 0);
     if (this.nextStep < now + dl - 30) this.nextStep = now + dl;
@@ -1122,7 +1145,7 @@ export class Game {
     if (this.me && !this.st?.dead && (this.me.f & 1) !== (v ? 1 : 0)) this.stance(this.me, v);
     if (this.me) this.me.f = v ? this.me.f | 1 : this.me.f & ~1;
     if (this.st) this.st.war = v ? 1 : 0;
-    if (!v) this.combat = 0;
+    if (!v) this.combat = this.chase = 0;
     this.cursor();
     this.ui.stat(this.st, this.st);
     this.music();
@@ -1147,7 +1170,10 @@ export class Game {
         m.b.r === 'veh'
       )
         continue;
-      const d = cheb(m.x, m.y, this.me.x, this.me.y);
+      // conigli e capre non sono nemici: prima viene chi può fare del male
+      const T = MOBS[m.tp],
+        meek = T?.ai === 'animal' && !T.aggro && (T.karma || 0) >= 0,
+        d = cheb(m.x, m.y, this.me.x, this.me.y) + (meek ? 14 : 0);
       if (d < bd) {
         bd = d;
         b = m;
@@ -1279,11 +1305,6 @@ export class Game {
         return;
       }
       this.sound.start();
-      if (e.code === 'Tab') {
-        e.preventDefault();
-        if (!e.repeat) this.war(!this.st?.war);
-        return;
-      }
       if (e.code === 'Escape') {
         this.ui.mcRun = null;
         if (this.tgt) return this.cancelTarget();
@@ -1304,26 +1325,19 @@ export class Game {
         return;
       }
       if (e.ctrlKey || e.metaKey) return;
-      if (/^(Key[WASD]|Arrow)/.test(e.code)) {
-        this.keys.add(e.code);
-        e.preventDefault();
+      const act = actionOf(e.code);
+      if (e.code === 'Tab') e.preventDefault();
+      if (!act) return;
+      if (HOLD.has(act)) {
+        this.keys.add(act);
+        if (act !== 'slow') e.preventDefault();
         return;
       }
-      if (/^Shift/.test(e.code)) {
-        this.keys.add(e.code);
-        return;
-      }
-      if (e.repeat) return;
-      const fk = e.code.match(/^F(\d+)$/);
-      const dg = e.code.match(/^Digit(\d)$/);
-      if (dg || (fk && +fk[1] <= 10)) {
-        e.preventDefault();
-        return this.ui.hot(dg ? (+dg[1] + 9) % 10 : +fk[1] - 1);
-      }
-      if (this.ui.hotkey(e.code)) e.preventDefault();
+      e.preventDefault();
+      if (!e.repeat) this.ui.act(act);
     });
     on(window, 'keyup', (e) => {
-      this.keys.delete(e.code);
+      this.keys.delete(actionOf(e.code));
       if (/^(Alt|Control|Shift)/.test(e.code)) this.allNames = false;
     });
   }
@@ -1352,5 +1366,5 @@ export class Game {
     }
   }
 }
-Object.assign(Game.prototype, DRIVE);
+Object.assign(Game.prototype, DRIVE, CHASE);
 export { SPELLS, SECTOR, key };
