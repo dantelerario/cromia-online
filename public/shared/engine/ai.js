@@ -6,111 +6,469 @@ import { SPELLS, SPELL_IDS, circleMin } from '../spells.js';
 import { CITIES } from '../map.js';
 import { castSound } from '../sounds.js';
 
-export const NAMES_M = ['Rocco', 'Dario', 'Ivan', 'Kenji', 'Marco', 'Nico', 'Sasha', 'Teo', 'Bruno', 'Zeno', 'Luca', 'Milo', 'Orso', 'Vasco', 'Elia', 'Tito', 'Ciro', 'Remo', 'Yuri', 'Hiro', 'Dante', 'Sirio', 'Axel', 'Leon'];
-export const NAMES_F = ['Nadia', 'Iris', 'Vera', 'Luna', 'Mika', 'Sonia', 'Giada', 'Yuki', 'Irma', 'Zoe', 'Dalia', 'Rita', 'Asia', 'Nora', 'Ada', 'Lena', 'Kira', 'Bianca', 'Selene', 'Livia', 'Tara', 'Alma'];
+export const NAMES_M = [
+  'Rocco',
+  'Dario',
+  'Ivan',
+  'Kenji',
+  'Marco',
+  'Nico',
+  'Sasha',
+  'Teo',
+  'Bruno',
+  'Zeno',
+  'Luca',
+  'Milo',
+  'Orso',
+  'Vasco',
+  'Elia',
+  'Tito',
+  'Ciro',
+  'Remo',
+  'Yuri',
+  'Hiro',
+  'Dante',
+  'Sirio',
+  'Axel',
+  'Leon',
+];
+export const NAMES_F = [
+  'Nadia',
+  'Iris',
+  'Vera',
+  'Luna',
+  'Mika',
+  'Sonia',
+  'Giada',
+  'Yuki',
+  'Irma',
+  'Zoe',
+  'Dalia',
+  'Rita',
+  'Asia',
+  'Nora',
+  'Ada',
+  'Lena',
+  'Kira',
+  'Bianca',
+  'Selene',
+  'Livia',
+  'Tara',
+  'Alma',
+];
 export const SKINS = [0xf0c8a0, 0xd8a080, 0xb87a58, 0x8a5a40, 0x6a4230, 0xe8b898, 0xc89878];
-export const HAIRS = [0xff3ad0, 0x40f0ff, 0x2a2030, 0xe8d0a0, 0x8a4a2a, 0x7dff5a, 0xff8a3a, 0xc8c8d8, 0x6a3aff, 0x4a3020];
+export const HAIRS = [
+  0xff3ad0, 0x40f0ff, 0x2a2030, 0xe8d0a0, 0x8a4a2a, 0x7dff5a, 0xff8a3a, 0xc8c8d8, 0x6a3aff, 0x4a3020,
+];
 const CLOTHES = [0xe03a9a, 0x3a6ad8, 0x3ac8a0, 0xd8a03a, 0x8a3ad8, 0x4a4a5a, 0xc84a3a, 0x2a2e4a, 0xd8d8e8];
 
-const NUKES = { arrow: 1, harm: 2, fireball: 3, poison: 3, lightning: 4, curse: 4, manadrain: 4, mindblast: 5, paralyze: 5, ebolt: 6, explosion: 6, flame: 7 };
-export const DMG_NAMES = ['', 'Mk II', 'Mk III', 'di grado militare', 'prototipo', 'Black Ops'], AR_NAMES = ['', 'serie Guardia', 'serie Bastione', 'serie Egida', 'serie Titano', 'serie Omega'];
-const WEAPONS = Object.values(ITEMS).filter((t) => t.wp && t.hp && t.id !== 'wand').map((t) => t.id), ARMORS = Object.values(ITEMS).filter((t) => t.ar && t.hp && t.p > 0).map((t) => t.id);
-const REGS = ['silic', 'biogel', 'isolante', 'nanofluid', 'radice', 'neurotox', 'fibra', 'litio'], GEMS = ['gem', 'ruby', 'starsap', 'diamond'], POTS = ['p_heal_l', 'p_heal', 'p_cure', 'p_ref', 'p_str', 'p_agi', 'p_exp'];
+const NUKES = {
+  arrow: 1,
+  harm: 2,
+  fireball: 3,
+  poison: 3,
+  lightning: 4,
+  curse: 4,
+  manadrain: 4,
+  mindblast: 5,
+  paralyze: 5,
+  ebolt: 6,
+  explosion: 6,
+  flame: 7,
+};
+export const DMG_NAMES = ['', 'Mk II', 'Mk III', 'di grado militare', 'prototipo', 'Black Ops'],
+  AR_NAMES = ['', 'serie Guardia', 'serie Bastione', 'serie Egida', 'serie Titano', 'serie Omega'];
+const WEAPONS = Object.values(ITEMS)
+    .filter((t) => t.wp && t.hp && t.id !== 'wand')
+    .map((t) => t.id),
+  ARMORS = Object.values(ITEMS)
+    .filter((t) => t.ar && t.hp && t.p > 0)
+    .map((t) => t.id);
+const REGS = ['silic', 'biogel', 'isolante', 'nanofluid', 'radice', 'neurotox', 'fibra', 'litio'],
+  GEMS = ['gem', 'ruby', 'starsap', 'diamond'],
+  POTS = ['p_heal_l', 'p_heal', 'p_cure', 'p_ref', 'p_str', 'p_agi', 'p_exp'];
 
 const M = {
   spawnMob(tp, x, y, o = {}) {
-    const T = MOBS[tp], r = (a) => rnd(a[0], a[1]);
-    const m = { id: this.id(), tp, name: T.n, x, y, d: rnd(0, 7), str: r(T.str), dex: r(T.dex), int: r(T.int), skills: {}, equip: {}, mods: [], fame: T.fame, karma: T.karma, kills: 0, home: [x, y], ...o };
+    const T = MOBS[tp],
+      r = (a) => rnd(a[0], a[1]);
+    const m = {
+      id: this.id(),
+      tp,
+      name: T.n,
+      x,
+      y,
+      d: rnd(0, 7),
+      str: r(T.str),
+      dex: r(T.dex),
+      int: r(T.int),
+      skills: {},
+      equip: {},
+      mods: [],
+      fame: T.fame,
+      karma: T.karma,
+      kills: 0,
+      home: [x, y],
+      ...o,
+    };
     for (const k in T.sk) m.skills[k] = Math.max(0, T.sk[k] + rnd(-5, 5));
-    m.maxHits = m.hits = T.hits ? r(T.hits) : m.str; m.maxStam = m.stam = m.dex; m.maxMana = m.mana = m.int; if (T.invul) m.invul = 1;
+    m.maxHits = m.hits = T.hits ? r(T.hits) : m.str;
+    m.maxStam = m.stam = m.dex;
+    m.maxMana = m.mana = m.int;
+    if (T.invul) m.invul = 1;
     if (T.human) {
-      m.human = 1; m.female = o.female != null ? o.female : chance(0.45) ? 1 : 0; m.skin = pick(SKINS); m.hair = rnd(1, 7); m.hairC = pick(HAIRS); m.beard = m.female ? 0 : chance(0.3) ? rnd(1, 3) : 0;
-      if (!o.name) { m.name = pick(m.female ? NAMES_F : NAMES_M); if (T.n && tp !== 'npc') m.title = T.n.replace(/^un[oa']? ?/, ''); }
-      for (const g of T.gear || []) { const t = pick(g); if (t) this.dress(m, t, ITEMS[t].cloth ? pick(CLOTHES) : T.gearHue); }
+      m.human = 1;
+      m.female = o.female != null ? o.female : chance(0.45) ? 1 : 0;
+      m.skin = pick(SKINS);
+      m.hair = rnd(1, 7);
+      m.hairC = pick(HAIRS);
+      m.beard = m.female ? 0 : chance(0.3) ? rnd(1, 3) : 0;
+      if (!o.name) {
+        m.name = pick(m.female ? NAMES_F : NAMES_M);
+        if (T.n && tp !== 'npc') m.title = T.n.replace(/^un[oa']? ?/, '');
+      }
+      for (const g of T.gear || []) {
+        const t = pick(g);
+        if (t) this.dress(m, t, ITEMS[t].cloth ? pick(CLOTHES) : T.gearHue);
+      }
     }
-    if (T.packer) { const p = this.item('pack', { bl: 1 }); p.c = m.id; m.equip.pack = p.id; }
+    if (T.packer) {
+      const p = this.item('pack', { bl: 1 });
+      p.c = m.id;
+      m.equip.pack = p.id;
+    }
     return this.addMob(m);
   },
-  dress(m, t, h) { const l = ITEMS[t].ly; if (!l || m.equip[l]) return null; const it = this.item(t, { h: h == null ? undefined : h }); it.c = m.id; m.equip[l] = it.id; m.arCache = null; return it; },
+  dress(m, t, h) {
+    const l = ITEMS[t].ly;
+    if (!l || m.equip[l]) return null;
+    const it = this.item(t, { h: h == null ? undefined : h });
+    it.c = m.id;
+    m.equip[l] = it.id;
+    m.arCache = null;
+    return it;
+  },
 
-  nearTown(x, y, r) { return CITIES.some((c) => c.guard && x > c.x - r && y > c.y - r && x < c.x + c.w + r && y < c.y + c.h + r); },
+  nearTown(x, y, r) {
+    return CITIES.some((c) => c.guard && x > c.x - r && y > c.y - r && x < c.x + c.w + r && y < c.y + c.h + r);
+  },
   spawnChest(c) {
-    const it = this.item('chest', { ns: 1, nd: 1, lk: 30 + c.lv * 20, trap: chance(0.5) ? 1 + c.lv : 0, fix: 1, nm: 'cassa blindata' }); this.ground(it, c.x, c.y);
-    this.putIn(this.item('credit', { n: rnd(80, 180) * (c.lv + 1) }), it); for (let i = 0; i < 2 + c.lv * 2; i++) this.putIn(this.randomLoot(c.lv + 2), it);
+    const it = this.item('chest', {
+      ns: 1,
+      nd: 1,
+      lk: 30 + c.lv * 20,
+      trap: chance(0.5) ? 1 + c.lv : 0,
+      fix: 1,
+      nm: 'cassa blindata',
+    });
+    this.ground(it, c.x, c.y);
+    this.putIn(this.item('credit', { n: rnd(80, 180) * (c.lv + 1) }), it);
+    for (let i = 0; i < 2 + c.lv * 2; i++) this.putIn(this.randomLoot(c.lv + 2), it);
     c.id = it.id;
   },
-  chestOpened(it) { const c = this.map.chests.find((q) => q.id === it.id); if (c && !c.t) c.t = this.after(rnd(8, 14) * 60000, () => { c.t = null; this.del(this.items.get(c.id)); this.spawnChest(c); }); },
+  chestOpened(it) {
+    const c = this.map.chests.find((q) => q.id === it.id);
+    if (c && !c.t)
+      c.t = this.after(rnd(8, 14) * 60000, () => {
+        c.t = null;
+        this.del(this.items.get(c.id));
+        this.spawnChest(c);
+      });
+  },
   magicItem(lv) {
-    const wpn = chance(0.55), t = pick(wpn ? WEAPONS : ARMORS), T = ITEMS[t]; const roll = () => { let k = 0; while (k < 5 && chance(0.22 + lv * 0.055)) k++; return k; };
-    const it = this.item(t), a = Math.max(1, roll());
-    if (wpn) { it.mg = { d: a, h: chance(0.4) ? rnd(1, Math.max(1, lv - 1)) : 0 }; } else it.mg = { a }; it.idd = 0; it.of = undefined; it.ofn = wpn ? DMG_NAMES[a] : AR_NAMES[a]; if (T.mat === 'ingot' && chance(0.3)) it.m = rnd(1, Math.min(8, lv + 2)); return it;
+    const wpn = chance(0.55),
+      t = pick(wpn ? WEAPONS : ARMORS),
+      T = ITEMS[t];
+    const roll = () => {
+      let k = 0;
+      while (k < 5 && chance(0.22 + lv * 0.055)) k++;
+      return k;
+    };
+    const it = this.item(t),
+      a = Math.max(1, roll());
+    if (wpn) {
+      it.mg = { d: a, h: chance(0.4) ? rnd(1, Math.max(1, lv - 1)) : 0 };
+    } else it.mg = { a };
+    it.idd = 0;
+    it.of = undefined;
+    it.ofn = wpn ? DMG_NAMES[a] : AR_NAMES[a];
+    if (T.mat === 'ingot' && chance(0.3)) it.m = rnd(1, Math.min(8, lv + 2));
+    return it;
   },
   randomLoot(lv) {
     const r = Math.random();
-    if (r < 0.2) return this.item(pick(GEMS), { n: rnd(1, 2) }); if (r < 0.38) return this.item(pick(REGS), { n: rnd(3, 8 + lv * 2) }); if (r < 0.52) return this.item(pick(POTS), { n: rnd(1, 2) });
-    if (r < 0.66) { const c = clamp(rnd(1, lv + 2), 1, 8); return this.item('shard', { sp: pick(SPELL_IDS.filter((q) => SPELLS[q].c === c)) }); }
-    if (r < 0.66 + lv * 0.05) return this.magicItem(lv); if (r < 0.92) return this.item(pick(chance(0.5) ? WEAPONS : ARMORS)); return this.item(pick(['circuit', 'spring', 'medikit', 'ammo', 'cell']), { n: rnd(3, 12) });
+    if (r < 0.2) return this.item(pick(GEMS), { n: rnd(1, 2) });
+    if (r < 0.38) return this.item(pick(REGS), { n: rnd(3, 8 + lv * 2) });
+    if (r < 0.52) return this.item(pick(POTS), { n: rnd(1, 2) });
+    if (r < 0.66) {
+      const c = clamp(rnd(1, lv + 2), 1, 8);
+      return this.item('shard', { sp: pick(SPELL_IDS.filter((q) => SPELLS[q].c === c)) });
+    }
+    if (r < 0.66 + lv * 0.05) return this.magicItem(lv);
+    if (r < 0.92) return this.item(pick(chance(0.5) ? WEAPONS : ARMORS));
+    return this.item(pick(['circuit', 'spring', 'medikit', 'ammo', 'cell']), { n: rnd(3, 12) });
   },
   fillLoot(m, c) {
-    const T = MOBS[m.tp], L = T.loot; const cr = [0, [6, 25], [45, 100], [130, 260], [350, 600], [800, 1300], [2200, 3600]][L];
+    const T = MOBS[m.tp],
+      L = T.loot;
+    const cr = [0, [6, 25], [45, 100], [130, 260], [350, 600], [800, 1300], [2200, 3600]][L];
     if (cr) this.putIn(this.item('credit', { n: Math.round(rnd(cr[0], cr[1]) * this.cfg.loot) }), c);
-    const n = [0, 0.25, 0.8, 1.6, 3, 5, 8][L]; for (let i = 0; i < Math.floor(n) + (chance(n % 1) ? 1 : 0); i++) this.putIn(this.randomLoot(L), c);
-    if (T.regs) for (let i = 0; i < T.regs * 2; i++) this.putIn(this.item(pick(REGS), { n: rnd(4, 12) }), c); if (T.drop) for (const k in T.drop) this.putIn(this.item(k, { n: rnd(5, T.drop[k]) }), c);
+    const n = [0, 0.25, 0.8, 1.6, 3, 5, 8][L];
+    for (let i = 0; i < Math.floor(n) + (chance(n % 1) ? 1 : 0); i++) this.putIn(this.randomLoot(L), c);
+    if (T.regs) for (let i = 0; i < T.regs * 2; i++) this.putIn(this.item(pick(REGS), { n: rnd(4, 12) }), c);
+    if (T.drop) for (const k in T.drop) this.putIn(this.item(k, { n: rnd(5, T.drop[k]) }), c);
   },
 
   // --- Movimento ------------------------------------------------------------------------------------------------------
-  lawBlock(m, d) { if (m.owner || m.npc) return false; const x = m.x + DX[d], y = m.y + DY[d]; if (this.map.houseAt(x, y) && !this.map.houseAt(m.x, m.y)) return true; return !!this.map.b(x, y) && !this.map.b(m.x, m.y); },
+  lawBlock(m, d) {
+    if (m.owner || m.npc) return false;
+    const x = m.x + DX[d],
+      y = m.y + DY[d];
+    if (this.map.houseAt(x, y) && !this.map.houseAt(m.x, m.y)) return true;
+    return !!this.map.b(x, y) && !this.map.b(m.x, m.y);
+  },
   toward(m, x, y, near = 1) {
     if (MOBS[m.tp].still) return cheb(m.x, m.y, x, y) <= near;
     if (cheb(m.x, m.y, x, y) <= near) return true;
-    if (m.path && m.path.length && m.ptx === x && m.pty === y) { const d = m.path.shift(), a = m.x, b = m.y; if (this.mstep(m, d)) { if (m.x === a && m.y === b) m.path.unshift(d); return true; } m.path = null; } // se si è fermato ad aprire una porta, il passo resta da fare
-    const d = dirTo(m.x, m.y, x, y), s = chance(0.5) ? 1 : -1; const before = cheb(m.x, m.y, x, y);
-    if (!m.stuck || m.stuck < 3) for (const k of [0, s, -s, 2 * s, -2 * s]) { const q = (d + k + 8) % 8; if (this.mstep(m, q)) { if (cheb(m.x, m.y, x, y) >= before) m.stuck = (m.stuck || 0) + 1; else m.stuck = 0; return true; } }
-    m.stuck = 0; if (this.now < (m.nextPath || 0)) return false; m.nextPath = this.now + 1500; m.path = this.findPath(m, x, y, near); m.ptx = x; m.pty = y; return m.path?.length ? this.toward(m, x, y, near) : false;
+    if (m.path && m.path.length && m.ptx === x && m.pty === y) {
+      const d = m.path.shift(),
+        a = m.x,
+        b = m.y;
+      if (this.mstep(m, d)) {
+        if (m.x === a && m.y === b) m.path.unshift(d);
+        return true;
+      }
+      m.path = null;
+    } // se si è fermato ad aprire una porta, il passo resta da fare
+    const d = dirTo(m.x, m.y, x, y),
+      s = chance(0.5) ? 1 : -1;
+    const before = cheb(m.x, m.y, x, y);
+    if (!m.stuck || m.stuck < 3)
+      for (const k of [0, s, -s, 2 * s, -2 * s]) {
+        const q = (d + k + 8) % 8;
+        if (this.mstep(m, q)) {
+          if (cheb(m.x, m.y, x, y) >= before) m.stuck = (m.stuck || 0) + 1;
+          else m.stuck = 0;
+          return true;
+        }
+      }
+    m.stuck = 0;
+    if (this.now < (m.nextPath || 0)) return false;
+    m.nextPath = this.now + 1500;
+    m.path = this.findPath(m, x, y, near);
+    m.ptx = x;
+    m.pty = y;
+    return m.path?.length ? this.toward(m, x, y, near) : false;
   },
-  away(m, t) { const d = dirTo(t.x, t.y, m.x, m.y); for (const k of [0, 1, -1, 2, -2]) if (this.mstep(m, (d + k + 8) % 8)) return true; return false; },
+  away(m, t) {
+    const d = dirTo(t.x, t.y, m.x, m.y);
+    for (const k of [0, 1, -1, 2, -2]) if (this.mstep(m, (d + k + 8) % 8)) return true;
+    return false;
+  },
 
   hostile(m, o) {
-    if (o === m || o.dead || o.gone || o.hidden || o.gm || o.vendor || o.invul || (o.npc && !o.escortOf)) return false; if (o.escortOf) return m.order !== 'wild';
+    if (o === m || o.dead || o.gone || o.hidden || o.gm || o.vendor || o.invul || (o.npc && !o.escortOf)) return false;
+    if (o.escortOf) return m.order !== 'wild';
     if (m.order === 'wild') return o.id !== m.owner && !(o.owner && o.owner === m.owner && o.owner) && o.tp !== m.tp;
     return !!o.pl || (!!o.owner && !!this.players.get(o.owner)) || o.order === 'wild';
   },
-  acquire(m, r = 10) { let b = null, bd = 99; for (const o of this.mobsNear(m.x, m.y, r)) { if (!this.hostile(m, o)) continue; const d = dist(m, o) + (o.pl ? 0 : 1); if (d < bd && this.canSee(m, o) && this.sees(m, o)) { b = o; bd = d; } } return b; },
+  acquire(m, r = 10) {
+    let b = null,
+      bd = 99;
+    for (const o of this.mobsNear(m.x, m.y, r)) {
+      if (!this.hostile(m, o)) continue;
+      const d = dist(m, o) + (o.pl ? 0 : 1);
+      if (d < bd && this.canSee(m, o) && this.sees(m, o)) {
+        b = o;
+        bd = d;
+      }
+    }
+    return b;
+  },
 
   // --- Programmi (il resto del comportamento è in brain.js) -------------------------------------------------------------------
   mobCast(m, t, d) {
-    const h = m.skills.hacking || 0; m.nextSpell = this.now + rnd(2200, 4200);
-    const cast = (sp, tid) => { const S = SPELLS[sp]; if (m.mana < S.mana) return false; m.casting = { sp, tid, at: this.now + 500 + 250 * S.c }; m.d = dirTo(m.x, m.y, t.x, t.y); this.say(m, `> ${S.w}`, 'spell'); this.anim(m, 'cast', 500 + 250 * S.c); this.snd(m, castSound(S.c)); return true; };
-    if (m.poison && chance(0.5)) return cast('cure', m.id); if (!m.nohl && m.hits < m.maxHits * 0.45 && chance(0.45)) return cast(h > 55 ? 'gheal' : 'heal', m.id);
+    const h = m.skills.hacking || 0;
+    m.nextSpell = this.now + rnd(2200, 4200);
+    const cast = (sp, tid) => {
+      const S = SPELLS[sp];
+      if (m.mana < S.mana) return false;
+      m.casting = { sp, tid, at: this.now + 500 + 250 * S.c };
+      m.d = dirTo(m.x, m.y, t.x, t.y);
+      this.say(m, `> ${S.w}`, 'spell');
+      this.anim(m, 'cast', 500 + 250 * S.c);
+      this.snd(m, castSound(S.c));
+      return true;
+    };
+    if (m.poison && chance(0.5)) return cast('cure', m.id);
+    if (!m.nohl && m.hits < m.maxHits * 0.45 && chance(0.45)) return cast(h > 55 ? 'gheal' : 'heal', m.id);
     if (t.summon && h > 70 && chance(0.5)) return cast('dispel', t.id);
-    const l = Object.keys(NUKES).filter((k) => circleMin(NUKES[k]) + 12 <= h && SPELLS[k].mana <= m.mana && !(k === 'poison' && t.poison) && !(k === 'paralyze' && t.para > this.now) && !(k === 'manadrain' && t.mana < 15)); if (!l.length) return false;
-    l.sort((a, b) => NUKES[b] - NUKES[a]); return cast(pick(l.slice(0, 5)), t.id);
+    const l = Object.keys(NUKES).filter(
+      (k) =>
+        circleMin(NUKES[k]) + 12 <= h &&
+        SPELLS[k].mana <= m.mana &&
+        !(k === 'poison' && t.poison) &&
+        !(k === 'paralyze' && t.para > this.now) &&
+        !(k === 'manadrain' && t.mana < 15),
+    );
+    if (!l.length) return false;
+    l.sort((a, b) => NUKES[b] - NUKES[a]);
+    return cast(pick(l.slice(0, 5)), t.id);
   },
 
   // --- Droni domati ----------------------------------------------------------------------------------------------------------------
   petThink(m, T) {
-    const n = this.now, o = this.mobs.get(m.owner); if (m.tamed && n > (m.loyT || 0)) { if (m.loyT) { m.loyal = (m.loyal ?? 100) - 1; if (m.loyal === 20 && o) this.sys(o, `${this.nameOf(m)} ha bisogno di carburante o cibo.`, '#ffb03a'); if (m.loyal <= 0) return this.goWild(m); } m.loyT = n + 180000; }
-    let t = this.mobs.get(m.combatant); if (t && (t.dead || t.gone || t.hidden || dist(m, t) > 16)) { t = null; m.combatant = 0; }
+    const n = this.now,
+      o = this.mobs.get(m.owner);
+    if (m.tamed && n > (m.loyT || 0)) {
+      if (m.loyT) {
+        m.loyal = (m.loyal ?? 100) - 1;
+        if (m.loyal === 20 && o) this.sys(o, `${this.nameOf(m)} ha bisogno di carburante o cibo.`, '#ffb03a');
+        if (m.loyal <= 0) return this.goWild(m);
+      }
+      m.loyT = n + 180000;
+    }
+    let t = this.mobs.get(m.combatant);
+    if (t && (t.dead || t.gone || t.hidden || dist(m, t) > 16)) {
+      t = null;
+      m.combatant = 0;
+    }
     if (!t && m.order === 'attack') m.order = m.prev || 'follow';
-    if (!t && m.order === 'guard' && o && n > (m.nextScan || 0)) { m.nextScan = n + 500; for (const q of this.mobsNear(o.x, o.y, 8)) if (q.combatant === o.id && q !== m && !q.dead && q.owner !== o.id && this.canSee(m, q)) { m.combatant = q.id; t = q; break; } }
-    if (t) { if (!m.dared && !this.harmful(m, t, true)) { m.combatant = 0; return; } m.dared = 1; return this.fight(m, t, T); } m.dared = 0; m.war = 0;
+    if (!t && m.order === 'guard' && o && n > (m.nextScan || 0)) {
+      m.nextScan = n + 500;
+      for (const q of this.mobsNear(o.x, o.y, 8))
+        if (q.combatant === o.id && q !== m && !q.dead && q.owner !== o.id && this.canSee(m, q)) {
+          m.combatant = q.id;
+          t = q;
+          break;
+        }
+    }
+    if (t) {
+      if (!m.dared && !this.harmful(m, t, true)) {
+        m.combatant = 0;
+        return;
+      }
+      m.dared = 1;
+      return this.fight(m, t, T);
+    }
+    m.dared = 0;
+    m.war = 0;
     if (n < (m.nextMove || 0)) return;
-    if ((m.order === 'follow' || m.order === 'guard' || m.order === 'come') && o && !o.gone) { const d = dist(m, o); if (d > 1 && d < 30) { m.pace = d > 3 ? 190 : 340; m.nextMove = n + m.pace; this.toward(m, o.x, o.y, 1); } else { m.nextMove = n + 300; if (m.order === 'come') m.order = 'stay'; } } else if (m.order === 'stay') m.nextMove = n + 800; else { m.home = m.home || [m.x, m.y]; this.wander(m, 6); }
+    if ((m.order === 'follow' || m.order === 'guard' || m.order === 'come') && o && !o.gone) {
+      const d = dist(m, o);
+      if (d > 1 && d < 30) {
+        m.pace = d > 3 ? 190 : 340;
+        m.nextMove = n + m.pace;
+        this.toward(m, o.x, o.y, 1);
+      } else {
+        m.nextMove = n + 300;
+        if (m.order === 'come') m.order = 'stay';
+      }
+    } else if (m.order === 'stay') m.nextMove = n + 800;
+    else {
+      m.home = m.home || [m.x, m.y];
+      this.wander(m, 6);
+    }
   },
-  goWild(m) { const o = this.players.get(m.owner); if (o) this.sys(o, `${this.nameOf(m)} ha perso il segnale ed è tornato selvaggio.`, '#ff5a7a'); m.owner = 0; m.tamed = 0; m.order = null; m.home = [m.x, m.y]; this.mobChanged(m); },
-  pets(m) { return [...this.mobs.values()].filter((o) => o.owner === m.id && !o.pl); },
+  goWild(m) {
+    const o = this.players.get(m.owner);
+    if (o) this.sys(o, `${this.nameOf(m)} ha perso il segnale ed è tornato selvaggio.`, '#ff5a7a');
+    m.owner = 0;
+    m.tamed = 0;
+    m.order = null;
+    m.home = [m.x, m.y];
+    this.mobChanged(m);
+  },
+  pets(m) {
+    return [...this.mobs.values()].filter((o) => o.owner === m.id && !o.pl);
+  },
   petCommand(m, who, cmd) {
-    const l = this.pets(m).filter((o) => o.order !== 'wild' && dist(m, o) <= 14 && (who === 'tutti' || this.nameOf(o).toLowerCase().includes(who))); if (!l.length) return false;
-    if (cmd === 'attack') this.target(m, { k: 'mob', bad: 1 }, (r) => { if (!r?.m || r.m === m) return; for (const o of l) if (!o.gone && r.m !== o && r.m.owner !== m.id && this.harmful(o, r.m)) { o.prev = o.order === 'attack' ? o.prev : o.order; o.order = 'attack'; o.combatant = r.m.id; } });
-    else for (const o of l) { o.combatant = 0; if (cmd === 'free') { if (o.summon) this.deleteMob(o); else this.goWild(o); } else { o.order = cmd; if (cmd === 'stay' || cmd === 'stop') o.home = [o.x, o.y]; this.over(o, `*${{ follow: 'segue', guard: 'fa la guardia', stay: 'resta fermo', come: 'arriva', stop: 'si ferma' }[cmd]}*`, '#c0c8e0', m); } }
+    const l = this.pets(m).filter(
+      (o) => o.order !== 'wild' && dist(m, o) <= 14 && (who === 'tutti' || this.nameOf(o).toLowerCase().includes(who)),
+    );
+    if (!l.length) return false;
+    if (cmd === 'attack')
+      this.target(m, { k: 'mob', bad: 1 }, (r) => {
+        if (!r?.m || r.m === m) return;
+        for (const o of l)
+          if (!o.gone && r.m !== o && r.m.owner !== m.id && this.harmful(o, r.m)) {
+            o.prev = o.order === 'attack' ? o.prev : o.order;
+            o.order = 'attack';
+            o.combatant = r.m.id;
+          }
+      });
+    else
+      for (const o of l) {
+        o.combatant = 0;
+        if (cmd === 'free') {
+          if (o.summon) this.deleteMob(o);
+          else this.goWild(o);
+        } else {
+          o.order = cmd;
+          if (cmd === 'stay' || cmd === 'stop') o.home = [o.x, o.y];
+          this.over(
+            o,
+            `*${{ follow: 'segue', guard: 'fa la guardia', stay: 'resta fermo', come: 'arriva', stop: 'si ferma' }[cmd]}*`,
+            '#c0c8e0',
+            m,
+          );
+        }
+      }
     return true;
   },
-  petsFollow(m, x, y) { for (const o of this.pets(m)) if (dist(o, m) <= 3 && (o.order === 'follow' || o.order === 'guard')) { const p = this.freeNear(x, y, 2); if (p) this.teleport(o, p[0], p[1]); } },
-  toLimbo(o, why) { this.removeMob(o); o.limbo = why; o.combatant = 0; this.limbo.set(o.id, o); },
-  fromLimbo(o, x, y) { this.limbo.delete(o.id); o.limbo = null; o.x = x; o.y = y; this.addMob(o); return o; },
-  stowPet(m, o) { this.toLimbo(o, 'stow'); },
-  playerLogin(m) { for (const o of [...this.limbo.values()]) if (o.owner === m.id && o.limbo === 'stow') { const p = this.freeNear(m.x, m.y, 3) || [m.x, m.y]; o.order = 'follow'; this.fromLimbo(o, p[0], p[1]); } },
-  mountUp(m, o) { if (m.mount) return this.sys(m, 'Sei già in sella.'); if (dist(m, o) > 1) return this.sys(m, 'È troppo lontano.'); m.mount = o.id; m.mountT = o.tp; this.toLimbo(o, 'mount'); this.mobChanged(m); m.dSt = true; this.snd(m, 'bike'); },
-  dismount(m) { const o = this.limbo.get(m.mount); m.mount = 0; m.mountT = null; if (o) { const p = this.freeNear(m.x, m.y, 1, m) || [m.x, m.y]; o.order = 'follow'; this.fromLimbo(o, p[0], p[1]); } this.mobChanged(m); m.dSt = true; },
+  petsFollow(m, x, y) {
+    for (const o of this.pets(m))
+      if (dist(o, m) <= 3 && (o.order === 'follow' || o.order === 'guard')) {
+        const p = this.freeNear(x, y, 2);
+        if (p) this.teleport(o, p[0], p[1]);
+      }
+  },
+  toLimbo(o, why) {
+    this.removeMob(o);
+    o.limbo = why;
+    o.combatant = 0;
+    this.limbo.set(o.id, o);
+  },
+  fromLimbo(o, x, y) {
+    this.limbo.delete(o.id);
+    o.limbo = null;
+    o.x = x;
+    o.y = y;
+    this.addMob(o);
+    return o;
+  },
+  stowPet(m, o) {
+    this.toLimbo(o, 'stow');
+  },
+  playerLogin(m) {
+    for (const o of [...this.limbo.values()])
+      if (o.owner === m.id && o.limbo === 'stow') {
+        const p = this.freeNear(m.x, m.y, 3) || [m.x, m.y];
+        o.order = 'follow';
+        this.fromLimbo(o, p[0], p[1]);
+      }
+  },
+  mountUp(m, o) {
+    if (m.mount) return this.sys(m, 'Sei già in sella.');
+    if (dist(m, o) > 1) return this.sys(m, 'È troppo lontano.');
+    m.mount = o.id;
+    m.mountT = o.tp;
+    this.toLimbo(o, 'mount');
+    this.mobChanged(m);
+    m.dSt = true;
+    this.snd(m, 'bike');
+  },
+  dismount(m) {
+    const o = this.limbo.get(m.mount);
+    m.mount = 0;
+    m.mountT = null;
+    if (o) {
+      const p = this.freeNear(m.x, m.y, 1, m) || [m.x, m.y];
+      o.order = 'follow';
+      this.fromLimbo(o, p[0], p[1]);
+    }
+    this.mobChanged(m);
+    m.dSt = true;
+  },
 };
 export default (W) => Object.assign(W.prototype, M);

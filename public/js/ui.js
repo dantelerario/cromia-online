@@ -15,220 +15,2303 @@ import { store } from './store.js';
 import { DESK, areaEl, mapEl } from './desk.js';
 import { CLASSIC } from './classicui.js';
 
-const VEH_K = { vespide: 1.95, duna: 1.6, corvo: 1.55, lama: 1.65, trottola: 0.86, mulo: 0.8, bisonte: 0.84, cometa: 0.88, zaffiro: 0.84, razza: 1.45, cormorano: 0.62 };
+const VEH_K = {
+  vespide: 1.95,
+  duna: 1.6,
+  corvo: 1.55,
+  lama: 1.65,
+  trottola: 0.86,
+  mulo: 0.8,
+  bisonte: 0.84,
+  cometa: 0.88,
+  zaffiro: 0.84,
+  razza: 1.45,
+  cormorano: 0.62,
+};
 
-export function h(tag, at = {}, ...ch) { const e = document.createElement(tag); for (const k in at) { const v = at[k]; if (v == null || v === false) continue; if (k === 'class') e.className = v; else if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else if (k === 'style') e.style.cssText = v; else if (k in e && k !== 'list') e[k] = v; else e.setAttribute(k, v); } for (const c of ch.flat()) if (c != null && c !== false) e.append(c.nodeType ? c : document.createTextNode(c)); return e; }
-const icons = new Map(), WPN = new Set(WEAPONS.filter((g) => g !== 'deck'));
+export function h(tag, at = {}, ...ch) {
+  const e = document.createElement(tag);
+  for (const k in at) {
+    const v = at[k];
+    if (v == null || v === false) continue;
+    if (k === 'class') e.className = v;
+    else if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
+    else if (k === 'style') e.style.cssText = v;
+    else if (k in e && k !== 'list') e[k] = v;
+    else e.setAttribute(k, v);
+  }
+  for (const c of ch.flat()) if (c != null && c !== false) e.append(c.nodeType ? c : document.createTextNode(c));
+  return e;
+}
+const icons = new Map(),
+  WPN = new Set(WEAPONS.filter((g) => g !== 'deck'));
 export function icon(i, hue, scale = 2) {
-  const T = ITEMS[i]; if (!T) return h('span'); const wear = WEAR.has(T.ly) && !T.wp && !T.shield, k = `${wear ? i : T.g}|${hue}`, big = T.furn || T.blk || ['locker', 'safe', 'crate'].includes(T.g), z = big ? 0.62 : WPN.has(T.g) ? 1.45 : 1.25, S = stage(), dpr = S.gl ? Math.min(3, window.devicePixelRatio || 1) : 1; let s = icons.get(k + scale);
-  if (!s) { if (S.gl) { const m = itemSolid(T.g, hue ?? T.h, 3, true, i); if (m) { S.begin(1); S.still(m, z * scale * dpr, (c, q) => { s = { c, w: q.w, h: q.h, k: 1 / dpr }; }); S.flush({ line: dpr > 1 ? 2 : 1 }); } } if (!s) { s = itemModel(T.g, hue ?? T.h, 3).render({ zoom: z }); s.k = scale; } icons.set(k + scale, s); if (icons.size > 900) icons.delete(icons.keys().next().value); }
-  const c = newCanvas(s.w, s.h); c.getContext('2d').drawImage(s.c, 0, 0); c.style.width = s.w * s.k + 'px'; c.style.height = s.h * s.k + 'px'; c.className = s.k < 2 ? 'ico hd' : 'ico'; return c;
+  const T = ITEMS[i];
+  if (!T) return h('span');
+  const wear = WEAR.has(T.ly) && !T.wp && !T.shield,
+    k = `${wear ? i : T.g}|${hue}`,
+    big = T.furn || T.blk || ['locker', 'safe', 'crate'].includes(T.g),
+    z = big ? 0.62 : WPN.has(T.g) ? 1.45 : 1.25,
+    S = stage(),
+    dpr = S.gl ? Math.min(3, window.devicePixelRatio || 1) : 1;
+  let s = icons.get(k + scale);
+  if (!s) {
+    if (S.gl) {
+      const m = itemSolid(T.g, hue ?? T.h, 3, true, i);
+      if (m) {
+        S.begin(1);
+        S.still(m, z * scale * dpr, (c, q) => {
+          s = { c, w: q.w, h: q.h, k: 1 / dpr };
+        });
+        S.flush({ line: dpr > 1 ? 2 : 1 });
+      }
+    }
+    if (!s) {
+      s = itemModel(T.g, hue ?? T.h, 3).render({ zoom: z });
+      s.k = scale;
+    }
+    icons.set(k + scale, s);
+    if (icons.size > 900) icons.delete(icons.keys().next().value);
+  }
+  const c = newCanvas(s.w, s.h);
+  c.getContext('2d').drawImage(s.c, 0, 0);
+  c.style.width = s.w * s.k + 'px';
+  c.style.height = s.h * s.k + 'px';
+  c.className = s.k < 2 ? 'ico hd' : 'ico';
+  return c;
 }
 // Sigillo a pixel di ogni programma, colorato in base alla natura
 const SC = { bad: '#ff4a7a', good: '#5affc0', field: '#ffb03a', summon: '#b06aff', travel: '#40f0ff' };
-export function sigil(id) { const s = SPELLS[id], c = newCanvas(18, 18), g = c.getContext('2d'), t = /field|wall/.test(id) ? 'field' : /summon|blades|vortex|daemon|ele$/.test(id) ? 'summon' : /recall|gate|mark|teleport/.test(id) ? 'travel' : s.bad ? 'bad' : 'good'; g.fillStyle = '#140d22'; g.fillRect(0, 0, 18, 18); g.fillStyle = SC[t]; for (let y = 0; y < 7; y++) for (let x = 0; x < 4; x++) if (hash2(x + s.idx * 7, y, 99) > 0.52 || (x === 3 && y === 3)) { g.globalAlpha = 0.6 + 0.4 * hash2(x, y, s.idx); g.fillRect(2 + x * 2, 2 + y * 2, 2, 2); g.fillRect(14 - x * 2, 2 + y * 2, 2, 2); } g.globalAlpha = 1; c.className = 'ico sig'; return c; }
-const pct = (a, b) => `${Math.max(0, Math.min(100, (a / Math.max(1, b)) * 100))}%`, num = (n) => Number(n || 0).toLocaleString('it-IT');
+export function sigil(id) {
+  const s = SPELLS[id],
+    c = newCanvas(18, 18),
+    g = c.getContext('2d'),
+    t = /field|wall/.test(id)
+      ? 'field'
+      : /summon|blades|vortex|daemon|ele$/.test(id)
+        ? 'summon'
+        : /recall|gate|mark|teleport/.test(id)
+          ? 'travel'
+          : s.bad
+            ? 'bad'
+            : 'good';
+  g.fillStyle = '#140d22';
+  g.fillRect(0, 0, 18, 18);
+  g.fillStyle = SC[t];
+  for (let y = 0; y < 7; y++)
+    for (let x = 0; x < 4; x++)
+      if (hash2(x + s.idx * 7, y, 99) > 0.52 || (x === 3 && y === 3)) {
+        g.globalAlpha = 0.6 + 0.4 * hash2(x, y, s.idx);
+        g.fillRect(2 + x * 2, 2 + y * 2, 2, 2);
+        g.fillRect(14 - x * 2, 2 + y * 2, 2, 2);
+      }
+  g.globalAlpha = 1;
+  c.className = 'ico sig';
+  return c;
+}
+const pct = (a, b) => `${Math.max(0, Math.min(100, (a / Math.max(1, b)) * 100))}%`,
+  num = (n) => Number(n || 0).toLocaleString('it-IT');
 
 export class UI {
-  constructor(g) { this.g = g; this.root = g.dom.ui; this.root.innerHTML = ''; this.wins = new Map(); this.conts = new Map(); this.bars = new Map(); this.z = 10; this.lines = []; this.layout = store.get('layout', {}); this.wmap = new WorldMap(g); this.build(); }
-  destroy() { this.root.innerHTML = ''; }
-  sfx(k) { this.g.sound.fx(k); }
+  constructor(g) {
+    this.g = g;
+    this.root = g.dom.ui;
+    this.root.innerHTML = '';
+    this.wins = new Map();
+    this.conts = new Map();
+    this.bars = new Map();
+    this.z = 10;
+    this.lines = [];
+    this.layout = store.get('layout', {});
+    this.wmap = new WorldMap(g);
+    this.build();
+  }
+  destroy() {
+    this.root.innerHTML = '';
+  }
+  sfx(k) {
+    this.g.sound.fx(k);
+  }
 
   // ------------------------------------------------------------------ finestre
   win(key, title, body, o = {}) {
-    let w = this.wins.get(key); if (w) { if (o.keep) { w.body.replaceChildren(...[body].flat()); if (title) w.t.textContent = title; return w; } this.close(key, true); }
-    const t = h('span', { class: 'wt' }, title || ''), b = h('div', { class: 'wb' }, body), el = h('section', { class: `win ${o.cls || ''}`, style: o.w ? `width:${o.w}px` : '' }, h('header', { class: 'wh' }, t, h('button', { class: 'wx', 'aria-label': 'Chiudi', onclick: () => this.close(key) })), b); w = { key, el, t, body: b, o }; this.wins.set(key, w); this.root.append(el); const p = this.layout[o.pos || key]; const r = el.getBoundingClientRect(); let x = p ? p[0] : (o.x ?? (innerWidth - r.width) / 2), y = p ? p[1] : (o.y ?? (innerHeight - r.height) / 2); if (o.cascade && !p) { const n = [...this.wins.values()].filter((q) => q.o.cascade).length; x += (n % 6) * 26 - 60; y += (n % 6) * 22 - 40; } if (!p || innerWidth < 821) { x = Math.max(4, Math.min(innerWidth - r.width - 4, x)); y = Math.max(4, Math.min(innerHeight - r.height - 4, y)); } this.moveWin(w, x, y); this.front(w);
-    el.addEventListener('pointerdown', (e) => { this.front(w); if (e.button === 2) return; }); el.addEventListener('contextmenu', (e) => { e.preventDefault(); if (!e.target.closest('input') && !o.noclose) this.close(key); }); this.draggable(w); if (!o.quiet) this.sfx('ui_open'); return w;
+    let w = this.wins.get(key);
+    if (w) {
+      if (o.keep) {
+        w.body.replaceChildren(...[body].flat());
+        if (title) w.t.textContent = title;
+        return w;
+      }
+      this.close(key, true);
+    }
+    const t = h('span', { class: 'wt' }, title || ''),
+      b = h('div', { class: 'wb' }, body),
+      el = h(
+        'section',
+        { class: `win ${o.cls || ''}`, style: o.w ? `width:${o.w}px` : '' },
+        h(
+          'header',
+          { class: 'wh' },
+          t,
+          h('button', { class: 'wx', 'aria-label': 'Chiudi', onclick: () => this.close(key) }),
+        ),
+        b,
+      );
+    w = { key, el, t, body: b, o };
+    this.wins.set(key, w);
+    this.root.append(el);
+    const p = this.layout[o.pos || key];
+    const r = el.getBoundingClientRect();
+    let x = p ? p[0] : (o.x ?? (innerWidth - r.width) / 2),
+      y = p ? p[1] : (o.y ?? (innerHeight - r.height) / 2);
+    if (o.cascade && !p) {
+      const n = [...this.wins.values()].filter((q) => q.o.cascade).length;
+      x += (n % 6) * 26 - 60;
+      y += (n % 6) * 22 - 40;
+    }
+    if (!p || innerWidth < 821) {
+      x = Math.max(4, Math.min(innerWidth - r.width - 4, x));
+      y = Math.max(4, Math.min(innerHeight - r.height - 4, y));
+    }
+    this.moveWin(w, x, y);
+    this.front(w);
+    el.addEventListener('pointerdown', (e) => {
+      this.front(w);
+      if (e.button === 2) return;
+    });
+    el.addEventListener('contextmenu', (e) => {
+      e.preventDefault();
+      if (!e.target.closest('input') && !o.noclose) this.close(key);
+    });
+    this.draggable(w);
+    if (!o.quiet) this.sfx('ui_open');
+    return w;
   }
-  draggable(w, handle) { const hd = handle || w.el.querySelector('.wh'); hd.addEventListener('pointerdown', (e) => { if (e.button !== 0 || e.target.closest('button')) return; e.preventDefault(); const r = w.el.getBoundingClientRect(), dx = e.clientX - r.left, dy = e.clientY - r.top; hd.setPointerCapture(e.pointerId); const mv = (q) => this.moveWin(w, q.clientX - dx, q.clientY - dy), up = () => { hd.removeEventListener('pointermove', mv); hd.removeEventListener('pointerup', up); this.layout[w.o.pos || w.key] = [w.x, w.y]; store.set('layout', this.layout); }; hd.addEventListener('pointermove', mv); hd.addEventListener('pointerup', up); }); }
-  moveWin(w, x, y) { const r = w.el.getBoundingClientRect(); w.x = Math.round(Math.max(4 - r.width * 0.6, Math.min(innerWidth - r.width * 0.4, x))); w.y = Math.round(Math.max(0, Math.min(innerHeight - 34, y))); if (r.height < innerHeight && w.y + r.height > innerHeight + r.height * 0.7) w.y = innerHeight - 40; w.el.style.transform = `translate(${w.x}px,${w.y}px)`; }
-  front(w) { w.el.style.zIndex = ++this.z; w.zi = this.z; }
-  close(key, quiet) { const w = this.wins.get(key); if (!w) return; this.wins.delete(key); w.el.remove(); this.tip(null); if (w.o.onclose && !quiet) w.o.onclose(); if (!quiet) this.sfx('ui_close'); }
-  closeTop() { let b = null; for (const w of this.wins.values()) if (!w.o.noclose && (!b || w.zi > b.zi)) b = w; if (b) this.close(b.key); }
-  toggle(key, fn) { if (this.wins.has(key)) this.close(key); else fn(); }
-  resize() { for (const w of this.wins.values()) this.moveWin(w, w.x, w.y); }
+  draggable(w, handle) {
+    const hd = handle || w.el.querySelector('.wh');
+    hd.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0 || e.target.closest('button')) return;
+      e.preventDefault();
+      const r = w.el.getBoundingClientRect(),
+        dx = e.clientX - r.left,
+        dy = e.clientY - r.top;
+      hd.setPointerCapture(e.pointerId);
+      const mv = (q) => this.moveWin(w, q.clientX - dx, q.clientY - dy),
+        up = () => {
+          hd.removeEventListener('pointermove', mv);
+          hd.removeEventListener('pointerup', up);
+          this.layout[w.o.pos || w.key] = [w.x, w.y];
+          store.set('layout', this.layout);
+        };
+      hd.addEventListener('pointermove', mv);
+      hd.addEventListener('pointerup', up);
+    });
+  }
+  moveWin(w, x, y) {
+    const r = w.el.getBoundingClientRect();
+    w.x = Math.round(Math.max(4 - r.width * 0.6, Math.min(innerWidth - r.width * 0.4, x)));
+    w.y = Math.round(Math.max(0, Math.min(innerHeight - 34, y)));
+    if (r.height < innerHeight && w.y + r.height > innerHeight + r.height * 0.7) w.y = innerHeight - 40;
+    w.el.style.transform = `translate(${w.x}px,${w.y}px)`;
+  }
+  front(w) {
+    w.el.style.zIndex = ++this.z;
+    w.zi = this.z;
+  }
+  close(key, quiet) {
+    const w = this.wins.get(key);
+    if (!w) return;
+    this.wins.delete(key);
+    w.el.remove();
+    this.tip(null);
+    if (w.o.onclose && !quiet) w.o.onclose();
+    if (!quiet) this.sfx('ui_close');
+  }
+  closeTop() {
+    let b = null;
+    for (const w of this.wins.values()) if (!w.o.noclose && (!b || w.zi > b.zi)) b = w;
+    if (b) this.close(b.key);
+  }
+  toggle(key, fn) {
+    if (this.wins.has(key)) this.close(key);
+    else fn();
+  }
+  resize() {
+    for (const w of this.wins.values()) this.moveWin(w, w.x, w.y);
+  }
 
   // ------------------------------------------------------------------ struttura fissa
   build() {
-    const g = this.g, B = (t, k, f, l) => h('button', { class: 'dock', title: `${t}${k ? ` (${k})` : ''}`, onclick: (e) => { e.currentTarget.blur(); f(); } }, l || t);
-    this.logEl = h('div', { class: 'log', role: 'log' }); this.chat = h('input', { class: 'chatin', maxLength: 160, placeholder: 'Invio per parlare', 'aria-label': 'Messaggio', onkeydown: (e) => this.chatKey(e), onblur: () => this.chatEl.classList.remove('on'), onfocus: () => this.chatEl.classList.add('on') }); this.chatEl = h('div', { class: 'chat' }, this.logEl, this.chat);
-    this.stEl = h('div', { class: 'stat', title: 'Clic per i dettagli', onclick: () => this.toggle('status', () => this.status()) }, h('div', { class: 'sname' }), ...[['hp', 'Vita'], ['sm', 'Stamina'], ['mn', 'Banda']].map(([k, n]) => h('div', { class: `bar ${k}`, title: n }, h('i'), h('b'))), h('div', { class: 'sinfo' }));
-    this.radar = h('canvas', { class: 'radar', width: 152, height: 152, onclick: () => this.toggle('map', () => this.map()) }); this.regEl = h('div', { class: 'reg' }); this.radEl = h('div', { class: 'radbox' }, this.radar, this.regEl);
-    this.hotEl = h('div', { class: 'hotbar' }); this.hotD = Array(10).fill(null); this.dockEl = h('nav', { class: 'dockbar' }, B('Personaggio', 'P', () => this.hotkey('KeyP')), B('Zaino', 'I', () => this.hotkey('KeyI')), B('Abilità', 'K', () => this.hotkey('KeyK')), B('Cyberdeck', 'L', () => this.hotkey('KeyL')), B('Mappa', 'M', () => this.hotkey('KeyM')), B('Diario', 'N', () => this.hotkey('KeyN')), B('Opzioni', 'O', () => this.hotkey('KeyO')), B('Guida', 'H', () => this.hotkey('KeyH')));
-    this.warEl = h('button', { class: 'warbtn', title: 'Pace o guerra (Tab)', onclick: (e) => { e.currentTarget.blur(); g.war(!g.st?.war); } }, 'PACE'); this.castEl = h('div', { class: 'castbar' }, h('i'), h('b')); this.banEl = h('div', { class: 'banner' }); this.tipEl = h('div', { class: 'tip' }); this.dragEl = h('div', { class: 'dragged' }); this.fl = h('div', { class: 'floats' }); this.vig = h('div', { class: 'vig' });
-    this.root.append(this.vig, this.chatEl, this.stEl, this.radEl, h('div', { class: 'bottom' }, this.warEl, this.hotEl), this.dockEl, this.castEl, this.banEl, this.fl, this.tipEl, this.dragEl); this.buildClassic(); this.drawHot();
+    const g = this.g,
+      B = (t, k, f, l) =>
+        h(
+          'button',
+          {
+            class: 'dock',
+            title: `${t}${k ? ` (${k})` : ''}`,
+            onclick: (e) => {
+              e.currentTarget.blur();
+              f();
+            },
+          },
+          l || t,
+        );
+    this.logEl = h('div', { class: 'log', role: 'log' });
+    this.chat = h('input', {
+      class: 'chatin',
+      maxLength: 160,
+      placeholder: 'Invio per parlare',
+      'aria-label': 'Messaggio',
+      onkeydown: (e) => this.chatKey(e),
+      onblur: () => this.chatEl.classList.remove('on'),
+      onfocus: () => this.chatEl.classList.add('on'),
+    });
+    this.chatEl = h('div', { class: 'chat' }, this.logEl, this.chat);
+    this.stEl = h(
+      'div',
+      { class: 'stat', title: 'Clic per i dettagli', onclick: () => this.toggle('status', () => this.status()) },
+      h('div', { class: 'sname' }),
+      ...[
+        ['hp', 'Vita'],
+        ['sm', 'Stamina'],
+        ['mn', 'Banda'],
+      ].map(([k, n]) => h('div', { class: `bar ${k}`, title: n }, h('i'), h('b'))),
+      h('div', { class: 'sinfo' }),
+    );
+    this.radar = h('canvas', {
+      class: 'radar',
+      width: 152,
+      height: 152,
+      onclick: () => this.toggle('map', () => this.map()),
+    });
+    this.regEl = h('div', { class: 'reg' });
+    this.radEl = h('div', { class: 'radbox' }, this.radar, this.regEl);
+    this.hotEl = h('div', { class: 'hotbar' });
+    this.hotD = Array(10).fill(null);
+    this.dockEl = h(
+      'nav',
+      { class: 'dockbar' },
+      B('Personaggio', 'P', () => this.hotkey('KeyP')),
+      B('Zaino', 'I', () => this.hotkey('KeyI')),
+      B('Abilità', 'K', () => this.hotkey('KeyK')),
+      B('Cyberdeck', 'L', () => this.hotkey('KeyL')),
+      B('Mappa', 'M', () => this.hotkey('KeyM')),
+      B('Diario', 'N', () => this.hotkey('KeyN')),
+      B('Opzioni', 'O', () => this.hotkey('KeyO')),
+      B('Guida', 'H', () => this.hotkey('KeyH')),
+    );
+    this.warEl = h(
+      'button',
+      {
+        class: 'warbtn',
+        title: 'Pace o guerra (Tab)',
+        onclick: (e) => {
+          e.currentTarget.blur();
+          g.war(!g.st?.war);
+        },
+      },
+      'PACE',
+    );
+    this.castEl = h('div', { class: 'castbar' }, h('i'), h('b'));
+    this.banEl = h('div', { class: 'banner' });
+    this.tipEl = h('div', { class: 'tip' });
+    this.dragEl = h('div', { class: 'dragged' });
+    this.fl = h('div', { class: 'floats' });
+    this.vig = h('div', { class: 'vig' });
+    this.root.append(
+      this.vig,
+      this.chatEl,
+      this.stEl,
+      this.radEl,
+      h('div', { class: 'bottom' }, this.warEl, this.hotEl),
+      this.dockEl,
+      this.castEl,
+      this.banEl,
+      this.fl,
+      this.tipEl,
+      this.dragEl,
+    );
+    this.buildClassic();
+    this.drawHot();
   }
-  enter(m) { this.hotLoaded = false; this.pk = m.pk; }
-  chatKey(e) { e.stopPropagation(); if (e.key === 'Enter') { const x = this.chat.value.trim(); if (x) { this.g.send({ t: 'say', x }); this.hist = x; } this.chat.value = ''; this.chat.blur(); } else if (e.key === 'Escape') { this.chat.value = ''; this.chat.blur(); } else if (e.key === 'ArrowUp' && this.hist) { this.chat.value = this.hist; e.preventDefault(); } else if (e.key === 'Tab') e.preventDefault(); }
-  focusChat() { this.chat.focus(); } blurChat() { if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur(); }
-  journal(x, c, sys) { const e = h('p', { class: sys ? 'sy' : '', style: `color:${c}` }, x); const at = this.logEl.scrollHeight - this.logEl.scrollTop - this.logEl.clientHeight < 30; this.logEl.append(e); while (this.logEl.childElementCount > 220) this.logEl.firstChild.remove(); if (at) this.logEl.scrollTop = 1e9; }
-  banner(a, b) { this.banEl.replaceChildren(h('strong', {}, a), b ? h('span', {}, b) : ''); this.banEl.classList.remove('on'); void this.banEl.offsetWidth; this.banEl.classList.add('on'); }
-  region(n) { this.regEl.firstChild ? (this.regEl.firstChild.textContent = n) : this.regEl.append(h('b', {}, n), h('span')); this.banner(n, ''); }
+  enter(m) {
+    this.hotLoaded = false;
+    this.pk = m.pk;
+  }
+  chatKey(e) {
+    e.stopPropagation();
+    if (e.key === 'Enter') {
+      const x = this.chat.value.trim();
+      if (x) {
+        this.g.send({ t: 'say', x });
+        this.hist = x;
+      }
+      this.chat.value = '';
+      this.chat.blur();
+    } else if (e.key === 'Escape') {
+      this.chat.value = '';
+      this.chat.blur();
+    } else if (e.key === 'ArrowUp' && this.hist) {
+      this.chat.value = this.hist;
+      e.preventDefault();
+    } else if (e.key === 'Tab') e.preventDefault();
+  }
+  focusChat() {
+    this.chat.focus();
+  }
+  blurChat() {
+    if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
+  }
+  journal(x, c, sys) {
+    const e = h('p', { class: sys ? 'sy' : '', style: `color:${c}` }, x);
+    const at = this.logEl.scrollHeight - this.logEl.scrollTop - this.logEl.clientHeight < 30;
+    this.logEl.append(e);
+    while (this.logEl.childElementCount > 220) this.logEl.firstChild.remove();
+    if (at) this.logEl.scrollTop = 1e9;
+  }
+  banner(a, b) {
+    this.banEl.replaceChildren(h('strong', {}, a), b ? h('span', {}, b) : '');
+    this.banEl.classList.remove('on');
+    void this.banEl.offsetWidth;
+    this.banEl.classList.add('on');
+  }
+  region(n) {
+    this.regEl.firstChild ? (this.regEl.firstChild.textContent = n) : this.regEl.append(h('b', {}, n), h('span'));
+    this.banner(n, '');
+  }
   // titolo del brano che comincia
-  track(n) { if (!this.trkEl) { this.trkEl = h('div', { class: 'trk' }); this.radEl.append(this.trkEl); } this.trkEl.textContent = '♪ ' + n; this.trkEl.classList.remove('on'); void this.trkEl.offsetWidth; this.trkEl.classList.add('on'); }
-  castBar(ms, l = 'Compilazione', c = '#40f0ff') { clearTimeout(this.cT); const i = this.castEl.firstChild; if (!ms) { this.castEl.classList.remove('on'); return; } this.castEl.lastChild.textContent = l; i.style.cssText = `transition:none;width:0;background:${c}`; this.castEl.classList.add('on'); void i.offsetWidth; i.style.cssText = `transition:width ${ms}ms linear;width:100%;background:${c}`; this.cT = setTimeout(() => this.castEl.classList.remove('on'), ms + 80); }
-  float(x, X, Y) { const e = h('div', { class: 'float', style: `left:${X}px;top:${Y}px` }, x); this.fl.append(e); setTimeout(() => e.remove(), 1500); }
-  tip(x, e) { const t = this.tipEl; if (!x) { t.classList.remove('on'); return; } t.replaceChildren(...String(x).split('\n').map((l, i) => h(i ? 'span' : 'b', {}, l))); t.classList.add('on'); const r = t.getBoundingClientRect(); t.style.left = Math.min(innerWidth - r.width - 8, e.clientX + 16) + 'px'; t.style.top = Math.min(innerHeight - r.height - 8, e.clientY + 18) + 'px'; }
-  tipOn(el, fn) { el.addEventListener('pointermove', (e) => { if (!this.drag && !this.g.held) this.tip(typeof fn === 'function' ? fn() : fn, e); }); el.addEventListener('pointerleave', () => this.tip(null)); return el; }
+  track(n) {
+    if (!this.trkEl) {
+      this.trkEl = h('div', { class: 'trk' });
+      this.radEl.append(this.trkEl);
+    }
+    this.trkEl.textContent = '♪ ' + n;
+    this.trkEl.classList.remove('on');
+    void this.trkEl.offsetWidth;
+    this.trkEl.classList.add('on');
+  }
+  castBar(ms, l = 'Compilazione', c = '#40f0ff') {
+    clearTimeout(this.cT);
+    const i = this.castEl.firstChild;
+    if (!ms) {
+      this.castEl.classList.remove('on');
+      return;
+    }
+    this.castEl.lastChild.textContent = l;
+    i.style.cssText = `transition:none;width:0;background:${c}`;
+    this.castEl.classList.add('on');
+    void i.offsetWidth;
+    i.style.cssText = `transition:width ${ms}ms linear;width:100%;background:${c}`;
+    this.cT = setTimeout(() => this.castEl.classList.remove('on'), ms + 80);
+  }
+  float(x, X, Y) {
+    const e = h('div', { class: 'float', style: `left:${X}px;top:${Y}px` }, x);
+    this.fl.append(e);
+    setTimeout(() => e.remove(), 1500);
+  }
+  tip(x, e) {
+    const t = this.tipEl;
+    if (!x) {
+      t.classList.remove('on');
+      return;
+    }
+    t.replaceChildren(
+      ...String(x)
+        .split('\n')
+        .map((l, i) => h(i ? 'span' : 'b', {}, l)),
+    );
+    t.classList.add('on');
+    const r = t.getBoundingClientRect();
+    t.style.left = Math.min(innerWidth - r.width - 8, e.clientX + 16) + 'px';
+    t.style.top = Math.min(innerHeight - r.height - 8, e.clientY + 18) + 'px';
+  }
+  tipOn(el, fn) {
+    el.addEventListener('pointermove', (e) => {
+      if (!this.drag && !this.g.held) this.tip(typeof fn === 'function' ? fn() : fn, e);
+    });
+    el.addEventListener('pointerleave', () => this.tip(null));
+    return el;
+  }
   itemLabel() {}
 
   // ------------------------------------------------------------------ stato
   stat(s, p) {
-    if (!s) return; const E = this.stEl, q = (c, [a, b]) => { const e = E.querySelector('.' + c); e.firstChild.style.width = pct(a, b); e.lastChild.textContent = `${a} / ${b}`; }; E.firstChild.textContent = (s.rt ? s.rt + ' ' : '') + s.n; q('hp', s.h); q('sm', s.sm); q('mn', s.mn); E.classList.toggle('poi', !!s.poi); E.lastChild.replaceChildren(h('span', {}, `${num(s.cr)} cr`), h('span', { class: s.w[0] > s.w[1] ? 'over' : '' }, `${s.w[0]}/${s.w[1]} kg`), h('span', {}, `AR ${s.ar}`)); this.warEl.textContent = s.war ? 'GUERRA' : 'PACE'; this.warEl.classList.toggle('on', !!s.war); this.moveBtns(s.mv); this.buffs(s.bf); this.vig.className = `vig${s.h[0] < s.h[1] * 0.3 && !s.dead ? ' low' : ''}${s.crim ? ' crim' : ''}${s.para > 0 ? ' para' : ''}`;
-    if (!this.hotLoaded) { this.hotLoaded = true; this.hotD = store.get('hot:' + s.n, null) || Array(10).fill(null); this.drawHot(); } if (this.wins.has('status')) this.status(); const pd = this.wins.get('paper:' + s.id); if (pd && p && (p.rt !== s.rt || p.sk !== s.sk || p.war !== s.war)) this.g.send({ t: 'paper', id: s.id });
+    if (!s) return;
+    const E = this.stEl,
+      q = (c, [a, b]) => {
+        const e = E.querySelector('.' + c);
+        e.firstChild.style.width = pct(a, b);
+        e.lastChild.textContent = `${a} / ${b}`;
+      };
+    E.firstChild.textContent = (s.rt ? s.rt + ' ' : '') + s.n;
+    q('hp', s.h);
+    q('sm', s.sm);
+    q('mn', s.mn);
+    E.classList.toggle('poi', !!s.poi);
+    E.lastChild.replaceChildren(
+      h('span', {}, `${num(s.cr)} cr`),
+      h('span', { class: s.w[0] > s.w[1] ? 'over' : '' }, `${s.w[0]}/${s.w[1]} kg`),
+      h('span', {}, `AR ${s.ar}`),
+    );
+    this.warEl.textContent = s.war ? 'GUERRA' : 'PACE';
+    this.warEl.classList.toggle('on', !!s.war);
+    this.moveBtns(s.mv);
+    this.buffs(s.bf);
+    this.vig.className = `vig${s.h[0] < s.h[1] * 0.3 && !s.dead ? ' low' : ''}${s.crim ? ' crim' : ''}${s.para > 0 ? ' para' : ''}`;
+    if (!this.hotLoaded) {
+      this.hotLoaded = true;
+      this.hotD = store.get('hot:' + s.n, null) || Array(10).fill(null);
+      this.drawHot();
+    }
+    if (this.wins.has('status')) this.status();
+    const pd = this.wins.get('paper:' + s.id);
+    if (pd && p && (p.rt !== s.rt || p.sk !== s.sk || p.war !== s.war)) this.g.send({ t: 'paper', id: s.id });
   }
   status() {
-    const s = this.g.st, L = ['str', 'dex', 'int'], N = ['Forza', 'Destrezza', 'Intelligenza']; const kv = (a, b, c) => h('div', { class: 'kv' }, h('span', {}, a), h('b', { class: c || '' }, b)); const lock = (i) => h('button', { class: `lk l${s.sl[i]}`, title: ['Può salire', 'Può scendere', 'Bloccata'][s.sl[i]], onclick: () => this.g.send({ t: 'lock', k: L[i], v: (s.sl[i] + 1) % 3 }) });
-    this.win('status', s.n, [h('div', { class: 'stgrid' }, h('div', {}, ...N.map((n, i) => h('div', { class: 'kv' }, lock(i), h('span', {}, n), h('b', {}, s.s[i] !== s.bs[i] ? `${s.s[i]} (${s.bs[i]})` : s.s[i]))), kv('Totale', `${s.bs[0] + s.bs[1] + s.bs[2]} / 225`)), h('div', {}, kv('Vita', s.h.join(' / ')), kv('Stamina', s.sm.join(' / ')), kv('Banda', s.mn.join(' / ')), kv('Peso', s.w.join(' / '), s.w[0] > s.w[1] ? 'over' : '')), h('div', {}, kv('Crediti', num(s.cr)), kv('Protezione', s.ar), kv('Fame', ['vuoto', 'affamato', 'affamato', 'così così', 'sazio', 'pieno'][Math.min(5, Math.floor(s.food / 4))]), kv('Gilda', s.guild || 'nessuna')), h('div', {}, kv('Fama', num(s.fame)), kv('Karma', num(s.karma)), kv('Omicidi', s.kills), kv('Stato legale', s.kills >= 5 ? 'assassino' : s.crim ? 'ricercato' : 'pulito', s.kills >= 5 || s.crim ? 'over' : '')))], { w: 470, keep: 1, quiet: this.wins.has('status') });
+    const s = this.g.st,
+      L = ['str', 'dex', 'int'],
+      N = ['Forza', 'Destrezza', 'Intelligenza'];
+    const kv = (a, b, c) => h('div', { class: 'kv' }, h('span', {}, a), h('b', { class: c || '' }, b));
+    const lock = (i) =>
+      h('button', {
+        class: `lk l${s.sl[i]}`,
+        title: ['Può salire', 'Può scendere', 'Bloccata'][s.sl[i]],
+        onclick: () => this.g.send({ t: 'lock', k: L[i], v: (s.sl[i] + 1) % 3 }),
+      });
+    this.win(
+      'status',
+      s.n,
+      [
+        h(
+          'div',
+          { class: 'stgrid' },
+          h(
+            'div',
+            {},
+            ...N.map((n, i) =>
+              h(
+                'div',
+                { class: 'kv' },
+                lock(i),
+                h('span', {}, n),
+                h('b', {}, s.s[i] !== s.bs[i] ? `${s.s[i]} (${s.bs[i]})` : s.s[i]),
+              ),
+            ),
+            kv('Totale', `${s.bs[0] + s.bs[1] + s.bs[2]} / 225`),
+          ),
+          h(
+            'div',
+            {},
+            kv('Vita', s.h.join(' / ')),
+            kv('Stamina', s.sm.join(' / ')),
+            kv('Banda', s.mn.join(' / ')),
+            kv('Peso', s.w.join(' / '), s.w[0] > s.w[1] ? 'over' : ''),
+          ),
+          h(
+            'div',
+            {},
+            kv('Crediti', num(s.cr)),
+            kv('Protezione', s.ar),
+            kv(
+              'Fame',
+              ['vuoto', 'affamato', 'affamato', 'così così', 'sazio', 'pieno'][Math.min(5, Math.floor(s.food / 4))],
+            ),
+            kv('Gilda', s.guild || 'nessuna'),
+          ),
+          h(
+            'div',
+            {},
+            kv('Fama', num(s.fame)),
+            kv('Karma', num(s.karma)),
+            kv('Omicidi', s.kills),
+            kv(
+              'Stato legale',
+              s.kills >= 5 ? 'assassino' : s.crim ? 'ricercato' : 'pulito',
+              s.kills >= 5 || s.crim ? 'over' : '',
+            ),
+          ),
+        ),
+      ],
+      { w: 470, keep: 1, quiet: this.wins.has('status') },
+    );
   }
-  mobUpdate(m) { const b = this.bars.get(m.id); if (b) { b.i.style.width = m.h + '%'; b.n.textContent = m.n; b.n.style.color = NOTO_COLOR[m.no]; b.el.classList.toggle('poi', !!(m.f & 16)); b.el.classList.remove('gone'); } if (m.id === this.g.meId) { const w = this.wins.get('paper:' + m.id); if (w && w.lk !== m.lk) { w.lk = m.lk; this.g.send({ t: 'paper', id: m.id }); } } }
-  mobGone(id) { const b = this.bars.get(id); if (b) { b.i.style.width = 0; b.el.classList.add('gone'); if (b.auto) { b.el.remove(); this.bars.delete(id); } } }
+  mobUpdate(m) {
+    const b = this.bars.get(m.id);
+    if (b) {
+      b.i.style.width = m.h + '%';
+      b.n.textContent = m.n;
+      b.n.style.color = NOTO_COLOR[m.no];
+      b.el.classList.toggle('poi', !!(m.f & 16));
+      b.el.classList.remove('gone');
+    }
+    if (m.id === this.g.meId) {
+      const w = this.wins.get('paper:' + m.id);
+      if (w && w.lk !== m.lk) {
+        w.lk = m.lk;
+        this.g.send({ t: 'paper', id: m.id });
+      }
+    }
+  }
+  mobGone(id) {
+    const b = this.bars.get(id);
+    if (b) {
+      b.i.style.width = 0;
+      b.el.classList.add('gone');
+      if (b.auto) {
+        b.el.remove();
+        this.bars.delete(id);
+      }
+    }
+  }
   healthBar(id, auto, X, Y) {
-    const g = this.g, m = g.mobs.get(id); if (!m) return; let b = this.bars.get(id); if (auto) for (const [k, q] of this.bars) if (q.auto && k !== id) { q.el.remove(); this.bars.delete(k); } if (b) { if (!auto) b.auto = false; return; } const i = h('i'), n = h('span', {}, m.n), el = h('div', { class: 'hbar' }, n, h('div', { class: 'hb' }, i)); b = { el, i, n, auto }; this.bars.set(id, b); this.root.append(el); const w = { el, key: 'hb' + id, o: {} }; this.moveWin(w, X != null ? X - 70 : innerWidth / 2 - 75, X != null ? Y - 14 : 14); el.style.zIndex = ++this.z; this.draggable(w, el);
-    el.addEventListener('contextmenu', (e) => { e.preventDefault(); el.remove(); this.bars.delete(id); }); el.addEventListener('click', () => { if (g.tgt) g.answer({ mob: id }); else g.send({ t: 'look', id }); }); el.addEventListener('dblclick', () => (g.st?.war ? g.send({ t: 'atk', id }) : g.use(id))); this.mobUpdate(m);
+    const g = this.g,
+      m = g.mobs.get(id);
+    if (!m) return;
+    let b = this.bars.get(id);
+    if (auto)
+      for (const [k, q] of this.bars)
+        if (q.auto && k !== id) {
+          q.el.remove();
+          this.bars.delete(k);
+        }
+    if (b) {
+      if (!auto) b.auto = false;
+      return;
+    }
+    const i = h('i'),
+      n = h('span', {}, m.n),
+      el = h('div', { class: 'hbar' }, n, h('div', { class: 'hb' }, i));
+    b = { el, i, n, auto };
+    this.bars.set(id, b);
+    this.root.append(el);
+    const w = { el, key: 'hb' + id, o: {} };
+    this.moveWin(w, X != null ? X - 70 : innerWidth / 2 - 75, X != null ? Y - 14 : 14);
+    el.style.zIndex = ++this.z;
+    this.draggable(w, el);
+    el.addEventListener('contextmenu', (e) => {
+      e.preventDefault();
+      el.remove();
+      this.bars.delete(id);
+    });
+    el.addEventListener('click', () => {
+      if (g.tgt) g.answer({ mob: id });
+      else g.send({ t: 'look', id });
+    });
+    el.addEventListener('dblclick', () => (g.st?.war ? g.send({ t: 'atk', id }) : g.use(id)));
+    this.mobUpdate(m);
   }
 
   // ------------------------------------------------------------------ oggetti trascinati
   itemEl(it, cont) {
-    const g = this.g, el = h('div', { class: 'it', 'data-id': it.id }, icon(it.i, it.h)); if (it.n > 1) el.append(h('em', {}, it.n > 9999 ? `${Math.floor(it.n / 1000)}k` : it.n)); if (it.pr) el.classList.add('sale'); this.tipOn(el, () => this.tipText(it)); let dn = null;
-    el.addEventListener('pointerdown', (e) => { if (e.button !== 0) return; e.stopPropagation(); e.preventDefault(); this.g.sound.start(); this.blurChat(); if (g.held) return; if (g.tgt) { if (g.tgt.k !== 'mob' && g.tgt.k !== 'house' && g.tgt.k !== 'loc') g.answer({ it: it.id }); return; } dn = [e.clientX, e.clientY]; const mv = (q) => { if (dn && Math.hypot(q.clientX - dn[0], q.clientY - dn[1]) > 5) { dn = null; off(); this.beginDrag(it, q.shiftKey); this.dragMove(q); } }, up = () => { off(); dn = null; }, off = () => { window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', up); }; window.addEventListener('pointermove', mv); window.addEventListener('pointerup', up); }); el.addEventListener('dblclick', (e) => { e.stopPropagation(); if (!g.tgt) g.use(it.id); });
-    el.addEventListener('click', (e) => { e.stopPropagation(); if (e.pointerType === 'touch') g.send({ t: 'look', id: it.id }); }); void cont; return el;
+    const g = this.g,
+      el = h('div', { class: 'it', 'data-id': it.id }, icon(it.i, it.h));
+    if (it.n > 1) el.append(h('em', {}, it.n > 9999 ? `${Math.floor(it.n / 1000)}k` : it.n));
+    if (it.pr) el.classList.add('sale');
+    this.tipOn(el, () => this.tipText(it));
+    let dn = null;
+    el.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0) return;
+      e.stopPropagation();
+      e.preventDefault();
+      this.g.sound.start();
+      this.blurChat();
+      if (g.held) return;
+      if (g.tgt) {
+        if (g.tgt.k !== 'mob' && g.tgt.k !== 'house' && g.tgt.k !== 'loc') g.answer({ it: it.id });
+        return;
+      }
+      dn = [e.clientX, e.clientY];
+      const mv = (q) => {
+          if (dn && Math.hypot(q.clientX - dn[0], q.clientY - dn[1]) > 5) {
+            dn = null;
+            off();
+            this.beginDrag(it, q.shiftKey);
+            this.dragMove(q);
+          }
+        },
+        up = () => {
+          off();
+          dn = null;
+        },
+        off = () => {
+          window.removeEventListener('pointermove', mv);
+          window.removeEventListener('pointerup', up);
+        };
+      window.addEventListener('pointermove', mv);
+      window.addEventListener('pointerup', up);
+    });
+    el.addEventListener('dblclick', (e) => {
+      e.stopPropagation();
+      if (!g.tgt) g.use(it.id);
+    });
+    el.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (e.pointerType === 'touch') g.send({ t: 'look', id: it.id });
+    });
+    void cont;
+    return el;
   }
-  beginDrag(it, all) { this.tip(null); this.drag = { it }; if (it.n > 1 && !all && ITEMS[it.i].st) { this.split(it); return; } this.g.send({ t: 'pick', id: it.id }); }
-  split(it) { this.drag = null; const r = h('input', { type: 'range', min: 1, max: it.n, value: it.n }), n = h('input', { type: 'number', min: 1, max: it.n, value: it.n }); r.oninput = () => (n.value = r.value); n.oninput = () => (r.value = n.value); const ok = () => { const v = Math.max(1, Math.min(it.n, +n.value || 1)); this.close('split', true); this.drag = { it }; this.sticky = true; this.g.send({ t: 'pick', id: it.id, n: v }); }; n.onkeydown = (e) => { e.stopPropagation(); if (e.key === 'Enter') ok(); if (e.key === 'Escape') this.close('split'); }; this.win('split', 'Quanti?', [h('div', { class: 'row' }, r, n), h('div', { class: 'btns' }, h('button', { class: 'pri', onclick: ok }, 'Prendi'))], { w: 260, x: this.g.mx - 130, y: this.g.my - 60 }); this.layout.split = null; n.focus(); n.select(); }
-  held(it) { if (!it) { this.drag = null; this.sticky = false; this.dragEl.replaceChildren(); this.dragEl.classList.remove('on'); return; } this.drag = { it }; this.dragEl.replaceChildren(icon(it.i, it.h), it.n > 1 ? h('em', {}, it.n) : ''); this.dragEl.classList.add('on'); this.dragMove({ clientX: this.g.mx, clientY: this.g.my }); if (this.dropAt) { const e = this.dropAt; this.dropAt = null; this.drop(e); } }
-  dragMove(e) { if (this.drag) this.dragEl.style.transform = `translate(${e.clientX}px,${e.clientY}px)`; }
+  beginDrag(it, all) {
+    this.tip(null);
+    this.drag = { it };
+    if (it.n > 1 && !all && ITEMS[it.i].st) {
+      this.split(it);
+      return;
+    }
+    this.g.send({ t: 'pick', id: it.id });
+  }
+  split(it) {
+    this.drag = null;
+    const r = h('input', { type: 'range', min: 1, max: it.n, value: it.n }),
+      n = h('input', { type: 'number', min: 1, max: it.n, value: it.n });
+    r.oninput = () => (n.value = r.value);
+    n.oninput = () => (r.value = n.value);
+    const ok = () => {
+      const v = Math.max(1, Math.min(it.n, +n.value || 1));
+      this.close('split', true);
+      this.drag = { it };
+      this.sticky = true;
+      this.g.send({ t: 'pick', id: it.id, n: v });
+    };
+    n.onkeydown = (e) => {
+      e.stopPropagation();
+      if (e.key === 'Enter') ok();
+      if (e.key === 'Escape') this.close('split');
+    };
+    this.win(
+      'split',
+      'Quanti?',
+      [
+        h('div', { class: 'row' }, r, n),
+        h('div', { class: 'btns' }, h('button', { class: 'pri', onclick: ok }, 'Prendi')),
+      ],
+      { w: 260, x: this.g.mx - 130, y: this.g.my - 60 },
+    );
+    this.layout.split = null;
+    n.focus();
+    n.select();
+  }
+  held(it) {
+    if (!it) {
+      this.drag = null;
+      this.sticky = false;
+      this.dragEl.replaceChildren();
+      this.dragEl.classList.remove('on');
+      return;
+    }
+    this.drag = { it };
+    this.dragEl.replaceChildren(icon(it.i, it.h), it.n > 1 ? h('em', {}, it.n) : '');
+    this.dragEl.classList.add('on');
+    this.dragMove({ clientX: this.g.mx, clientY: this.g.my });
+    if (this.dropAt) {
+      const e = this.dropAt;
+      this.dropAt = null;
+      this.drop(e);
+    }
+  }
+  dragMove(e) {
+    if (this.drag) this.dragEl.style.transform = `translate(${e.clientX}px,${e.clientY}px)`;
+  }
   drop(e) {
-    const g = this.g; if (!g.held) { if (this.drag && !this.sticky) this.dropAt = { clientX: e.clientX, clientY: e.clientY }; return; } if (this.sticky) { this.sticky = false; } const el = document.elementFromPoint(e.clientX, e.clientY); if (!el) return g.send({ t: 'drop' }); const hot = el.closest('.slot'), ie = el.closest('.it'), ce = el.closest('[data-cont]'), pd = el.closest('[data-doll]'), hb = el.closest('.hbar');
-    if (hot) { this.setHot(+hot.dataset.i, { k: 'item', i: g.held.i, h: g.held.h }); return g.send({ t: 'drop', c: this.packId() }); } if (ie && +ie.dataset.id !== g.held.id) { const r = ie.parentElement.getBoundingClientRect(); return g.send({ t: 'drop', id: +ie.dataset.id, px: ((e.clientX - r.left) / r.width) * 100 - 6, py: ((e.clientY - r.top) / r.height) * 100 - 6 }); }
-    if (ce) { const r = ce.getBoundingClientRect(); return g.send({ t: 'drop', c: +ce.dataset.cont, px: Math.max(0, Math.min(90, ((e.clientX - r.left) / r.width) * 100 - 6)), py: Math.max(0, Math.min(88, ((e.clientY - r.top) / r.height) * 100 - 6)) }); } if (pd) { if (+pd.dataset.doll === g.meId) return ITEMS[g.held.i].ly && ITEMS[g.held.i].ly !== 'pack' ? g.send({ t: 'equip' }) : g.send({ t: 'drop', c: this.packId() }); return g.send({ t: 'drop', id: +pd.dataset.doll }); } if (hb) { for (const [id, b] of this.bars) if (b.el === hb) return g.send({ t: 'drop', id }); }
-    if (el.closest('.win')) return g.send({ t: 'drop', c: this.packId() }); const p = g.r.pick(e.clientX, e.clientY); if (p?.m) return g.send({ t: 'drop', id: p.m.id }); if (p?.it && p.it.i !== 'door') return g.send({ t: 'drop', id: p.it.id }); const [x, y] = g.r.toTile(e.clientX, e.clientY); g.send({ t: 'drop', x, y });
+    const g = this.g;
+    if (!g.held) {
+      if (this.drag && !this.sticky) this.dropAt = { clientX: e.clientX, clientY: e.clientY };
+      return;
+    }
+    if (this.sticky) {
+      this.sticky = false;
+    }
+    const el = document.elementFromPoint(e.clientX, e.clientY);
+    if (!el) return g.send({ t: 'drop' });
+    const hot = el.closest('.slot'),
+      ie = el.closest('.it'),
+      ce = el.closest('[data-cont]'),
+      pd = el.closest('[data-doll]'),
+      hb = el.closest('.hbar');
+    if (hot) {
+      this.setHot(+hot.dataset.i, { k: 'item', i: g.held.i, h: g.held.h });
+      return g.send({ t: 'drop', c: this.packId() });
+    }
+    if (ie && +ie.dataset.id !== g.held.id) {
+      const r = ie.parentElement.getBoundingClientRect();
+      return g.send({
+        t: 'drop',
+        id: +ie.dataset.id,
+        px: ((e.clientX - r.left) / r.width) * 100 - 6,
+        py: ((e.clientY - r.top) / r.height) * 100 - 6,
+      });
+    }
+    if (ce) {
+      const r = ce.getBoundingClientRect();
+      return g.send({
+        t: 'drop',
+        c: +ce.dataset.cont,
+        px: Math.max(0, Math.min(90, ((e.clientX - r.left) / r.width) * 100 - 6)),
+        py: Math.max(0, Math.min(88, ((e.clientY - r.top) / r.height) * 100 - 6)),
+      });
+    }
+    if (pd) {
+      if (+pd.dataset.doll === g.meId)
+        return ITEMS[g.held.i].ly && ITEMS[g.held.i].ly !== 'pack'
+          ? g.send({ t: 'equip' })
+          : g.send({ t: 'drop', c: this.packId() });
+      return g.send({ t: 'drop', id: +pd.dataset.doll });
+    }
+    if (hb) {
+      for (const [id, b] of this.bars) if (b.el === hb) return g.send({ t: 'drop', id });
+    }
+    if (el.closest('.win')) return g.send({ t: 'drop', c: this.packId() });
+    const p = g.r.pick(e.clientX, e.clientY);
+    if (p?.m) return g.send({ t: 'drop', id: p.m.id });
+    if (p?.it && p.it.i !== 'door') return g.send({ t: 'drop', id: p.it.id });
+    const [x, y] = g.r.toTile(e.clientX, e.clientY);
+    g.send({ t: 'drop', x, y });
   }
-  packId() { const q = this.wins.get('paper:' + this.g.meId); return q?.pk || this.pk || 0; }
+  packId() {
+    const q = this.wins.get('paper:' + this.g.meId);
+    return q?.pk || this.pk || 0;
+  }
 
   // ------------------------------------------------------------------ contenitori
   openCont(m) {
-    const area = h('div', { class: `cont c-${m.g}`, 'data-cont': m.id }), gb = this.gridBar.bind(this), foot = h('span', { class: 'cfoot' }); const c = { id: m.id, area, foot, out: m.out, items: new Map() }; this.conts.set(m.id, c); for (const it of m.items) c.items.set(it.id, it); if (this.tradeW && (m.id === this.tradeW.box || m.id === this.tradeW.obox)) return;
-    this.win('c' + m.id, m.ti[0].toUpperCase() + m.ti.slice(1), [gb(c), area, h('div', { class: 'cbar' }, foot, m.out ? h('button', { class: 'pri', title: 'Tasto Z', onclick: () => this.g.send({ t: 'lootall', id: m.id }) }, 'Prendi tutto') : '')], { cls: 'wcont', pos: m.id === this.pk ? 'pack' : 'cont', x: m.id === this.pk ? innerWidth - 420 : innerWidth / 2 - 130, y: innerHeight - (m.id === this.pk ? 344 : 400), cascade: m.id !== this.pk, onclose: () => { this.conts.delete(m.id); this.g.send({ t: 'closec', id: m.id }); } }); this.fillCont(c);
+    const area = h('div', { class: `cont c-${m.g}`, 'data-cont': m.id }),
+      gb = this.gridBar.bind(this),
+      foot = h('span', { class: 'cfoot' });
+    const c = { id: m.id, area, foot, out: m.out, items: new Map() };
+    this.conts.set(m.id, c);
+    for (const it of m.items) c.items.set(it.id, it);
+    if (this.tradeW && (m.id === this.tradeW.box || m.id === this.tradeW.obox)) return;
+    this.win(
+      'c' + m.id,
+      m.ti[0].toUpperCase() + m.ti.slice(1),
+      [
+        gb(c),
+        area,
+        h(
+          'div',
+          { class: 'cbar' },
+          foot,
+          m.out
+            ? h(
+                'button',
+                { class: 'pri', title: 'Tasto Z', onclick: () => this.g.send({ t: 'lootall', id: m.id }) },
+                'Prendi tutto',
+              )
+            : '',
+        ),
+      ],
+      {
+        cls: 'wcont',
+        pos: m.id === this.pk ? 'pack' : 'cont',
+        x: m.id === this.pk ? innerWidth - 420 : innerWidth / 2 - 130,
+        y: innerHeight - (m.id === this.pk ? 344 : 400),
+        cascade: m.id !== this.pk,
+        onclose: () => {
+          this.conts.delete(m.id);
+          this.g.send({ t: 'closec', id: m.id });
+        },
+      },
+    );
+    this.fillCont(c);
   }
-  fillCont(c) { const gr = this.gridOn(c); c.area.classList.toggle('grid', gr); c.gb?.classList.toggle('on', gr); const L = [...c.items.values()]; c.area.replaceChildren(...(gr ? this.gridSort(L) : L).map((it) => { const e = this.itemEl(it, c); if (!gr) { e.style.left = it.px + '%'; e.style.top = it.py + '%'; } return e; })); if (c.flt) this.gridFilter(c); this.contFoot(c); }
-  contFoot(c) { let w = 0; for (const it of c.items.values()) w += (ITEMS[it.i].w || 0) * it.n; c.foot.textContent = `${c.items.size} / 125 oggetti, ${Math.round(w)} kg`; this.drawHotCounts(); }
-  contItem(cid, it) { const c = this.conts.get(cid); if (!c) return; const had = c.items.get(it.id); c.items.set(it.id, it); if (this.gridOn(c) && !(had && had.nm === it.nm)) return this.fillCont(c); const o = c.area.querySelector(`[data-id="${it.id}"]`), e = this.itemEl(it, c); e.style.left = it.px + '%'; e.style.top = it.py + '%'; if (o) o.replaceWith(e); else c.area.append(e); if (c.flt) this.gridFilter(c); this.contFoot(c); }
-  contRemove(id) { for (const c of this.conts.values()) if (c.items.delete(id)) { c.area.querySelector(`[data-id="${id}"]`)?.remove(); this.contFoot(c); } }
-  grab(it) { this.g.send({ t: 'pick', id: it.id }); this.g.send({ t: 'drop', c: this.packId() }); }
+  fillCont(c) {
+    const gr = this.gridOn(c);
+    c.area.classList.toggle('grid', gr);
+    c.gb?.classList.toggle('on', gr);
+    const L = [...c.items.values()];
+    c.area.replaceChildren(
+      ...(gr ? this.gridSort(L) : L).map((it) => {
+        const e = this.itemEl(it, c);
+        if (!gr) {
+          e.style.left = it.px + '%';
+          e.style.top = it.py + '%';
+        }
+        return e;
+      }),
+    );
+    if (c.flt) this.gridFilter(c);
+    this.contFoot(c);
+  }
+  contFoot(c) {
+    let w = 0;
+    for (const it of c.items.values()) w += (ITEMS[it.i].w || 0) * it.n;
+    c.foot.textContent = `${c.items.size} / 125 oggetti, ${Math.round(w)} kg`;
+    this.drawHotCounts();
+  }
+  contItem(cid, it) {
+    const c = this.conts.get(cid);
+    if (!c) return;
+    const had = c.items.get(it.id);
+    c.items.set(it.id, it);
+    if (this.gridOn(c) && !(had && had.nm === it.nm)) return this.fillCont(c);
+    const o = c.area.querySelector(`[data-id="${it.id}"]`),
+      e = this.itemEl(it, c);
+    e.style.left = it.px + '%';
+    e.style.top = it.py + '%';
+    if (o) o.replaceWith(e);
+    else c.area.append(e);
+    if (c.flt) this.gridFilter(c);
+    this.contFoot(c);
+  }
+  contRemove(id) {
+    for (const c of this.conts.values())
+      if (c.items.delete(id)) {
+        c.area.querySelector(`[data-id="${id}"]`)?.remove();
+        this.contFoot(c);
+      }
+  }
+  grab(it) {
+    this.g.send({ t: 'pick', id: it.id });
+    this.g.send({ t: 'drop', c: this.packId() });
+  }
   // incarico in corso, sotto il radar
   // cruscotto: velocità, carica, carrozzeria, comandi
   dash(V, pass) {
-    this.dashEl?.remove(); this.dashEl = null; if (!V) return; const g = this.g, b = (x, t, f) => h('button', { title: t, onclick: (e) => { e.currentTarget.blur(); f(); } }, x), E = (this.dashEl = h('div', { class: 'dash' }, h('div', { class: 'dgauge' }, h('canvas', { width: 220, height: 132 }), h('b', {}, '0'), h('small', {}, V.water ? 'nodi' : 'km/h')), h('div', { class: 'dinfo' }, h('strong', {}, V.n), h('div', { class: 'dbar bat' }, h('i', {}), h('span', {}, 'Carica')), h('div', { class: 'dbar hull' }, h('i', {}), h('span', {}, 'Carrozzeria')), h('div', { class: 'dbtn' }, pass ? '' : b('Clacson', 'Tasto C', () => this.hotkey('KeyC')), b('Radio', 'Tasto Y', () => this.hotkey('KeyY')), b('Scendi', 'Tasto V', () => g.handy()))))); this.root.append(E); this.dashC = E.querySelector('canvas').getContext('2d'); this.dashV = -1;
+    this.dashEl?.remove();
+    this.dashEl = null;
+    if (!V) return;
+    const g = this.g,
+      b = (x, t, f) =>
+        h(
+          'button',
+          {
+            title: t,
+            onclick: (e) => {
+              e.currentTarget.blur();
+              f();
+            },
+          },
+          x,
+        ),
+      E = (this.dashEl = h(
+        'div',
+        { class: 'dash' },
+        h(
+          'div',
+          { class: 'dgauge' },
+          h('canvas', { width: 220, height: 132 }),
+          h('b', {}, '0'),
+          h('small', {}, V.water ? 'nodi' : 'km/h'),
+        ),
+        h(
+          'div',
+          { class: 'dinfo' },
+          h('strong', {}, V.n),
+          h('div', { class: 'dbar bat' }, h('i', {}), h('span', {}, 'Carica')),
+          h('div', { class: 'dbar hull' }, h('i', {}), h('span', {}, 'Carrozzeria')),
+          h(
+            'div',
+            { class: 'dbtn' },
+            pass ? '' : b('Clacson', 'Tasto C', () => this.hotkey('KeyC')),
+            b('Radio', 'Tasto Y', () => this.hotkey('KeyY')),
+            b('Scendi', 'Tasto V', () => g.handy()),
+          ),
+        ),
+      ));
+    this.root.append(E);
+    this.dashC = E.querySelector('canvas').getContext('2d');
+    this.dashV = -1;
   }
   dashTick(V, v, s) {
-    const E = this.dashEl; if (!E) return; const k = Math.round(v * (V.water ? 4 : 7.38)); if (k !== this.dashV) { this.dashV = k; E.querySelector('b').textContent = k; const c = this.dashC, T = (V.water ? 4000 : 7380) / V.fast, a0 = Math.PI * 0.86, a1 = Math.PI * 2.14, u = Math.min(1, k / (T * 1.12)); c.clearRect(0, 0, 220, 132); c.lineWidth = 11; c.lineCap = 'butt'; for (let i = 0; i < 26; i++) { const q = i / 26, on = q < u; c.strokeStyle = on ? (q > 0.82 ? '#ff4a6a' : q > 0.6 ? '#ff4ad8' : '#40f0ff') : 'rgba(150,130,220,.2)'; c.beginPath(); c.arc(110, 98, 82, a0 + (a1 - a0) * q, a0 + (a1 - a0) * (q + 0.72 / 26)); c.stroke(); } }
-    if (s && s !== this.dashS) { this.dashS = s; const [bt, hl] = [E.querySelector('.bat'), E.querySelector('.hull')]; bt.firstChild.style.width = s[1] + '%'; hl.firstChild.style.width = s[2] + '%'; bt.classList.toggle('low', s[1] <= 20); hl.classList.toggle('low', s[2] <= 30); bt.lastChild.textContent = `Carica ${s[1]}%`; hl.lastChild.textContent = `Carrozzeria ${s[2]}%`; }
+    const E = this.dashEl;
+    if (!E) return;
+    const k = Math.round(v * (V.water ? 4 : 7.38));
+    if (k !== this.dashV) {
+      this.dashV = k;
+      E.querySelector('b').textContent = k;
+      const c = this.dashC,
+        T = (V.water ? 4000 : 7380) / V.fast,
+        a0 = Math.PI * 0.86,
+        a1 = Math.PI * 2.14,
+        u = Math.min(1, k / (T * 1.12));
+      c.clearRect(0, 0, 220, 132);
+      c.lineWidth = 11;
+      c.lineCap = 'butt';
+      for (let i = 0; i < 26; i++) {
+        const q = i / 26,
+          on = q < u;
+        c.strokeStyle = on ? (q > 0.82 ? '#ff4a6a' : q > 0.6 ? '#ff4ad8' : '#40f0ff') : 'rgba(150,130,220,.2)';
+        c.beginPath();
+        c.arc(110, 98, 82, a0 + (a1 - a0) * q, a0 + (a1 - a0) * (q + 0.72 / 26));
+        c.stroke();
+      }
+    }
+    if (s && s !== this.dashS) {
+      this.dashS = s;
+      const [bt, hl] = [E.querySelector('.bat'), E.querySelector('.hull')];
+      bt.firstChild.style.width = s[1] + '%';
+      hl.firstChild.style.width = s[2] + '%';
+      bt.classList.toggle('low', s[1] <= 20);
+      hl.classList.toggle('low', s[2] <= 30);
+      bt.lastChild.textContent = `Carica ${s[1]}%`;
+      hl.lastChild.textContent = `Carrozzeria ${s[2]}%`;
+    }
   }
-  toast(x) { this.tstEl?.remove(); const e = (this.tstEl = h('div', { class: 'vtoast' }, x)); this.root.append(e); setTimeout(() => e.remove(), 2200); }
-  jobBox(j) { if (!this.jobEl) { this.jobEl = h('div', { class: 'jobbox' }); this.radEl.append(this.jobEl); } this.jobEl.replaceChildren(...(j ? [h('b', {}, j.n), h('small', {}, j.x), h('div', { class: 'jbar' }, h('i', { style: `width:${Math.min(100, (j.have / j.need) * 100)}%` })), (this.jobD = h('span', {}))] : [])); if (j) this.jobEl.classList.add('new'); setTimeout(() => this.jobEl.classList.remove('new'), 900); this.jobDist(); }
+  toast(x) {
+    this.tstEl?.remove();
+    const e = (this.tstEl = h('div', { class: 'vtoast' }, x));
+    this.root.append(e);
+    setTimeout(() => e.remove(), 2200);
+  }
+  jobBox(j) {
+    if (!this.jobEl) {
+      this.jobEl = h('div', { class: 'jobbox' });
+      this.radEl.append(this.jobEl);
+    }
+    this.jobEl.replaceChildren(
+      ...(j
+        ? [
+            h('b', {}, j.n),
+            h('small', {}, j.x),
+            h('div', { class: 'jbar' }, h('i', { style: `width:${Math.min(100, (j.have / j.need) * 100)}%` })),
+            (this.jobD = h('span', {})),
+          ]
+        : []),
+    );
+    if (j) this.jobEl.classList.add('new');
+    setTimeout(() => this.jobEl.classList.remove('new'), 900);
+    this.jobDist();
+  }
   // trama ed eventi: stessi riquadri dell'incarico, altri colori
-  box(k, v, el) { if (!this.bx) { this.bx = { story: h('div', { class: 'jobbox story' }), ev: h('div', { class: 'jobbox ev' }) }; this.regEl.after(this.bx.story, this.bx.ev); } this.bx[k].replaceChildren(...(v ? el : [])); return this.bx[k]; }
-  storyBox(s) { const e = this.box('story', s, s && [h('b', {}, s.n), h('small', {}, s.x), s.need ? h('div', { class: 'jbar' }, h('i', { style: `width:${Math.min(100, (s.have / s.need) * 100)}%` })) : '', (this.stD = h('span', {}))]); if (s && s.n !== this.stN) { e.classList.add('new'); setTimeout(() => e.classList.remove('new'), 900); } this.stN = s?.n; this.jobDist(); }
-  evBox(v, same) { const e = this.box('ev', v, v && [h('b', {}, v.n), (this.evD = h('span', {}))]); if (v && !same) { e.classList.add('new'); setTimeout(() => e.classList.remove('new'), 900); } this.jobDist(); }
-  steps(to) { const me = this.g.me, d = to && me ? Math.max(Math.abs(to[0] - me.x), Math.abs(to[1] - me.y)) : -1; return d < 0 ? '' : d < 4 ? 'sei arrivato' : `a ${d} passi`; }
-  chapter(m) { this.banner(m.n, `Capitolo ${m.k}`); }
+  box(k, v, el) {
+    if (!this.bx) {
+      this.bx = { story: h('div', { class: 'jobbox story' }), ev: h('div', { class: 'jobbox ev' }) };
+      this.regEl.after(this.bx.story, this.bx.ev);
+    }
+    this.bx[k].replaceChildren(...(v ? el : []));
+    return this.bx[k];
+  }
+  storyBox(s) {
+    const e = this.box(
+      'story',
+      s,
+      s && [
+        h('b', {}, s.n),
+        h('small', {}, s.x),
+        s.need
+          ? h('div', { class: 'jbar' }, h('i', { style: `width:${Math.min(100, (s.have / s.need) * 100)}%` }))
+          : '',
+        (this.stD = h('span', {})),
+      ],
+    );
+    if (s && s.n !== this.stN) {
+      e.classList.add('new');
+      setTimeout(() => e.classList.remove('new'), 900);
+    }
+    this.stN = s?.n;
+    this.jobDist();
+  }
+  evBox(v, same) {
+    const e = this.box('ev', v, v && [h('b', {}, v.n), (this.evD = h('span', {}))]);
+    if (v && !same) {
+      e.classList.add('new');
+      setTimeout(() => e.classList.remove('new'), 900);
+    }
+    this.jobDist();
+  }
+  steps(to) {
+    const me = this.g.me,
+      d = to && me ? Math.max(Math.abs(to[0] - me.x), Math.abs(to[1] - me.y)) : -1;
+    return d < 0 ? '' : d < 4 ? 'sei arrivato' : `a ${d} passi`;
+  }
+  chapter(m) {
+    this.banner(m.n, `Capitolo ${m.k}`);
+  }
   // CromiaNews: una riga che scorre in alto, una notizia alla volta
-  news(x) { this.nq = this.nq || []; if (this.nq.length < 4) this.nq.push(x); if (this.nwOn) return; const go = () => { const t = this.nq.shift(); if (!t || !this.root.isConnected) { this.nwOn = 0; this.nwEl?.classList.remove('on'); return; } if (!this.nwEl) { this.nwEl = h('div', { class: 'news', title: 'Apri le notizie nel diario', onclick: () => this.g.send({ t: 'diary', k: 'news' }) }, h('b', {}, 'CromiaNews'), h('span', {})); this.root.append(this.nwEl); } this.nwOn = 1; this.nwEl.lastChild.textContent = t; this.nwEl.classList.remove('on'); void this.nwEl.offsetWidth; this.nwEl.classList.add('on'); this.sfx('news'); this.journal(t, '#ffb86a', true); setTimeout(go, 5200 + t.length * 50); }; go(); }
-  jobDist() { if (this.stD && this.g.story) this.stD.textContent = this.g.story.need ? `segnale ${Math.round((this.g.story.have / this.g.story.need) * 100)}%` : this.steps(this.g.story.to); if (this.evD && this.g.ev) { const L = Math.max(0, Math.ceil((this.g.ev.end - performance.now()) / 1000)), p = this.steps(this.g.ev.to); this.evD.textContent = `${p ? p + ', ' : ''}ancora ${L > 90 ? `${Math.round(L / 60)} minuti` : `${L} secondi`}`; } const j = this.g.job, me = this.g.me; if (!j || !this.jobD || !me) return; const d = j.to ? Math.max(Math.abs(j.to[0] - me.x), Math.abs(j.to[1] - me.y)) : 0; this.jobD.textContent = `${j.need > 1 ? `${j.have}/${j.need}` : ''}${j.to ? `${j.need > 1 ? ', ' : ''}${d < 4 ? 'sei arrivato' : `a ${d} passi`}` : ''}`; }
-  partyBox(l) { if (!this.ptyEl) { this.ptyEl = h('div', { class: 'ptybox' }); this.root.append(this.ptyEl); } this.ptyEl.replaceChildren(...l.map((q) => h('div', { class: q[2] < 0 ? 'off' : q[2] === 0 ? 'dead' : '', onclick: () => { if (this.g.tgt) this.g.answer({ mob: q[0] }); } }, h('b', {}, q[1]), h('div', { class: 'jbar hp' }, h('i', { style: `width:${Math.max(0, q[2])}%` })), h('div', { class: 'jbar mn' }, h('i', { style: `width:${q[3]}%` }))))); }
-  closeCont(id) { this.conts.delete(id); this.close('c' + id, true); }
-  countItem(t) { let n = 0; const s = (id) => { const c = this.conts.get(id); if (c) for (const it of c.items.values()) { if (it.i === t) n += it.n; if (ITEMS[it.i].cont) s(it.id); } }; s(this.packId()); return n; }
+  news(x) {
+    this.nq = this.nq || [];
+    if (this.nq.length < 4) this.nq.push(x);
+    if (this.nwOn) return;
+    const go = () => {
+      const t = this.nq.shift();
+      if (!t || !this.root.isConnected) {
+        this.nwOn = 0;
+        this.nwEl?.classList.remove('on');
+        return;
+      }
+      if (!this.nwEl) {
+        this.nwEl = h(
+          'div',
+          { class: 'news', title: 'Apri le notizie nel diario', onclick: () => this.g.send({ t: 'diary', k: 'news' }) },
+          h('b', {}, 'CromiaNews'),
+          h('span', {}),
+        );
+        this.root.append(this.nwEl);
+      }
+      this.nwOn = 1;
+      this.nwEl.lastChild.textContent = t;
+      this.nwEl.classList.remove('on');
+      void this.nwEl.offsetWidth;
+      this.nwEl.classList.add('on');
+      this.sfx('news');
+      this.journal(t, '#ffb86a', true);
+      setTimeout(go, 5200 + t.length * 50);
+    };
+    go();
+  }
+  jobDist() {
+    if (this.stD && this.g.story)
+      this.stD.textContent = this.g.story.need
+        ? `segnale ${Math.round((this.g.story.have / this.g.story.need) * 100)}%`
+        : this.steps(this.g.story.to);
+    if (this.evD && this.g.ev) {
+      const L = Math.max(0, Math.ceil((this.g.ev.end - performance.now()) / 1000)),
+        p = this.steps(this.g.ev.to);
+      this.evD.textContent = `${p ? p + ', ' : ''}ancora ${L > 90 ? `${Math.round(L / 60)} minuti` : `${L} secondi`}`;
+    }
+    const j = this.g.job,
+      me = this.g.me;
+    if (!j || !this.jobD || !me) return;
+    const d = j.to ? Math.max(Math.abs(j.to[0] - me.x), Math.abs(j.to[1] - me.y)) : 0;
+    this.jobD.textContent = `${j.need > 1 ? `${j.have}/${j.need}` : ''}${j.to ? `${j.need > 1 ? ', ' : ''}${d < 4 ? 'sei arrivato' : `a ${d} passi`}` : ''}`;
+  }
+  partyBox(l) {
+    if (!this.ptyEl) {
+      this.ptyEl = h('div', { class: 'ptybox' });
+      this.root.append(this.ptyEl);
+    }
+    this.ptyEl.replaceChildren(
+      ...l.map((q) =>
+        h(
+          'div',
+          {
+            class: q[2] < 0 ? 'off' : q[2] === 0 ? 'dead' : '',
+            onclick: () => {
+              if (this.g.tgt) this.g.answer({ mob: q[0] });
+            },
+          },
+          h('b', {}, q[1]),
+          h('div', { class: 'jbar hp' }, h('i', { style: `width:${Math.max(0, q[2])}%` })),
+          h('div', { class: 'jbar mn' }, h('i', { style: `width:${q[3]}%` })),
+        ),
+      ),
+    );
+  }
+  closeCont(id) {
+    this.conts.delete(id);
+    this.close('c' + id, true);
+  }
+  countItem(t) {
+    let n = 0;
+    const s = (id) => {
+      const c = this.conts.get(id);
+      if (c)
+        for (const it of c.items.values()) {
+          if (it.i === t) n += it.n;
+          if (ITEMS[it.i].cont) s(it.id);
+        }
+    };
+    s(this.packId());
+    return n;
+  }
 
   // ------------------------------------------------------------------ paperdoll
   paper(p) {
-    const m = p.m, key = 'paper:' + m.id, g = this.g; if (p.me) this.pk = p.pk; const c = portrait(m.b, m.q, { w: 204, h: 345, dir: this.pdir ?? 7.3, onturn: (a) => { this.pdir = a; } });
-    const slot = (l) => { const q = m.q.find((z) => z[0] === l), e = h('div', { class: 'eq' }); this.tipOn(e, () => (q ? `${ITEMS[q[1]].n}${q[4] ? ' di ' + METALS[q[4]].n.toLowerCase() : ''}` : LAYER_NAMES[l])); if (q) { const it = { id: q[3], i: q[1], h: q[2], n: 1, nm: ITEMS[q[1]].n }; const z = this.itemEl(it); if (!p.me) z.style.pointerEvents = 'none'; e.append(z); } return e; }; const btn = (t, f, c2) => h('button', { class: `pb ${c2 || ''}`, onclick: f }, t);
-    const w = this.win(key, m.n, [h('div', { class: 'pdoll', 'data-doll': m.id }, h('div', { class: 'eqs' }, ...['head', 'neck', 'torso', 'shirt', 'arms', 'hands'].map(slot), h('div', { class: 'eq3' }, slot('ring'), slot('wrist'), slot('ear'))), h('div', { class: 'dollbox' }, c), h('div', { class: 'eqs' }, ...['over', 'cloak', 'waist', 'legs', 'pants', 'feet'].map(slot), h('div', { class: 'eq2' }, slot('rh'), slot('lh'))), p.me ? h('div', { class: 'pbtns' }, btn('Aiuto', () => g.send({ t: 'help' })), btn('Opzioni', () => this.options()), btn('Macro', () => this.toggle('mac', () => this.macroWin())), btn('Stato', () => this.status()), btn('Abilità', () => this.skillsWin()), btn('Cyberdeck', () => this.hotkey('KeyL')), btn(m.f & 1 ? 'Guerra' : 'Pace', () => g.war(!g.st.war), m.f & 1 ? 'red' : ''), btn('Esci', () => g.onLeave('quit')), h('button', { class: 'packb', title: 'Zaino', ondblclick: () => g.use(p.pk), onclick: () => g.use(p.pk), 'data-cont': p.pk }, icon('pack', ITEMS.pack.h))) : h('div', { class: 'pbtns' }, p.pk ? h('button', { class: 'packb', title: 'Sbircia nello zaino', onclick: () => g.use(p.pk) }, icon('pack', ITEMS.pack.h)) : '')), h('div', { class: 'plate', style: `color:${NOTO_COLOR[m.no]}` }, h('b', {}, `${p.rt ? p.rt + ' ' : ''}${m.n}`), h('span', {}, [p.sk, p.g].filter(Boolean).join(', ') || ' '))], { w: 452, x: 12, y: 134, keep: 1, pos: p.me ? 'paper' : 'paperO' }); w.pk = p.pk; w.lk = JSON.stringify([m.b, m.q.map((q) => [q[0], q[1], q[2]]), m.f & 8, m.mt?.c]);
+    const m = p.m,
+      key = 'paper:' + m.id,
+      g = this.g;
+    if (p.me) this.pk = p.pk;
+    const c = portrait(m.b, m.q, {
+      w: 204,
+      h: 345,
+      dir: this.pdir ?? 7.3,
+      onturn: (a) => {
+        this.pdir = a;
+      },
+    });
+    const slot = (l) => {
+      const q = m.q.find((z) => z[0] === l),
+        e = h('div', { class: 'eq' });
+      this.tipOn(e, () =>
+        q ? `${ITEMS[q[1]].n}${q[4] ? ' di ' + METALS[q[4]].n.toLowerCase() : ''}` : LAYER_NAMES[l],
+      );
+      if (q) {
+        const it = { id: q[3], i: q[1], h: q[2], n: 1, nm: ITEMS[q[1]].n };
+        const z = this.itemEl(it);
+        if (!p.me) z.style.pointerEvents = 'none';
+        e.append(z);
+      }
+      return e;
+    };
+    const btn = (t, f, c2) => h('button', { class: `pb ${c2 || ''}`, onclick: f }, t);
+    const w = this.win(
+      key,
+      m.n,
+      [
+        h(
+          'div',
+          { class: 'pdoll', 'data-doll': m.id },
+          h(
+            'div',
+            { class: 'eqs' },
+            ...['head', 'neck', 'torso', 'shirt', 'arms', 'hands'].map(slot),
+            h('div', { class: 'eq3' }, slot('ring'), slot('wrist'), slot('ear')),
+          ),
+          h('div', { class: 'dollbox' }, c),
+          h(
+            'div',
+            { class: 'eqs' },
+            ...['over', 'cloak', 'waist', 'legs', 'pants', 'feet'].map(slot),
+            h('div', { class: 'eq2' }, slot('rh'), slot('lh')),
+          ),
+          p.me
+            ? h(
+                'div',
+                { class: 'pbtns' },
+                btn('Aiuto', () => g.send({ t: 'help' })),
+                btn('Opzioni', () => this.options()),
+                btn('Macro', () => this.toggle('mac', () => this.macroWin())),
+                btn('Stato', () => this.status()),
+                btn('Abilità', () => this.skillsWin()),
+                btn('Cyberdeck', () => this.hotkey('KeyL')),
+                btn(m.f & 1 ? 'Guerra' : 'Pace', () => g.war(!g.st.war), m.f & 1 ? 'red' : ''),
+                btn('Esci', () => g.onLeave('quit')),
+                h(
+                  'button',
+                  {
+                    class: 'packb',
+                    title: 'Zaino',
+                    ondblclick: () => g.use(p.pk),
+                    onclick: () => g.use(p.pk),
+                    'data-cont': p.pk,
+                  },
+                  icon('pack', ITEMS.pack.h),
+                ),
+              )
+            : h(
+                'div',
+                { class: 'pbtns' },
+                p.pk
+                  ? h(
+                      'button',
+                      { class: 'packb', title: 'Sbircia nello zaino', onclick: () => g.use(p.pk) },
+                      icon('pack', ITEMS.pack.h),
+                    )
+                  : '',
+              ),
+        ),
+        h(
+          'div',
+          { class: 'plate', style: `color:${NOTO_COLOR[m.no]}` },
+          h('b', {}, `${p.rt ? p.rt + ' ' : ''}${m.n}`),
+          h('span', {}, [p.sk, p.g].filter(Boolean).join(', ') || ' '),
+        ),
+      ],
+      { w: 452, x: 12, y: 134, keep: 1, pos: p.me ? 'paper' : 'paperO' },
+    );
+    w.pk = p.pk;
+    w.lk = JSON.stringify([m.b, m.q.map((q) => [q[0], q[1], q[2]]), m.f & 8, m.mt?.c]);
   }
 
   // ------------------------------------------------------------------ abilità
-  skillName(k) { return SKILLS[k]?.name || { str: 'Forza', dex: 'Destrezza', int: 'Intelligenza' }[k] || k; }
-  skillsWin() {
-    const g = this.g, op = (this.skOpen = this.skOpen || store.get('skopen', { Combattimento: 1 })); const tot = SKILL_IDS.reduce((a, k) => a + (g.skills[k]?.[0] || 0), 0);
-    const rows = SKILL_GROUPS.map((gr) => { const l = SKILL_IDS.filter((k) => SKILLS[k].group === gr), s = l.reduce((a, k) => a + (g.skills[k]?.[0] || 0), 0); return h('div', { class: 'skg' }, h('button', { class: `skt ${op[gr] ? 'o' : ''}`, onclick: () => { op[gr] = !op[gr]; store.set('skopen', op); this.skillsWin(); } }, h('span', {}, gr), h('b', {}, s.toFixed(1))), op[gr] ? l.map((k) => { const [v, lk, cp] = g.skills[k] || [0, 0], u = SKILLS[k].use, r = h('div', { class: 'skr' }, h('button', { class: `gem ${u ? '' : 'off'}`, disabled: !u, title: u ? 'Usa (trascinala nella barra)' : '', onclick: () => g.send({ t: 'skill', k }) }), h('span', {}, SKILLS[k].name, cp ? h('small', { title: 'Tetto alzato da un chip di potenziamento' }, ` max ${cp}`) : ''), h('b', {}, v.toFixed(1)), h('button', { class: `lk l${lk}`, title: ['Può salire', 'Può scendere', 'Bloccata'][lk], onclick: () => g.send({ t: 'lock', k, v: (lk + 1) % 3 }) })); if (u) this.dragHot(r, { k: 'skill', id: k }); return r; }) : ''); });
-    const w = this.wins.get('skills'), sc = w?.body.querySelector('.sklist')?.scrollTop || 0; this.win('skills', 'Abilità', [h('div', { class: 'sklist' }, rows), h('div', { class: 'sktot' }, h('span', {}, 'Totale'), h('b', {}, `${tot.toFixed(1)} / 700`))], { w: 296, x: innerWidth - 480, y: 16, keep: 1, quiet: !!w }); this.wins.get('skills').body.querySelector('.sklist').scrollTop = sc;
+  skillName(k) {
+    return SKILLS[k]?.name || { str: 'Forza', dex: 'Destrezza', int: 'Intelligenza' }[k] || k;
   }
-  skillsChanged() { if (this.wins.has('skills')) this.skillsWin(); const c = this.wins.get('craft'); if (c) this.craftDraw(); }
+  skillsWin() {
+    const g = this.g,
+      op = (this.skOpen = this.skOpen || store.get('skopen', { Combattimento: 1 }));
+    const tot = SKILL_IDS.reduce((a, k) => a + (g.skills[k]?.[0] || 0), 0);
+    const rows = SKILL_GROUPS.map((gr) => {
+      const l = SKILL_IDS.filter((k) => SKILLS[k].group === gr),
+        s = l.reduce((a, k) => a + (g.skills[k]?.[0] || 0), 0);
+      return h(
+        'div',
+        { class: 'skg' },
+        h(
+          'button',
+          {
+            class: `skt ${op[gr] ? 'o' : ''}`,
+            onclick: () => {
+              op[gr] = !op[gr];
+              store.set('skopen', op);
+              this.skillsWin();
+            },
+          },
+          h('span', {}, gr),
+          h('b', {}, s.toFixed(1)),
+        ),
+        op[gr]
+          ? l.map((k) => {
+              const [v, lk, cp] = g.skills[k] || [0, 0],
+                u = SKILLS[k].use,
+                r = h(
+                  'div',
+                  { class: 'skr' },
+                  h('button', {
+                    class: `gem ${u ? '' : 'off'}`,
+                    disabled: !u,
+                    title: u ? 'Usa (trascinala nella barra)' : '',
+                    onclick: () => g.send({ t: 'skill', k }),
+                  }),
+                  h(
+                    'span',
+                    {},
+                    SKILLS[k].name,
+                    cp ? h('small', { title: 'Tetto alzato da un chip di potenziamento' }, ` max ${cp}`) : '',
+                  ),
+                  h('b', {}, v.toFixed(1)),
+                  h('button', {
+                    class: `lk l${lk}`,
+                    title: ['Può salire', 'Può scendere', 'Bloccata'][lk],
+                    onclick: () => g.send({ t: 'lock', k, v: (lk + 1) % 3 }),
+                  }),
+                );
+              if (u) this.dragHot(r, { k: 'skill', id: k });
+              return r;
+            })
+          : '',
+      );
+    });
+    const w = this.wins.get('skills'),
+      sc = w?.body.querySelector('.sklist')?.scrollTop || 0;
+    this.win(
+      'skills',
+      'Abilità',
+      [
+        h('div', { class: 'sklist' }, rows),
+        h('div', { class: 'sktot' }, h('span', {}, 'Totale'), h('b', {}, `${tot.toFixed(1)} / 700`)),
+      ],
+      { w: 296, x: innerWidth - 480, y: 16, keep: 1, quiet: !!w },
+    );
+    this.wins.get('skills').body.querySelector('.sklist').scrollTop = sc;
+  }
+  skillsChanged() {
+    if (this.wins.has('skills')) this.skillsWin();
+    const c = this.wins.get('craft');
+    if (c) this.craftDraw();
+  }
 
   // ------------------------------------------------------------------ cyberdeck
-  deck(m) { this.dk = m; this.deckDraw(); }
+  deck(m) {
+    this.dk = m;
+    this.deckDraw();
+  }
   deckDraw() {
-    const m = this.dk, g = this.g, c = (this.dkc = this.dkc || 1), l = SPELL_IDS.filter((k) => SPELLS[k].c === c); this.win('deck', 'Cyberdeck', [h('div', { class: 'tabs' }, [1, 2, 3, 4, 5, 6, 7, 8].map((i) => h('button', { class: i === c ? 'on' : '', onclick: () => { this.dkc = i; this.deckDraw(); } }, `L${i}`))), h('div', { class: 'spells' }, l.map((k) => { const s = SPELLS[k], has = m.sp.includes(k), e = h('button', { class: `spell ${has ? '' : 'no'}`, onclick: () => has && g.castSpell(k) }, sigil(k), h('span', {}, h('b', {}, s.n), h('small', {}, has ? `${s.mana} banda` : 'non installato'))); this.tipOn(e, `${s.n}\n${s.d}\n$ ${s.w}\nBanda ${s.mana}\n${s.regs.map((r) => ITEMS[r].n).join(', ')}`); if (has) this.dragHot(e, { k: 'spell', id: k }); return e; })), h('p', { class: 'hint' }, 'Clic per eseguire. Trascina un programma nella barra rapida.')], { w: 400, x: 394, y: 40, keep: 1, quiet: this.wins.has('deck') });
+    const m = this.dk,
+      g = this.g,
+      c = (this.dkc = this.dkc || 1),
+      l = SPELL_IDS.filter((k) => SPELLS[k].c === c);
+    this.win(
+      'deck',
+      'Cyberdeck',
+      [
+        h(
+          'div',
+          { class: 'tabs' },
+          [1, 2, 3, 4, 5, 6, 7, 8].map((i) =>
+            h(
+              'button',
+              {
+                class: i === c ? 'on' : '',
+                onclick: () => {
+                  this.dkc = i;
+                  this.deckDraw();
+                },
+              },
+              `L${i}`,
+            ),
+          ),
+        ),
+        h(
+          'div',
+          { class: 'spells' },
+          l.map((k) => {
+            const s = SPELLS[k],
+              has = m.sp.includes(k),
+              e = h(
+                'button',
+                { class: `spell ${has ? '' : 'no'}`, onclick: () => has && g.castSpell(k) },
+                sigil(k),
+                h('span', {}, h('b', {}, s.n), h('small', {}, has ? `${s.mana} banda` : 'non installato')),
+              );
+            this.tipOn(e, `${s.n}\n${s.d}\n$ ${s.w}\nBanda ${s.mana}\n${s.regs.map((r) => ITEMS[r].n).join(', ')}`);
+            if (has) this.dragHot(e, { k: 'spell', id: k });
+            return e;
+          }),
+        ),
+        h('p', { class: 'hint' }, 'Clic per eseguire. Trascina un programma nella barra rapida.'),
+      ],
+      { w: 400, x: 394, y: 40, keep: 1, quiet: this.wins.has('deck') },
+    );
   }
 
   // ------------------------------------------------------------------ barra rapida
-  drawHot() { this.hotEl.replaceChildren(...this.hotD.map((d, i) => { const e = h('button', { class: 'slot', 'data-i': i, onclick: (ev) => { ev.currentTarget.blur(); this.hot(i); }, oncontextmenu: (ev) => { ev.preventDefault(); this.setHot(i, null); } }, h('kbd', {}, (i + 1) % 10)); if (d) { if (d.k === 'spell' && SPELLS[d.id]) e.append(sigil(d.id)); else if (d.k === 'skill') e.append(h('span', { class: 'sks' }, SKILLS[d.id].name.slice(0, 4))); else if (d.k === 'item') { e.append(icon(d.i, d.h, 1.6), h('em', {})); } else if (d.k === 'macro') e.append(h('span', { class: 'sks mc' }, d.n.slice(0, 5))); this.tipOn(e, d.k === 'spell' ? SPELLS[d.id].n : d.k === 'skill' ? SKILLS[d.id].name : d.k === 'item' ? ITEMS[d.i].n : d.n); } return e; })); this.drawHotCounts(); }
-  drawHotCounts() { this.hotD.forEach((d, i) => { if (d?.k === 'item' && ITEMS[d.i].st) { const e = this.hotEl.children[i]?.querySelector('em'); if (e) { const n = this.countItem(d.i); e.textContent = n || ''; e.parentElement.classList.toggle('few', n < 10); } } }); }
-  setHot(i, d) { this.hotD[i] = d; if (this.g.st) store.set('hot:' + this.g.st.n, this.hotD); this.drawHot(); this.sfx('ui_click'); }
-  dragHot(el, d) { el.addEventListener('pointerdown', (e) => { if (e.button !== 0) return; const x = e.clientX, y = e.clientY; let on = false; const mv = (q) => { if (!on && Math.hypot(q.clientX - x, q.clientY - y) > 6) { on = true; this.tip(null); this.dragEl.replaceChildren(d.k === 'spell' ? sigil(d.id) : h('span', { class: 'sks' }, d.n || SKILLS[d.id].name)); this.dragEl.classList.add('on'); } if (on) this.dragEl.style.transform = `translate(${q.clientX}px,${q.clientY}px)`; }, up = (q) => { window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', up); if (!on) return; this.dragEl.classList.remove('on'); this.dragEl.replaceChildren(); const s = document.elementFromPoint(q.clientX, q.clientY)?.closest('.slot'); if (s) this.setHot(+s.dataset.i, d); }; window.addEventListener('pointermove', mv); window.addEventListener('pointerup', up); }); }
-  hot(i) { const d = this.hotD[i], g = this.g; if (!d) return; const e = this.hotEl.children[i]; e.classList.add('fire'); setTimeout(() => e.classList.remove('fire'), 140); if (d.k === 'spell') g.castSpell(d.id); else if (d.k === 'skill') g.send({ t: 'skill', k: d.id }); else if (d.k === 'item') g.send({ t: 'usetype', i: d.i }); else if (d.k === 'macro') { const m = this.macros().find((q) => q.id === d.id); if (m) this.runMacro(m); else this.setHot(i, null); } }
+  drawHot() {
+    this.hotEl.replaceChildren(
+      ...this.hotD.map((d, i) => {
+        const e = h(
+          'button',
+          {
+            class: 'slot',
+            'data-i': i,
+            onclick: (ev) => {
+              ev.currentTarget.blur();
+              this.hot(i);
+            },
+            oncontextmenu: (ev) => {
+              ev.preventDefault();
+              this.setHot(i, null);
+            },
+          },
+          h('kbd', {}, (i + 1) % 10),
+        );
+        if (d) {
+          if (d.k === 'spell' && SPELLS[d.id]) e.append(sigil(d.id));
+          else if (d.k === 'skill') e.append(h('span', { class: 'sks' }, SKILLS[d.id].name.slice(0, 4)));
+          else if (d.k === 'item') {
+            e.append(icon(d.i, d.h, 1.6), h('em', {}));
+          } else if (d.k === 'macro') e.append(h('span', { class: 'sks mc' }, d.n.slice(0, 5)));
+          this.tipOn(
+            e,
+            d.k === 'spell'
+              ? SPELLS[d.id].n
+              : d.k === 'skill'
+                ? SKILLS[d.id].name
+                : d.k === 'item'
+                  ? ITEMS[d.i].n
+                  : d.n,
+          );
+        }
+        return e;
+      }),
+    );
+    this.drawHotCounts();
+  }
+  drawHotCounts() {
+    this.hotD.forEach((d, i) => {
+      if (d?.k === 'item' && ITEMS[d.i].st) {
+        const e = this.hotEl.children[i]?.querySelector('em');
+        if (e) {
+          const n = this.countItem(d.i);
+          e.textContent = n || '';
+          e.parentElement.classList.toggle('few', n < 10);
+        }
+      }
+    });
+  }
+  setHot(i, d) {
+    this.hotD[i] = d;
+    if (this.g.st) store.set('hot:' + this.g.st.n, this.hotD);
+    this.drawHot();
+    this.sfx('ui_click');
+  }
+  dragHot(el, d) {
+    el.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0) return;
+      const x = e.clientX,
+        y = e.clientY;
+      let on = false;
+      const mv = (q) => {
+          if (!on && Math.hypot(q.clientX - x, q.clientY - y) > 6) {
+            on = true;
+            this.tip(null);
+            this.dragEl.replaceChildren(
+              d.k === 'spell' ? sigil(d.id) : h('span', { class: 'sks' }, d.n || SKILLS[d.id].name),
+            );
+            this.dragEl.classList.add('on');
+          }
+          if (on) this.dragEl.style.transform = `translate(${q.clientX}px,${q.clientY}px)`;
+        },
+        up = (q) => {
+          window.removeEventListener('pointermove', mv);
+          window.removeEventListener('pointerup', up);
+          if (!on) return;
+          this.dragEl.classList.remove('on');
+          this.dragEl.replaceChildren();
+          const s = document.elementFromPoint(q.clientX, q.clientY)?.closest('.slot');
+          if (s) this.setHot(+s.dataset.i, d);
+        };
+      window.addEventListener('pointermove', mv);
+      window.addEventListener('pointerup', up);
+    });
+  }
+  hot(i) {
+    const d = this.hotD[i],
+      g = this.g;
+    if (!d) return;
+    const e = this.hotEl.children[i];
+    e.classList.add('fire');
+    setTimeout(() => e.classList.remove('fire'), 140);
+    if (d.k === 'spell') g.castSpell(d.id);
+    else if (d.k === 'skill') g.send({ t: 'skill', k: d.id });
+    else if (d.k === 'item') g.send({ t: 'usetype', i: d.i });
+    else if (d.k === 'macro') {
+      const m = this.macros().find((q) => q.id === d.id);
+      if (m) this.runMacro(m);
+      else this.setHot(i, null);
+    }
+  }
   hotkey(c) {
-    const g = this.g, P = this.packId(); switch (c) {
-      case 'KeyP': if (this.wins.has('paper:' + g.meId)) this.close('paper:' + g.meId); else g.send({ t: 'paper', id: g.meId }); return true; case 'KeyI': case 'KeyB': if (P && this.wins.has('c' + P)) this.close('c' + P); else g.use(P); return true; case 'KeyK': this.toggle('skills', () => this.skillsWin()); return true; case 'KeyM': this.toggle('map', () => this.map()); return true; case 'KeyO': this.toggle('opt', () => this.options()); return true; case 'KeyN': if (this.wins.has('gdiary')) this.close('gdiary'); else g.send({ t: 'diary' }); return true; case 'KeyH': this.toggle('help', () => this.help()); return true;
-      case 'KeyL': { if (this.wins.has('deck')) { this.close('deck'); return true; } g.send({ t: 'usetype', i: 'deck' }); return true; } case 'KeyT': if (g.tgt && g.last.tgt) g.answer(g.last.tgt); return true; case 'KeyQ': if (g.tgt) g.answer({ mob: g.meId }); return true; case 'KeyE': if (g.last.use) g.use(g.last.use); return true; case 'KeyR': if (g.last.spell) g.castSpell(g.last.spell); return true; case 'KeyX': g.send({ t: 'usetype', i: 'medikit' }); return true;
-      case 'Space': { const n = g.nearest(); if (n) { g.last.atk = n.id; g.send({ t: 'atk', id: n.id }); } return true; } case 'KeyF': { const m = g.hover?.m; g.follow = g.follow ? 0 : m && m !== g.me ? m.id : 0; if (g.follow) g.sys(`Segui ${m.n}. Premi F per smettere.`); return true; } case 'KeyV': g.handy(); return true; case 'KeyC': if (g.dashV) g.send({ t: 'horn' }); return true; case 'KeyU': g.send({ t: 'vcall' }); return true; case 'KeyY': if (g.dashV) g.tune(); return true; case 'KeyG': g.send({ t: 'party' }); return true; case 'KeyZ': for (const [id, c] of [...this.conts].reverse()) if (c.out) { g.send({ t: 'lootall', id }); break; } return true; case 'Comma': this.useMove(0); return true; case 'Period': this.useMove(1); return true; case 'KeyJ': this.chatEl.classList.toggle('big'); this.logEl.scrollTop = 1e9; return true; default: return false;
+    const g = this.g,
+      P = this.packId();
+    switch (c) {
+      case 'KeyP':
+        if (this.wins.has('paper:' + g.meId)) this.close('paper:' + g.meId);
+        else g.send({ t: 'paper', id: g.meId });
+        return true;
+      case 'KeyI':
+      case 'KeyB':
+        if (P && this.wins.has('c' + P)) this.close('c' + P);
+        else g.use(P);
+        return true;
+      case 'KeyK':
+        this.toggle('skills', () => this.skillsWin());
+        return true;
+      case 'KeyM':
+        this.toggle('map', () => this.map());
+        return true;
+      case 'KeyO':
+        this.toggle('opt', () => this.options());
+        return true;
+      case 'KeyN':
+        if (this.wins.has('gdiary')) this.close('gdiary');
+        else g.send({ t: 'diary' });
+        return true;
+      case 'KeyH':
+        this.toggle('help', () => this.help());
+        return true;
+      case 'KeyL': {
+        if (this.wins.has('deck')) {
+          this.close('deck');
+          return true;
+        }
+        g.send({ t: 'usetype', i: 'deck' });
+        return true;
+      }
+      case 'KeyT':
+        if (g.tgt && g.last.tgt) g.answer(g.last.tgt);
+        return true;
+      case 'KeyQ':
+        if (g.tgt) g.answer({ mob: g.meId });
+        return true;
+      case 'KeyE':
+        if (g.last.use) g.use(g.last.use);
+        return true;
+      case 'KeyR':
+        if (g.last.spell) g.castSpell(g.last.spell);
+        return true;
+      case 'KeyX':
+        g.send({ t: 'usetype', i: 'medikit' });
+        return true;
+      case 'Space': {
+        const n = g.nearest();
+        if (n) {
+          g.last.atk = n.id;
+          g.send({ t: 'atk', id: n.id });
+        }
+        return true;
+      }
+      case 'KeyF': {
+        const m = g.hover?.m;
+        g.follow = g.follow ? 0 : m && m !== g.me ? m.id : 0;
+        if (g.follow) g.sys(`Segui ${m.n}. Premi F per smettere.`);
+        return true;
+      }
+      case 'KeyV':
+        g.handy();
+        return true;
+      case 'KeyC':
+        if (g.dashV) g.send({ t: 'horn' });
+        return true;
+      case 'KeyU':
+        g.send({ t: 'vcall' });
+        return true;
+      case 'KeyY':
+        if (g.dashV) g.tune();
+        return true;
+      case 'KeyG':
+        g.send({ t: 'party' });
+        return true;
+      case 'KeyZ':
+        for (const [id, c] of [...this.conts].reverse())
+          if (c.out) {
+            g.send({ t: 'lootall', id });
+            break;
+          }
+        return true;
+      case 'Comma':
+        this.useMove(0);
+        return true;
+      case 'Period':
+        this.useMove(1);
+        return true;
+      case 'KeyJ':
+        this.chatEl.classList.toggle('big');
+        this.logEl.scrollTop = 1e9;
+        return true;
+      default:
+        return false;
     }
   }
 
   // ------------------------------------------------------------------ finestre definite dal server
   gump(m) {
-    let pv = null; const f = {}, g = this.g, send = (b) => { g.send({ t: 'gump', id: m.id, b, v: Object.fromEntries(Object.entries(f).map(([k, e]) => [k, e()])) }); this.close('g' + (m.key || m.id), true); this.sfx('ui_click'); };
-    const E = { p: (q) => h('p', { style: q.c ? `color:${q.c}` : '' }, q.x), note: (q) => h('div', { class: 'note' }, q.x.split('\n').map((l) => h('p', {}, l))), face: (q) => this.face(q), kv: (q) => h('div', {}, q.l.map(([a, b]) => h('div', { class: 'kv' }, h('span', {}, a), h('b', {}, b)))), btns: (q) => h('div', { class: 'btns' }, q.l.map(([b, x], i) => h('button', { class: i ? '' : 'pri', onclick: () => send(b) }, x))), menu: (q) => h('div', { class: `menu${q.l.length > 6 ? ' m2' : ''}` }, q.l.map(([b, x]) => h('button', { onclick: () => send(b) }, x))), in: (q) => { const e = h('input', { value: q.v ?? '', maxLength: 80, onkeydown: (ev) => ev.stopPropagation() }); f[q.id] = () => e.value; return h('label', { class: 'fld' }, h('span', {}, q.x), e); }, chk: (q) => { const e = h('input', { type: 'checkbox', checked: !!q.v }); f[q.id] = () => e.checked; return h('label', { class: 'chk' }, e, q.x); }, list: (q) => h('div', { class: 'glist' }, q.l.length ? q.l.map((r) => h('div', { class: 'gr' }, r.ic ? icon(r.ic, ITEMS[r.ic].h, 1.6) : '', h('div', {}, h('b', {}, r.x), r.s ? h('small', {}, r.s) : ''), h('div', { class: 'grb' }, (r.b || []).map(([b, x]) => h('button', { onclick: () => send(b) }, x))))) : h('p', { class: 'hint' }, 'Niente da mostrare.')), pal: (q) => { let v = q.v ?? 0xff3ad0; f[q.id] = () => v; const box = h('div', { class: 'pal' }); const cs = []; for (const s of [70, 100]) for (const l of [28, 45, 62, 78]) for (let u = 0; u < 12; u++) cs.push([u * 30, s, l]); for (let i = 0; i < 12; i++) cs.push([260, 8, 8 + i * 7.6]); for (const [a, s, l] of cs) { const c = hslHex(a, s, l); box.append(h('button', { style: `background:${hex(c)}`, class: c === v ? 'on' : '', title: hex(c), onclick: (e) => { v = c; if (pv) { const i = q.id === 'c' ? 0 : 2; pv.col[i] = c; pv.cv.paint(pv.col.slice()); } box.querySelector('.on')?.classList.remove('on'); e.target.classList.add('on'); } })); } return q.x ? h('div', { class: q.sm ? 'palw sm' : 'palw' }, h('span', { class: 'hint' }, q.x), box) : box; },
-      area: (q) => areaEl(q, f), map: (q) => mapEl(q, g),
-      veh: (q) => { const cv = portrait(q.b, [], q.big ? { w: 390, h: 200, dir: 6.6, k: VEH_K[q.b.v] || 0.42, y: 0.74 } : { w: 300, h: 120, dir: 6.6, k: (VEH_K[q.b.v] || 0.42) * 0.98, y: 0.76 }); pv = { cv, col: q.b.c.slice() }; return h('div', { class: 'vbox' }, cv); },
-      stats: (q) => h('div', { class: 'vstats' }, q.l.map(([n, v]) => h('div', {}, h('span', {}, n), h('i', {}, h('u', { style: `width:${Math.round(Math.max(6, Math.min(100, v * 100)))}%` }))))) };
-    this.win('g' + (m.key || m.id), m.ti, m.el.map((q) => E[q.k]?.(q)), { w: m.w || 320, pos: 'gump:' + (m.key || ''), cls: 'wgump', y: m.key === 'dlg' ? innerHeight - 370 : undefined, onclose: () => g.send({ t: 'gump', id: m.id, b: '', v: {} }) });
+    let pv = null;
+    const f = {},
+      g = this.g,
+      send = (b) => {
+        g.send({ t: 'gump', id: m.id, b, v: Object.fromEntries(Object.entries(f).map(([k, e]) => [k, e()])) });
+        this.close('g' + (m.key || m.id), true);
+        this.sfx('ui_click');
+      };
+    const E = {
+      p: (q) => h('p', { style: q.c ? `color:${q.c}` : '' }, q.x),
+      note: (q) =>
+        h(
+          'div',
+          { class: 'note' },
+          q.x.split('\n').map((l) => h('p', {}, l)),
+        ),
+      face: (q) => this.face(q),
+      kv: (q) =>
+        h(
+          'div',
+          {},
+          q.l.map(([a, b]) => h('div', { class: 'kv' }, h('span', {}, a), h('b', {}, b))),
+        ),
+      btns: (q) =>
+        h(
+          'div',
+          { class: 'btns' },
+          q.l.map(([b, x], i) => h('button', { class: i ? '' : 'pri', onclick: () => send(b) }, x)),
+        ),
+      menu: (q) =>
+        h(
+          'div',
+          { class: `menu${q.l.length > 6 ? ' m2' : ''}` },
+          q.l.map(([b, x]) => h('button', { onclick: () => send(b) }, x)),
+        ),
+      in: (q) => {
+        const e = h('input', { value: q.v ?? '', maxLength: 80, onkeydown: (ev) => ev.stopPropagation() });
+        f[q.id] = () => e.value;
+        return h('label', { class: 'fld' }, h('span', {}, q.x), e);
+      },
+      chk: (q) => {
+        const e = h('input', { type: 'checkbox', checked: !!q.v });
+        f[q.id] = () => e.checked;
+        return h('label', { class: 'chk' }, e, q.x);
+      },
+      list: (q) =>
+        h(
+          'div',
+          { class: 'glist' },
+          q.l.length
+            ? q.l.map((r) =>
+                h(
+                  'div',
+                  { class: 'gr' },
+                  r.ic ? icon(r.ic, ITEMS[r.ic].h, 1.6) : '',
+                  h('div', {}, h('b', {}, r.x), r.s ? h('small', {}, r.s) : ''),
+                  h(
+                    'div',
+                    { class: 'grb' },
+                    (r.b || []).map(([b, x]) => h('button', { onclick: () => send(b) }, x)),
+                  ),
+                ),
+              )
+            : h('p', { class: 'hint' }, 'Niente da mostrare.'),
+        ),
+      pal: (q) => {
+        let v = q.v ?? 0xff3ad0;
+        f[q.id] = () => v;
+        const box = h('div', { class: 'pal' });
+        const cs = [];
+        for (const s of [70, 100])
+          for (const l of [28, 45, 62, 78]) for (let u = 0; u < 12; u++) cs.push([u * 30, s, l]);
+        for (let i = 0; i < 12; i++) cs.push([260, 8, 8 + i * 7.6]);
+        for (const [a, s, l] of cs) {
+          const c = hslHex(a, s, l);
+          box.append(
+            h('button', {
+              style: `background:${hex(c)}`,
+              class: c === v ? 'on' : '',
+              title: hex(c),
+              onclick: (e) => {
+                v = c;
+                if (pv) {
+                  const i = q.id === 'c' ? 0 : 2;
+                  pv.col[i] = c;
+                  pv.cv.paint(pv.col.slice());
+                }
+                box.querySelector('.on')?.classList.remove('on');
+                e.target.classList.add('on');
+              },
+            }),
+          );
+        }
+        return q.x ? h('div', { class: q.sm ? 'palw sm' : 'palw' }, h('span', { class: 'hint' }, q.x), box) : box;
+      },
+      area: (q) => areaEl(q, f),
+      map: (q) => mapEl(q, g),
+      veh: (q) => {
+        const cv = portrait(
+          q.b,
+          [],
+          q.big
+            ? { w: 390, h: 200, dir: 6.6, k: VEH_K[q.b.v] || 0.42, y: 0.74 }
+            : { w: 300, h: 120, dir: 6.6, k: (VEH_K[q.b.v] || 0.42) * 0.98, y: 0.76 },
+        );
+        pv = { cv, col: q.b.c.slice() };
+        return h('div', { class: 'vbox' }, cv);
+      },
+      stats: (q) =>
+        h(
+          'div',
+          { class: 'vstats' },
+          q.l.map(([n, v]) =>
+            h(
+              'div',
+              {},
+              h('span', {}, n),
+              h('i', {}, h('u', { style: `width:${Math.round(Math.max(6, Math.min(100, v * 100)))}%` })),
+            ),
+          ),
+        ),
+    };
+    this.win(
+      'g' + (m.key || m.id),
+      m.ti,
+      m.el.map((q) => E[q.k]?.(q)),
+      {
+        w: m.w || 320,
+        pos: 'gump:' + (m.key || ''),
+        cls: 'wgump',
+        y: m.key === 'dlg' ? innerHeight - 370 : undefined,
+        onclose: () => g.send({ t: 'gump', id: m.id, b: '', v: {} }),
+      },
+    );
   }
   // chi parla: ritratto, voce, e il testo che si scrive da solo. Un clic lo mostra tutto
   face(q) {
-    const c = portrait(q.b, q.q, { w: 132, h: 168, dir: 7, k: 2.3, y: 1.7 }), t = h('p', { class: 'ftxt' }), g = this.g, W = q.x.split(/(\s+)/), all = q.x; c.style.pointerEvents = 'none'; let i = 0, sp = 0; const t0 = performance.now(), el = h('div', { class: `fbox${q.radio ? ' radio' : ''}`, onclick: () => { i = W.length; t.textContent = all; } }, h('div', { class: 'fpic' }, c, q.radio ? h('i', {}, 'via radio') : ''), h('div', { class: 'fsay' }, h('small', {}, q.n || ''), t)); const say = { b: q.b, id: q.n?.length || 1 }, T = setInterval(() => { if (!el.isConnected && i) return clearInterval(T); if (i >= W.length) { t.textContent = all; return clearInterval(T); } i = Math.max(i, 2 * Math.ceil((performance.now() - t0) / 74)); t.textContent = W.slice(0, i).join(''); if (performance.now() > sp) { sp = performance.now() + 640; g.sound.speak(say, W.slice(i, i + 14).join(''), 0, 0, { v: 0.8, radio: q.radio, max: 5 }); } }, 60); return el;
+    const c = portrait(q.b, q.q, { w: 132, h: 168, dir: 7, k: 2.3, y: 1.7 }),
+      t = h('p', { class: 'ftxt' }),
+      g = this.g,
+      W = q.x.split(/(\s+)/),
+      all = q.x;
+    c.style.pointerEvents = 'none';
+    let i = 0,
+      sp = 0;
+    const t0 = performance.now(),
+      el = h(
+        'div',
+        {
+          class: `fbox${q.radio ? ' radio' : ''}`,
+          onclick: () => {
+            i = W.length;
+            t.textContent = all;
+          },
+        },
+        h('div', { class: 'fpic' }, c, q.radio ? h('i', {}, 'via radio') : ''),
+        h('div', { class: 'fsay' }, h('small', {}, q.n || ''), t),
+      );
+    const say = { b: q.b, id: q.n?.length || 1 },
+      T = setInterval(() => {
+        if (!el.isConnected && i) return clearInterval(T);
+        if (i >= W.length) {
+          t.textContent = all;
+          return clearInterval(T);
+        }
+        i = Math.max(i, 2 * Math.ceil((performance.now() - t0) / 74));
+        t.textContent = W.slice(0, i).join('');
+        if (performance.now() > sp) {
+          sp = performance.now() + 640;
+          g.sound.speak(say, W.slice(i, i + 14).join(''), 0, 0, { v: 0.8, radio: q.radio, max: 5 });
+        }
+      }, 60);
+    return el;
   }
   shop(m) {
-    const g = this.g, cart = new Map(), buy = m.m === 'buy', key = 'shop'; let flt = ''; const tot = () => [...cart].reduce((a, [k, n]) => a + n * m.l.find((q) => (buy ? q.k : q.id) === k).p, 0), foot = h('div', { class: 'shopf' }), list = h('div', { class: 'shopl' });
-    const add = (q, n) => { const k = buy ? q.k : q.id, mx = buy ? q.a : q.n, v = Math.max(0, Math.min(mx, (cart.get(k) || 0) + n)); if (v) cart.set(k, v); else cart.delete(k); draw(); }; const draw = () => { list.replaceChildren(...m.l.filter((q) => q.nm.toLowerCase().includes(flt)).map((q) => { const k = buy ? q.k : q.id, n = cart.get(k) || 0, st = ITEMS[q.i].st; return h('div', { class: `gr ${n ? 'on' : ''}` }, icon(q.i, q.h, 1.5), h('div', {}, h('b', {}, q.nm), h('small', {}, `${q.p} cr${buy ? `, ${q.a} disponibili` : q.n > 1 ? `, ne hai ${q.n}` : ''}`)), h('div', { class: 'qty' }, h('button', { onclick: () => add(q, -(st ? 10 : 1)), disabled: !n }, st ? '−10' : '−'), h('b', {}, n), h('button', { onclick: () => add(q, 1) }, '+'), st ? h('button', { onclick: () => add(q, 10) }, '+10') : '', buy ? '' : h('button', { onclick: () => add(q, 1e6) }, 'Tutti'))); })); foot.replaceChildren(h('span', {}, buy ? `Hai ${num(m.cr)} cr (${num(m.bk)} in banca)` : 'Il mercante paga la metà del listino'), h('b', {}, `${num(tot())} cr`), h('button', { class: 'pri', disabled: !cart.size, onclick: () => { g.send({ t: buy ? 'buy' : 'sell', id: m.v, l: [...cart] }); this.close(key, true); } }, buy ? 'Compra' : 'Vendi')); };
-    draw(); this.win(key, `${buy ? 'Acquisti' : 'Vendite'}: ${m.ti}`, [m.l.length > 10 ? h('input', { class: 'srch', placeholder: 'Cerca', oninput: (e) => { flt = e.target.value.toLowerCase(); draw(); }, onkeydown: (e) => e.stopPropagation() }) : '', list, foot], { w: 430 });
+    const g = this.g,
+      cart = new Map(),
+      buy = m.m === 'buy',
+      key = 'shop';
+    let flt = '';
+    const tot = () => [...cart].reduce((a, [k, n]) => a + n * m.l.find((q) => (buy ? q.k : q.id) === k).p, 0),
+      foot = h('div', { class: 'shopf' }),
+      list = h('div', { class: 'shopl' });
+    const add = (q, n) => {
+      const k = buy ? q.k : q.id,
+        mx = buy ? q.a : q.n,
+        v = Math.max(0, Math.min(mx, (cart.get(k) || 0) + n));
+      if (v) cart.set(k, v);
+      else cart.delete(k);
+      draw();
+    };
+    const draw = () => {
+      list.replaceChildren(
+        ...m.l
+          .filter((q) => q.nm.toLowerCase().includes(flt))
+          .map((q) => {
+            const k = buy ? q.k : q.id,
+              n = cart.get(k) || 0,
+              st = ITEMS[q.i].st;
+            return h(
+              'div',
+              { class: `gr ${n ? 'on' : ''}` },
+              icon(q.i, q.h, 1.5),
+              h(
+                'div',
+                {},
+                h('b', {}, q.nm),
+                h('small', {}, `${q.p} cr${buy ? `, ${q.a} disponibili` : q.n > 1 ? `, ne hai ${q.n}` : ''}`),
+              ),
+              h(
+                'div',
+                { class: 'qty' },
+                h('button', { onclick: () => add(q, -(st ? 10 : 1)), disabled: !n }, st ? '−10' : '−'),
+                h('b', {}, n),
+                h('button', { onclick: () => add(q, 1) }, '+'),
+                st ? h('button', { onclick: () => add(q, 10) }, '+10') : '',
+                buy ? '' : h('button', { onclick: () => add(q, 1e6) }, 'Tutti'),
+              ),
+            );
+          }),
+      );
+      foot.replaceChildren(
+        h('span', {}, buy ? `Hai ${num(m.cr)} cr (${num(m.bk)} in banca)` : 'Il mercante paga la metà del listino'),
+        h('b', {}, `${num(tot())} cr`),
+        h(
+          'button',
+          {
+            class: 'pri',
+            disabled: !cart.size,
+            onclick: () => {
+              g.send({ t: buy ? 'buy' : 'sell', id: m.v, l: [...cart] });
+              this.close(key, true);
+            },
+          },
+          buy ? 'Compra' : 'Vendi',
+        ),
+      );
+    };
+    draw();
+    this.win(
+      key,
+      `${buy ? 'Acquisti' : 'Vendite'}: ${m.ti}`,
+      [
+        m.l.length > 10
+          ? h('input', {
+              class: 'srch',
+              placeholder: 'Cerca',
+              oninput: (e) => {
+                flt = e.target.value.toLowerCase();
+                draw();
+              },
+              onkeydown: (e) => e.stopPropagation(),
+            })
+          : '',
+        list,
+        foot,
+      ],
+      { w: 430 },
+    );
   }
 
   // ------------------------------------------------------------------ fabbricazione
-  craft(m) { const n = this.cr?.sys !== m.sys; this.cr = { ...(n ? { cat: 0, rec: CRAFTS[m.sys].cats[0].items[0], mt: 0 } : this.cr), ...m }; this.crOpen = true; }
-  craftInv(m) { this.inv = m; if (this.crOpen || this.wins.has('craft')) { this.crOpen = false; this.craftDraw(); if (this.auto) { const r = RECIPES[this.cr.rec]; if (Object.entries(r.res).every(([k, n]) => (k === 'ingot' ? m.me[this.cr.mt] || 0 : m.c[k] || 0) >= n)) setTimeout(() => this.auto && this.g.send({ t: 'craft', r: this.cr.rec, m: this.cr.mt, tool: this.cr.tool }), 120); else this.auto = false; } } }
+  craft(m) {
+    const n = this.cr?.sys !== m.sys;
+    this.cr = { ...(n ? { cat: 0, rec: CRAFTS[m.sys].cats[0].items[0], mt: 0 } : this.cr), ...m };
+    this.crOpen = true;
+  }
+  craftInv(m) {
+    this.inv = m;
+    if (this.crOpen || this.wins.has('craft')) {
+      this.crOpen = false;
+      this.craftDraw();
+      if (this.auto) {
+        const r = RECIPES[this.cr.rec];
+        if (Object.entries(r.res).every(([k, n]) => (k === 'ingot' ? m.me[this.cr.mt] || 0 : m.c[k] || 0) >= n))
+          setTimeout(
+            () => this.auto && this.g.send({ t: 'craft', r: this.cr.rec, m: this.cr.mt, tool: this.cr.tool }),
+            120,
+          );
+        else this.auto = false;
+      }
+    }
+  }
   craftDraw() {
-    const c = this.cr, C = CRAFTS[c.sys], g = this.g, sk = g.skills[C.skill]?.[0] || 0, r = RECIPES[c.rec], iv = this.inv || { c: {}, me: {} }, usesM = C.metal && r.res.ingot, mt = usesM ? c.mt : 0, re = () => this.craftDraw(); const have = (k) => (k === 'ingot' ? iv.me[mt] || 0 : iv.c[k] || 0), ch = craftChance(sk, r, mt ? METALS[mt].sk : 0), T = ITEMS[r.out]; const sc = this.wins.get('craft')?.body.querySelector('.crl')?.scrollTop || 0;
-    this.win('craft', `${C.n} (${sk.toFixed(1)})`, h('div', { class: 'craft' }, h('div', { class: 'crc' }, C.cats.map((q, i) => h('button', { class: i === c.cat ? 'on' : '', onclick: () => { c.cat = i; c.rec = q.items[0]; re(); } }, q.n))), h('div', { class: 'crl' }, C.cats[c.cat].items.map((id) => { const q = RECIPES[id], p = craftChance(sk, q, C.metal && q.res.ingot && c.mt ? METALS[c.mt].sk : 0); return h('button', { class: `${id === c.rec ? 'on' : ''} ${p <= 0 ? 'no' : ''}`, onclick: () => { c.rec = id; this.auto = false; re(); } }, icon(q.out, ITEMS[q.out].h, 1.2), h('span', {}, recipeName(q).replace('Datashard: ', '')), h('small', {}, `${Math.round(p * 100)}%`)); })),
-      h('div', { class: 'crd' }, h('div', { class: 'crh' }, icon(r.out, usesM && mt ? METALS[mt].h : T.h, 2), h('div', {}, h('b', {}, recipeName(r) + (r.n > 1 ? ` ×${r.n}` : '')), h('small', {}, `Riuscita ${Math.round(ch * 100)}%`))), T.wp ? h('p', { class: 'hint' }, `Danno ${T.wp.min}–${T.wp.max}, velocità ${T.wp.spd}, Forza ${T.wp.str}`) : T.ar ? h('p', { class: 'hint' }, `Protezione ${T.ar.val}, Forza ${T.ar.str}`) : '', h('div', {}, Object.entries(r.res).map(([k, n]) => h('div', { class: 'kv' }, h('span', {}, k === 'ingot' && mt ? `lingotti di ${METALS[mt].n.toLowerCase()}` : ITEMS[k].np || ITEMS[k].n), h('b', { class: have(k) < n ? 'over' : '' }, `${have(k)} / ${n}`))), r.mana ? h('div', { class: 'kv' }, h('span', {}, 'banda'), h('b', {}, r.mana)) : ''), usesM ? h('div', { class: 'metals' }, METALS.map((q, i) => h('button', { class: `${i === c.mt ? 'on' : ''} ${sk < q.sk ? 'no' : ''}`, title: `${q.n}: abilità ${q.sk}, ne hai ${iv.me[i] || 0}`, style: `--c:${hex(q.h)}`, onclick: () => { c.mt = i; this.auto = false; re(); } }))) : '', h('div', { class: 'btns' }, h('button', { class: 'pri', onclick: () => { this.auto = false; g.send({ t: 'craft', r: c.rec, m: mt, tool: c.tool }); } }, 'Crea'), h('button', { class: this.auto ? 'on' : '', onclick: () => { this.auto = !this.auto; if (this.auto) g.send({ t: 'craft', r: c.rec, m: mt, tool: c.tool }); re(); } }, this.auto ? 'Ferma' : 'Crea a oltranza')), h('div', { class: 'btns' }, h('button', { onclick: () => g.send({ t: 'craft', r: 'repair', tool: c.tool }) }, 'Ripara'), C.metal ? h('button', { onclick: () => g.send({ t: 'craft', r: 'smelt', tool: c.tool }) }, 'Fondi') : ''))), { w: 640, keep: 1, quiet: this.wins.has('craft'), onclose: () => { this.auto = false; } });
-    const l = this.wins.get('craft').body.querySelector('.crl'); if (l) l.scrollTop = sc;
+    const c = this.cr,
+      C = CRAFTS[c.sys],
+      g = this.g,
+      sk = g.skills[C.skill]?.[0] || 0,
+      r = RECIPES[c.rec],
+      iv = this.inv || { c: {}, me: {} },
+      usesM = C.metal && r.res.ingot,
+      mt = usesM ? c.mt : 0,
+      re = () => this.craftDraw();
+    const have = (k) => (k === 'ingot' ? iv.me[mt] || 0 : iv.c[k] || 0),
+      ch = craftChance(sk, r, mt ? METALS[mt].sk : 0),
+      T = ITEMS[r.out];
+    const sc = this.wins.get('craft')?.body.querySelector('.crl')?.scrollTop || 0;
+    this.win(
+      'craft',
+      `${C.n} (${sk.toFixed(1)})`,
+      h(
+        'div',
+        { class: 'craft' },
+        h(
+          'div',
+          { class: 'crc' },
+          C.cats.map((q, i) =>
+            h(
+              'button',
+              {
+                class: i === c.cat ? 'on' : '',
+                onclick: () => {
+                  c.cat = i;
+                  c.rec = q.items[0];
+                  re();
+                },
+              },
+              q.n,
+            ),
+          ),
+        ),
+        h(
+          'div',
+          { class: 'crl' },
+          C.cats[c.cat].items.map((id) => {
+            const q = RECIPES[id],
+              p = craftChance(sk, q, C.metal && q.res.ingot && c.mt ? METALS[c.mt].sk : 0);
+            return h(
+              'button',
+              {
+                class: `${id === c.rec ? 'on' : ''} ${p <= 0 ? 'no' : ''}`,
+                onclick: () => {
+                  c.rec = id;
+                  this.auto = false;
+                  re();
+                },
+              },
+              icon(q.out, ITEMS[q.out].h, 1.2),
+              h('span', {}, recipeName(q).replace('Datashard: ', '')),
+              h('small', {}, `${Math.round(p * 100)}%`),
+            );
+          }),
+        ),
+        h(
+          'div',
+          { class: 'crd' },
+          h(
+            'div',
+            { class: 'crh' },
+            icon(r.out, usesM && mt ? METALS[mt].h : T.h, 2),
+            h(
+              'div',
+              {},
+              h('b', {}, recipeName(r) + (r.n > 1 ? ` ×${r.n}` : '')),
+              h('small', {}, `Riuscita ${Math.round(ch * 100)}%`),
+            ),
+          ),
+          T.wp
+            ? h('p', { class: 'hint' }, `Danno ${T.wp.min}–${T.wp.max}, velocità ${T.wp.spd}, Forza ${T.wp.str}`)
+            : T.ar
+              ? h('p', { class: 'hint' }, `Protezione ${T.ar.val}, Forza ${T.ar.str}`)
+              : '',
+          h(
+            'div',
+            {},
+            Object.entries(r.res).map(([k, n]) =>
+              h(
+                'div',
+                { class: 'kv' },
+                h(
+                  'span',
+                  {},
+                  k === 'ingot' && mt ? `lingotti di ${METALS[mt].n.toLowerCase()}` : ITEMS[k].np || ITEMS[k].n,
+                ),
+                h('b', { class: have(k) < n ? 'over' : '' }, `${have(k)} / ${n}`),
+              ),
+            ),
+            r.mana ? h('div', { class: 'kv' }, h('span', {}, 'banda'), h('b', {}, r.mana)) : '',
+          ),
+          usesM
+            ? h(
+                'div',
+                { class: 'metals' },
+                METALS.map((q, i) =>
+                  h('button', {
+                    class: `${i === c.mt ? 'on' : ''} ${sk < q.sk ? 'no' : ''}`,
+                    title: `${q.n}: abilità ${q.sk}, ne hai ${iv.me[i] || 0}`,
+                    style: `--c:${hex(q.h)}`,
+                    onclick: () => {
+                      c.mt = i;
+                      this.auto = false;
+                      re();
+                    },
+                  }),
+                ),
+              )
+            : '',
+          h(
+            'div',
+            { class: 'btns' },
+            h(
+              'button',
+              {
+                class: 'pri',
+                onclick: () => {
+                  this.auto = false;
+                  g.send({ t: 'craft', r: c.rec, m: mt, tool: c.tool });
+                },
+              },
+              'Crea',
+            ),
+            h(
+              'button',
+              {
+                class: this.auto ? 'on' : '',
+                onclick: () => {
+                  this.auto = !this.auto;
+                  if (this.auto) g.send({ t: 'craft', r: c.rec, m: mt, tool: c.tool });
+                  re();
+                },
+              },
+              this.auto ? 'Ferma' : 'Crea a oltranza',
+            ),
+          ),
+          h(
+            'div',
+            { class: 'btns' },
+            h('button', { onclick: () => g.send({ t: 'craft', r: 'repair', tool: c.tool }) }, 'Ripara'),
+            C.metal ? h('button', { onclick: () => g.send({ t: 'craft', r: 'smelt', tool: c.tool }) }, 'Fondi') : '',
+          ),
+        ),
+      ),
+      {
+        w: 640,
+        keep: 1,
+        quiet: this.wins.has('craft'),
+        onclose: () => {
+          this.auto = false;
+        },
+      },
+    );
+    const l = this.wins.get('craft').body.querySelector('.crl');
+    if (l) l.scrollTop = sc;
   }
 
   // ------------------------------------------------------------------ scambio
   trade(m) {
-    const g = this.g; if (m.a === 'close') { this.tradeW = null; this.close('trade', true); return; } if (m.a === 'st') { const w = this.wins.get('trade'); if (w) { w.me.classList.toggle('on', !!m.me); w.ot.classList.toggle('on', !!m.ot); w.acc.checked = !!m.me; } return; }
-    this.tradeW = m; const mk = (id) => { const area = h('div', { class: 'cont c-trade', 'data-cont': id }); this.conts.set(id, { id, area, foot: h('i'), items: new Map() }); return area; }; const A = mk(m.box), B = mk(m.obox), acc = h('input', { type: 'checkbox', onchange: () => g.send({ t: 'trade', a: 'acc', v: acc.checked ? 1 : 0 }) }), me = h('div', { class: 'tr' }, h('b', {}, 'La tua offerta'), A, h('label', { class: 'chk' }, acc, 'Accetto')), ot = h('div', { class: 'tr' }, h('b', {}, m.n), B, h('span', { class: 'chk' }, 'In attesa di conferma')); const w = this.win('trade', `Scambio con ${m.n}`, h('div', { class: 'trade' }, me, ot), { w: 440, onclose: () => { this.tradeW = null; g.send({ t: 'trade', a: 'cancel' }); } }); Object.assign(w, { me, ot, acc });
+    const g = this.g;
+    if (m.a === 'close') {
+      this.tradeW = null;
+      this.close('trade', true);
+      return;
+    }
+    if (m.a === 'st') {
+      const w = this.wins.get('trade');
+      if (w) {
+        w.me.classList.toggle('on', !!m.me);
+        w.ot.classList.toggle('on', !!m.ot);
+        w.acc.checked = !!m.me;
+      }
+      return;
+    }
+    this.tradeW = m;
+    const mk = (id) => {
+      const area = h('div', { class: 'cont c-trade', 'data-cont': id });
+      this.conts.set(id, { id, area, foot: h('i'), items: new Map() });
+      return area;
+    };
+    const A = mk(m.box),
+      B = mk(m.obox),
+      acc = h('input', { type: 'checkbox', onchange: () => g.send({ t: 'trade', a: 'acc', v: acc.checked ? 1 : 0 }) }),
+      me = h('div', { class: 'tr' }, h('b', {}, 'La tua offerta'), A, h('label', { class: 'chk' }, acc, 'Accetto')),
+      ot = h('div', { class: 'tr' }, h('b', {}, m.n), B, h('span', { class: 'chk' }, 'In attesa di conferma'));
+    const w = this.win('trade', `Scambio con ${m.n}`, h('div', { class: 'trade' }, me, ot), {
+      w: 440,
+      onclose: () => {
+        this.tradeW = null;
+        g.send({ t: 'trade', a: 'cancel' });
+      },
+    });
+    Object.assign(w, { me, ot, acc });
   }
 
   // ------------------------------------------------------------------ mappa e radar
-  tick() { this.drawRadar(); if (this.g.ev) this.jobDist(); if (this.regEl.lastChild) this.regEl.lastChild.textContent = `${this.g.clock()}${this.g.lag != null && this.g.net.url ? `, ${this.g.lag} ms` : ''}`; if (this.wins.has('map')) this.wmap.draw(); }
-  moved() { const n = performance.now(); if (n > (this.radT || 0)) { this.radT = n + 180; this.drawRadar(); this.jobDist(); if (this.wins.has('map')) this.wmap.draw(); } }
-  drawRadar() { this.wmap.radar(this.radar); }
+  tick() {
+    this.drawRadar();
+    if (this.g.ev) this.jobDist();
+    if (this.regEl.lastChild)
+      this.regEl.lastChild.textContent = `${this.g.clock()}${this.g.lag != null && this.g.net.url ? `, ${this.g.lag} ms` : ''}`;
+    if (this.wins.has('map')) this.wmap.draw();
+  }
+  moved() {
+    const n = performance.now();
+    if (n > (this.radT || 0)) {
+      this.radT = n + 180;
+      this.drawRadar();
+      this.jobDist();
+      if (this.wins.has('map')) this.wmap.draw();
+    }
+  }
+  drawRadar() {
+    this.wmap.radar(this.radar);
+  }
   map() {
-    const W = Math.round(Math.min(1080, innerWidth * 0.9, (innerHeight * 0.76 * OVER_W) / MAP_H)), H = Math.round((W * MAP_H) / OVER_W), dp = window.devicePixelRatio || 1, c = h('canvas', { class: 'wmap', width: W * dp, height: H * dp, style: `width:${W}px;height:${H}px` }), M = this.wmap;
-    this.win('map', 'Il continente di Cromia', [c, h('div', { class: 'btns wmapb' }, h('button', { onclick: () => M.zoom(1.6) }, 'Ingrandisci'), h('button', { onclick: () => M.zoom(1 / 1.6) }, 'Riduci'), h('button', { onclick: () => M.center() }, 'Dove sono')), h('p', { class: 'hint' }, 'Trascina per spostarti, rotella per lo zoom. Croce verde: capsula di clonazione. Cerchio azzurro: pedana per le isole.')], { cls: 'wmapw' }); M.attach(c, W, H, dp); M.draw();
+    const W = Math.round(Math.min(1080, innerWidth * 0.9, (innerHeight * 0.76 * OVER_W) / MAP_H)),
+      H = Math.round((W * MAP_H) / OVER_W),
+      dp = window.devicePixelRatio || 1,
+      c = h('canvas', { class: 'wmap', width: W * dp, height: H * dp, style: `width:${W}px;height:${H}px` }),
+      M = this.wmap;
+    this.win(
+      'map',
+      'Il continente di Cromia',
+      [
+        c,
+        h(
+          'div',
+          { class: 'btns wmapb' },
+          h('button', { onclick: () => M.zoom(1.6) }, 'Ingrandisci'),
+          h('button', { onclick: () => M.zoom(1 / 1.6) }, 'Riduci'),
+          h('button', { onclick: () => M.center() }, 'Dove sono'),
+        ),
+        h(
+          'p',
+          { class: 'hint' },
+          'Trascina per spostarti, rotella per lo zoom. Croce verde: capsula di clonazione. Cerchio azzurro: pedana per le isole.',
+        ),
+      ],
+      { cls: 'wmapw' },
+    );
+    M.attach(c, W, H, dp);
+    M.draw();
   }
 
   // ------------------------------------------------------------------ opzioni e guida
   options() {
-    const o = this.g.opt, g = this.g, sl = (n, k, a, b, s, f) => { const v = h('b', {}, Math.round(o[k] * 100) + '%'); return h('label', { class: 'fld row' }, h('span', {}, n), h('input', { type: 'range', min: a, max: b, step: s, value: o[k], oninput: (e) => { o[k] = +e.target.value; v.textContent = Math.round(o[k] * 100) + '%'; o.save(); f && f(); } }), v); }, ck = (n, k) => h('label', { class: 'chk' }, h('input', { type: 'checkbox', checked: !!o[k], onchange: (e) => { o[k] = e.target.checked; o.save(); } }), n), vol = () => g.sound.volumes();
-    this.win('opt', 'Opzioni', [sl('Musica', 'music', 0, 1, 0.05, vol), sl('Effetti', 'sfx', 0, 1, 0.05, vol), sl('Ambiente', 'amb', 0, 1, 0.05, vol), sl('Luminosità', 'gamma', 0.6, 1.8, 0.05), h('label', { class: 'fld row' }, h('span', {}, 'Ingrandimento'), h('select', { onchange: (e) => { o.zoom = +e.target.value; o.save(); g.r.resize(); } }, [0, 1, 2, 3, 4].map((z) => h('option', { value: z, selected: (o.zoom || 0) === z }, z ? `${z}×` : 'Automatico')))), h('label', { class: 'fld row' }, h('span', {}, 'Dettaglio grafico'), h('select', { onchange: (e) => { o.hd = +e.target.value; o.save(); g.r.auto = 1; g.r.resize(); } }, ['Automatico', 'Alto', 'Medio', 'Basso'].map((t, z) => h('option', { value: z, selected: (o.hd || 0) === z }, t)))), h('div', { class: 'two' }, ck('Bagliore al neon', 'bloom'), ck('Pioggia', 'rain'), ck('Nebbia, nuvole e animali', 'air'), ck('Voci delle persone', 'voices'), ck('Numeri del danno', 'dmg'), ck('Barre vita sopra le creature', 'bars'), ck('Nomi dei giocatori sempre visibili', 'names'), ck('Corri sempre', 'alwaysRun'), ck('Apri le porte camminando', 'autodoor')), h('div', { class: 'btns' }, h('button', { onclick: () => { this.layout = {}; store.set('layout', {}); g.sys('Le finestre torneranno alla posizione iniziale quando le riapri.'); } }, 'Riordina le finestre'), h('button', { onclick: () => this.macroWin() }, 'Macro e tasti'), h('button', { onclick: () => g.onLeave('quit') }, 'Cambia personaggio')), g.net.world && !window.CROMIA_SOLO ? h('div', { class: 'btns' }, h('button', { onclick: () => g.onLeave('export') }, 'Esporta salvataggio'), h('button', { onclick: () => g.onLeave('import') }, 'Importa salvataggio')) : ''], { w: 380 });
+    const o = this.g.opt,
+      g = this.g,
+      sl = (n, k, a, b, s, f) => {
+        const v = h('b', {}, Math.round(o[k] * 100) + '%');
+        return h(
+          'label',
+          { class: 'fld row' },
+          h('span', {}, n),
+          h('input', {
+            type: 'range',
+            min: a,
+            max: b,
+            step: s,
+            value: o[k],
+            oninput: (e) => {
+              o[k] = +e.target.value;
+              v.textContent = Math.round(o[k] * 100) + '%';
+              o.save();
+              f && f();
+            },
+          }),
+          v,
+        );
+      },
+      ck = (n, k) =>
+        h(
+          'label',
+          { class: 'chk' },
+          h('input', {
+            type: 'checkbox',
+            checked: !!o[k],
+            onchange: (e) => {
+              o[k] = e.target.checked;
+              o.save();
+            },
+          }),
+          n,
+        ),
+      vol = () => g.sound.volumes();
+    this.win(
+      'opt',
+      'Opzioni',
+      [
+        sl('Musica', 'music', 0, 1, 0.05, vol),
+        sl('Effetti', 'sfx', 0, 1, 0.05, vol),
+        sl('Ambiente', 'amb', 0, 1, 0.05, vol),
+        sl('Luminosità', 'gamma', 0.6, 1.8, 0.05),
+        h(
+          'label',
+          { class: 'fld row' },
+          h('span', {}, 'Ingrandimento'),
+          h(
+            'select',
+            {
+              onchange: (e) => {
+                o.zoom = +e.target.value;
+                o.save();
+                g.r.resize();
+              },
+            },
+            [0, 1, 2, 3, 4].map((z) =>
+              h('option', { value: z, selected: (o.zoom || 0) === z }, z ? `${z}×` : 'Automatico'),
+            ),
+          ),
+        ),
+        h(
+          'label',
+          { class: 'fld row' },
+          h('span', {}, 'Dettaglio grafico'),
+          h(
+            'select',
+            {
+              onchange: (e) => {
+                o.hd = +e.target.value;
+                o.save();
+                g.r.auto = 1;
+                g.r.resize();
+              },
+            },
+            ['Automatico', 'Alto', 'Medio', 'Basso'].map((t, z) =>
+              h('option', { value: z, selected: (o.hd || 0) === z }, t),
+            ),
+          ),
+        ),
+        h(
+          'div',
+          { class: 'two' },
+          ck('Bagliore al neon', 'bloom'),
+          ck('Pioggia', 'rain'),
+          ck('Nebbia, nuvole e animali', 'air'),
+          ck('Voci delle persone', 'voices'),
+          ck('Numeri del danno', 'dmg'),
+          ck('Barre vita sopra le creature', 'bars'),
+          ck('Nomi dei giocatori sempre visibili', 'names'),
+          ck('Corri sempre', 'alwaysRun'),
+          ck('Apri le porte camminando', 'autodoor'),
+        ),
+        h(
+          'div',
+          { class: 'btns' },
+          h(
+            'button',
+            {
+              onclick: () => {
+                this.layout = {};
+                store.set('layout', {});
+                g.sys('Le finestre torneranno alla posizione iniziale quando le riapri.');
+              },
+            },
+            'Riordina le finestre',
+          ),
+          h('button', { onclick: () => this.macroWin() }, 'Macro e tasti'),
+          h('button', { onclick: () => g.onLeave('quit') }, 'Cambia personaggio'),
+        ),
+        g.net.world && !window.CROMIA_SOLO
+          ? h(
+              'div',
+              { class: 'btns' },
+              h('button', { onclick: () => g.onLeave('export') }, 'Esporta salvataggio'),
+              h('button', { onclick: () => g.onLeave('import') }, 'Importa salvataggio'),
+            )
+          : '',
+      ],
+      { w: 380 },
+    );
   }
   help() {
-    const R = (k, t) => h('div', { class: 'kv' }, h('span', {}, t), h('b', {}, k)); this.win('help', 'Guida rapida', h('div', { class: 'help' }, h('h3', {}, 'Muoversi'), R('tasto destro tenuto', 'Cammina verso il cursore, lontano = corri'), R('W A S D o frecce', 'Movimento da tastiera'), R('rotellina', 'Ingrandimento'), h('h3', {}, 'Interagire'), R('clic', 'Guarda nome e proprietà'), R('doppio clic', 'Usa, apri, parla, attacca se in guerra'), R('trascina', 'Prendi e sposta oggetti, stacca le barre vita'), R('tasto destro su una finestra', 'La chiude'), h('h3', {}, 'Combattere'), R('Tab', 'Pace o guerra'), R('Spazio', 'Attacca il nemico più vicino'), R('1–0', 'Barra rapida'), R(', e .', 'Le due mosse speciali dell’arma: si armano e si pagano in banda se il colpo va a segno'), R('X', 'Usa una benda'), R('V', 'Usa ciò che hai più vicino: porte, resti, mercanti, mezzi'), R('Z', 'Prendi tutto dal contenitore aperto'), R('Q / T', 'Bersaglio: te stesso / ultimo'), R('R / E', 'Ripeti programma / ultimo oggetto'), h('h3', {}, 'Moto, auto e barche'), R('V', 'Sali o scendi dal mezzo più vicino'), R('W A S D, Maiusc', 'Guidi; con Maiusc vai piano, indietro fai retromarcia'), R('U', 'Chiami il tuo mezzo: arriva da solo'), R('C / Y', 'Clacson / autoradio'), h('p', {}, 'Si comprano nei garage delle città, le barche dai pescatori con un contratto. La batteria si ricarica alle colonnine e alle stazioni. Se il mezzo viene distrutto lo recuperi in garage pagando. Le auto parcheggiate in strada si possono rubare, ma chi vede chiama le guardie.'), h('h3', {}, 'Incarichi e gruppo'), R('terminale delle taglie', 'Accetti un incarico: la freccia gialla porta sul posto'), R('G', 'Gruppo: inviti, vita e posizione dei compagni, “/p” per parlare'), R('doppio clic sulla mappa', 'Mette o toglie un segnaposto'), h('h3', {}, 'Mestieri e società'), h('p', {}, 'Mappe del tesoro da decifrare e scavare, capsule di soccorso da pescare al largo, campi da seminare, lana da filare, trappole da piazzare o spegnere. Dal reclutatore al bar assumi mercenari, dal barbiere cambi taglio, sulle bacheche in piazza lasci annunci. CromiaSec ed Entropia cercano gente: chi si arruola è nemico dell’altra parte ovunque.'), h('p', {}, 'Metallurgici, armieri, sarti e assemblatori danno commesse: pezzi fatti a mano in cambio di crediti e premi. Nutri un drone per un’ora di gioco e si legherà a te: se lo distruggono, resta il nucleo.'), h('h3', {}, 'Settori infestati'), h('p', {}, 'Il terminale delle taglie elenca cinque nodi lontani dalle città. Risvegliane uno: quattro ondate, poi un capo. I segni a terra annunciano i suoi colpi. In premio, chip che portano un’abilità oltre 100.'), h('h3', {}, 'Storia ed eventi'), R('N', 'Diario: la trama, le memorie ritrovate, le notizie'), R('freccia azzurra', 'Porta alla prossima tappa della storia'), R('freccia arancione', 'Porta a un evento in corso: capsule, bersagli rari, stazioni occupate'), h('p', {}, 'Per il continente sono sparse ventiquattro memorie: piccoli schermi accesi, da aprire con un doppio clic.'), h('h3', {}, 'Finestre'), R('P I K L M O J', 'Personaggio, zaino, abilità, cyberdeck, mappa, opzioni, registro'), R('Ctrl+Maiusc o Alt', 'Mostra tutti i nomi'), R('F', 'Segui chi è sotto il cursore'), R('Opzioni, Macro', 'Più azioni in fila con un tasto solo'), R('Griglia', 'In ogni contenitore: oggetti in ordine e ricerca'), R('icone in alto', 'Effetti attivi e tempo che resta'), h('h3', {}, 'Parole utili'), h('p', {}, 'Vicino ai personaggi: “compra”, “vendi”, “insegna”, “banca”, “ritira 500”, “guardie!”. Ai droni: “tutti seguitemi”, “tutti attaccate”, “tutti guardia”, “tutti fermi”. In casa: “blocca questo”, “sblocca questo”, “proteggi questo”. In gilda: “/g messaggio”. “!” per urlare. Gesti: scrivi “[inchino”, “[saluta”, “[balla”, “[esulta”, “[indica”, “[ruggisci”, “[boh”, oppure “/me” e quello che fai.'), h('h3', {}, 'Il continente'), h('p', {}, 'Dodici città unite dalle strade: segui i lampioni e non ti perdi. Lungo la via trovi capsule di clonazione (croce verde sulla mappa) e stazioni di ricarica. I portali nelle piazze portano da una città all’altra, le pedane azzurre sulla costa portano alle isole. L’acqua bassa si guada, quella profonda no. Più ti allontani dalle città protette, più le creature sono pericolose.'), h('h3', {}, 'Primi passi'), h('p', {}, 'Le abilità crescono usandole: 100 per abilità, 700 in totale. Allenati sui manichini della palestra, poi sulle bestie appena fuori Cromia. Se muori perdi quello che porti: torna al corpo entro sette minuti.')), { w: 440 });
+    const R = (k, t) => h('div', { class: 'kv' }, h('span', {}, t), h('b', {}, k));
+    this.win(
+      'help',
+      'Guida rapida',
+      h(
+        'div',
+        { class: 'help' },
+        h('h3', {}, 'Muoversi'),
+        R('tasto destro tenuto', 'Cammina verso il cursore, lontano = corri'),
+        R('W A S D o frecce', 'Movimento da tastiera'),
+        R('rotellina', 'Ingrandimento'),
+        h('h3', {}, 'Interagire'),
+        R('clic', 'Guarda nome e proprietà'),
+        R('doppio clic', 'Usa, apri, parla, attacca se in guerra'),
+        R('trascina', 'Prendi e sposta oggetti, stacca le barre vita'),
+        R('tasto destro su una finestra', 'La chiude'),
+        h('h3', {}, 'Combattere'),
+        R('Tab', 'Pace o guerra'),
+        R('Spazio', 'Attacca il nemico più vicino'),
+        R('1–0', 'Barra rapida'),
+        R(', e .', 'Le due mosse speciali dell’arma: si armano e si pagano in banda se il colpo va a segno'),
+        R('X', 'Usa una benda'),
+        R('V', 'Usa ciò che hai più vicino: porte, resti, mercanti, mezzi'),
+        R('Z', 'Prendi tutto dal contenitore aperto'),
+        R('Q / T', 'Bersaglio: te stesso / ultimo'),
+        R('R / E', 'Ripeti programma / ultimo oggetto'),
+        h('h3', {}, 'Moto, auto e barche'),
+        R('V', 'Sali o scendi dal mezzo più vicino'),
+        R('W A S D, Maiusc', 'Guidi; con Maiusc vai piano, indietro fai retromarcia'),
+        R('U', 'Chiami il tuo mezzo: arriva da solo'),
+        R('C / Y', 'Clacson / autoradio'),
+        h(
+          'p',
+          {},
+          'Si comprano nei garage delle città, le barche dai pescatori con un contratto. La batteria si ricarica alle colonnine e alle stazioni. Se il mezzo viene distrutto lo recuperi in garage pagando. Le auto parcheggiate in strada si possono rubare, ma chi vede chiama le guardie.',
+        ),
+        h('h3', {}, 'Incarichi e gruppo'),
+        R('terminale delle taglie', 'Accetti un incarico: la freccia gialla porta sul posto'),
+        R('G', 'Gruppo: inviti, vita e posizione dei compagni, “/p” per parlare'),
+        R('doppio clic sulla mappa', 'Mette o toglie un segnaposto'),
+        h('h3', {}, 'Mestieri e società'),
+        h(
+          'p',
+          {},
+          'Mappe del tesoro da decifrare e scavare, capsule di soccorso da pescare al largo, campi da seminare, lana da filare, trappole da piazzare o spegnere. Dal reclutatore al bar assumi mercenari, dal barbiere cambi taglio, sulle bacheche in piazza lasci annunci. CromiaSec ed Entropia cercano gente: chi si arruola è nemico dell’altra parte ovunque.',
+        ),
+        h(
+          'p',
+          {},
+          'Metallurgici, armieri, sarti e assemblatori danno commesse: pezzi fatti a mano in cambio di crediti e premi. Nutri un drone per un’ora di gioco e si legherà a te: se lo distruggono, resta il nucleo.',
+        ),
+        h('h3', {}, 'Settori infestati'),
+        h(
+          'p',
+          {},
+          'Il terminale delle taglie elenca cinque nodi lontani dalle città. Risvegliane uno: quattro ondate, poi un capo. I segni a terra annunciano i suoi colpi. In premio, chip che portano un’abilità oltre 100.',
+        ),
+        h('h3', {}, 'Storia ed eventi'),
+        R('N', 'Diario: la trama, le memorie ritrovate, le notizie'),
+        R('freccia azzurra', 'Porta alla prossima tappa della storia'),
+        R('freccia arancione', 'Porta a un evento in corso: capsule, bersagli rari, stazioni occupate'),
+        h(
+          'p',
+          {},
+          'Per il continente sono sparse ventiquattro memorie: piccoli schermi accesi, da aprire con un doppio clic.',
+        ),
+        h('h3', {}, 'Finestre'),
+        R('P I K L M O J', 'Personaggio, zaino, abilità, cyberdeck, mappa, opzioni, registro'),
+        R('Ctrl+Maiusc o Alt', 'Mostra tutti i nomi'),
+        R('F', 'Segui chi è sotto il cursore'),
+        R('Opzioni, Macro', 'Più azioni in fila con un tasto solo'),
+        R('Griglia', 'In ogni contenitore: oggetti in ordine e ricerca'),
+        R('icone in alto', 'Effetti attivi e tempo che resta'),
+        h('h3', {}, 'Parole utili'),
+        h(
+          'p',
+          {},
+          'Vicino ai personaggi: “compra”, “vendi”, “insegna”, “banca”, “ritira 500”, “guardie!”. Ai droni: “tutti seguitemi”, “tutti attaccate”, “tutti guardia”, “tutti fermi”. In casa: “blocca questo”, “sblocca questo”, “proteggi questo”. In gilda: “/g messaggio”. “!” per urlare. Gesti: scrivi “[inchino”, “[saluta”, “[balla”, “[esulta”, “[indica”, “[ruggisci”, “[boh”, oppure “/me” e quello che fai.',
+        ),
+        h('h3', {}, 'Il continente'),
+        h(
+          'p',
+          {},
+          'Dodici città unite dalle strade: segui i lampioni e non ti perdi. Lungo la via trovi capsule di clonazione (croce verde sulla mappa) e stazioni di ricarica. I portali nelle piazze portano da una città all’altra, le pedane azzurre sulla costa portano alle isole. L’acqua bassa si guada, quella profonda no. Più ti allontani dalle città protette, più le creature sono pericolose.',
+        ),
+        h('h3', {}, 'Primi passi'),
+        h(
+          'p',
+          {},
+          'Le abilità crescono usandole: 100 per abilità, 700 in totale. Allenati sui manichini della palestra, poi sulle bestie appena fuori Cromia. Se muori perdi quello che porti: torna al corpo entro sette minuti.',
+        ),
+      ),
+      { w: 440 },
+    );
   }
 }
 Object.assign(UI.prototype, DESK, CLASSIC);
-function hslHex(a, s, l) { s /= 100; l /= 100; const f = (n) => { const k = (n + a / 30) % 12; return Math.round(255 * (l - s * Math.min(l, 1 - l) * Math.max(-1, Math.min(k - 3, 9 - k, 1)))); }; return (f(0) << 16) | (f(8) << 8) | f(4); }
+function hslHex(a, s, l) {
+  s /= 100;
+  l /= 100;
+  const f = (n) => {
+    const k = (n + a / 30) % 12;
+    return Math.round(255 * (l - s * Math.min(l, 1 - l) * Math.max(-1, Math.min(k - 3, 9 - k, 1))));
+  };
+  return (f(0) << 16) | (f(8) << 8) | f(4);
+}
 export { itemHue };

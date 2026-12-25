@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "start": "node server/server.js",
-    "test": "node --test test/engine.test.js test/world.test.js test/server.test.js test/models.test.js test/locomotion.test.js test/sound.test.js test/life.test.js test/story.test.js test/novita.test.js test/classic.test.js"
+    "test": "node --test test/engine.test.js test/world.test.js test/server.test.js test/models.test.js test/locomotion.test.js test/sound.test.js test/life.test.js test/story.test.js test/novita.test.js test/classic.test.js",
+    "format": "prettier --write server public/shared/engine public/js/{game,ui,main,net,classicui,desk,drive}.js"
   },
   "engines": {
     "node": ">=20"
@@ -13,5 +14,9 @@
   "dependencies": {
     "ws": "^8.18.0"
   },
-  "private": true
+  "private": true,
+  "devDependencies": {
+    "playwright-core": "1.66.1",
+    "prettier": "3.10.3"
+  }
 }
