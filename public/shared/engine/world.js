@@ -60,6 +60,8 @@ import installContacts from './contacts.js';
 import installTurf from './turf.js';
 import installArena from './arena.js';
 import installMarket from './market.js';
+import installOps from './ops.js';
+import installAfter from './after.js';
 
 const SW = Math.ceil(MAP_W / SECTOR),
   SH = Math.ceil(MAP_H / SECTOR);
@@ -2114,3 +2116,5 @@ installContacts(World);
 installTurf(World);
 installArena(World);
 installMarket(World);
+installOps(World);
+installAfter(World);

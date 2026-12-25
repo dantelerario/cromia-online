@@ -2,6 +2,7 @@
 import { dist, cheb, rnd, clamp, OVER_W } from '../const.js';
 import { CITIES } from '../map.js';
 import { HEROES, VOICES, STORY, ENDS, MEMORIES } from '../lore.js';
+import { AFTER } from '../ops.js';
 import { NESTS, jobLevel } from './contracts.js';
 
 const TALKS = STORY.filter((s) => s.n).length,
@@ -160,12 +161,8 @@ const M = {
     if (!mine)
       return this.say(
         o,
-        m.story?.end && o.hero === 'iride'
-          ? {
-              wake: 'Alza gli occhi, ogni tanto. Adesso conviene.',
-              free: 'Il tostapane chiede di te.',
-              sell: 'Hai cambiato giacca. Costosa.',
-            }[m.story.end]
+        this.endOf(m)
+          ? AFTER[this.endOf(m)].hero[o.hero]
           : {
               iride: 'Le radio non mentono. Le persone sì, ma con meno fruscio.',
               tazio: 'Silenzio, per favore. Qui dormono dei documenti.',
@@ -453,8 +450,14 @@ const M = {
             ...(S?.n ? [{ x: `${roman(D.length + 1)}. ${S.n}`, s: `In corso. ${S.x}`, b: [] }] : []),
           ].reverse(),
         });
-        if (!S) el.push({ k: 'p', c: '#ffe14d', x: `Finita. ${ENDS[Y.end || 'free'][0]}.` });
+        if (!S)
+          el.push(
+            { k: 'p', c: '#ffe14d', x: `Finita. ${ENDS[Y.end || 'free'][0]}.` },
+            { k: 'p', x: AFTER[Y.end || 'free'].perk },
+          );
       }
+      const F = this.fateLine();
+      if (F) el.push({ k: 'p', c: '#8a84b0', x: F });
     } else if (tab === 'mems') {
       const G = m.mem || [];
       el.push(

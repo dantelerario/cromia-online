@@ -240,7 +240,8 @@ const M = {
         .sort((a, b) => b[1].v - a[1].v)
         .slice(0, 12),
       rk = rankOf(m.ctrN || 0),
-      nx = RANKS[RANKS.indexOf(rk) + 1];
+      nx = RANKS[RANKS.indexOf(rk) + 1],
+      O3 = this.opOffers();
     const el = [
       {
         k: 'p',
@@ -273,6 +274,11 @@ const M = {
           l: W.map(([id, b]) => ({ x: b.n, s: `${b.v} crediti, ${this.players.get(+id)?.kills || 0} omicidi`, b: [] })),
         },
       );
+    if (!J)
+      el.push(
+        { k: 'p', c: '#ff9a5a', x: 'Operazioni: un sotterraneo intero, da soli o in gruppo.' },
+        { k: 'list', l: this.opList() },
+      );
     if (this.swarms?.length)
       el.push(
         { k: 'p', c: '#ffb03a', x: 'Settori infestati: per squadre, o per chi ha più coraggio che testa.' },
@@ -289,6 +295,10 @@ const M = {
         const S = this.swarms[+b.slice(1)];
         if (S && m.s) this.out(m.s, { t: 'way', x: S.x + 1, y: S.y + 1 });
         return;
+      }
+      if (b[0] === 'o' && !m.ctr) {
+        const q = O3[+b.slice(1)];
+        return q && this.opGump(m, q);
       }
       const o = b[0] === 't' && L[+b.slice(1)];
       if (o && !m.ctr) this.takeJob(m, o);

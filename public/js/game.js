@@ -759,10 +759,14 @@ export class Game {
   m_news(m) {
     this.ui.news(m.x);
   }
+  // com'è finita la trama: chi ha riaperto il cielo, di notte lo vede
+  m_end(m) {
+    this.clear = m.k === 'wake';
+  }
   m_ev(m) {
     const was = this.ev;
     this.ev = m.k ? { ...m, end: performance.now() + m.left } : null;
-    this.skyOn = m.k === 'sky';
+    this.skyEv = m.k === 'sky';
     this.ui.evBox(this.ev, this.ev && was?.k === m.k && was?.n === m.n);
     if (m.k === 'sky' && was?.k !== 'sky') this.sound.sting('found');
   }
@@ -987,6 +991,7 @@ export class Game {
     if (!this.me) return;
     const dt = Math.min(80, now - (this.lastF || now));
     this.lastF = now;
+    this.skyOn = this.skyEv || (this.clear && !this.rain && this.daylight() < 0.2);
     for (const m of this.mobs.values()) move(m, now, dt);
     this.steer(now);
     this.cockpit(now);

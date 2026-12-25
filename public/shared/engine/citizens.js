@@ -1,4 +1,5 @@
 // La gente di Cromia: chi lavora, chi passeggia, chi aspetta la pioggia sotto una tettoia. Ognuno ha qualcosa da fare e reagisce a quello che gli succede attorno.
+import { AFTER as FATE } from '../ops.js';
 import { DX, DY, dist, cheb, rnd, chance, pick, dirTo } from '../const.js';
 import { MOBS } from '../mobs.js';
 import { CITIES, STATICS } from '../map.js';
@@ -307,41 +308,44 @@ const M = {
     const naked = !p.equip.torso && !p.equip.shirt && !p.equip.robe && !p.equip.legs && !p.equip.pants;
     const F = !p.dead && this.fameOf(p),
       reg = shop && p.reg?.[`${m.city}.${m.vt || m.vendor}`];
+    const E = !p.dead && !red && this.endOf(p);
     const x =
-      F && chance(0.6)
-        ? pick([
-            `Ma tu sei ${p.name}! ${p.female ? 'Quella' : 'Quello'} che ${F}.`,
-            `Si parla di te, ${p.name}. Dicono che ${F.replace(/^ha /, 'hai ')}.`,
-          ])
-        : reg > 2
+      E && chance(0.3)
+        ? pick(FATE[E].crowd)
+        : F && chance(0.6)
           ? pick([
-              `${p.name}! Il solito?`,
-              `Di nuovo qui, ${p.name}. Ti ho tenuto da parte la roba buona.`,
-              'Ah, il mio cliente preferito. Lo dico a tutti, ma con te è vero.',
+              `Ma tu sei ${p.name}! ${p.female ? 'Quella' : 'Quello'} che ${F}.`,
+              `Si parla di te, ${p.name}. Dicono che ${F.replace(/^ha /, 'hai ')}.`,
             ])
-          : p.dead
-            ? pick(SEE.ghost)
-            : red && m.city !== 4
-              ? pick(SEE.red)
-              : p.war && this.weapon(p)
-                ? pick(SEE.war)
-                : p.hits < p.maxHits * 0.4
-                  ? pick(SEE.hurt)
-                  : shop
-                    ? chance(0.6) && HELLO[m.vt || m.vendor]
-                      ? pick(HELLO[m.vt || m.vendor])
-                      : pick(NAMED)(p.name)
-                    : naked
-                      ? pick(SEE.naked)
-                      : p.mount
-                        ? pick(SEE.ride)
-                        : p.fame > 8000 && chance(0.5)
-                          ? pick(SEE.fame)
-                          : this.rain && !this.map.b(m.x, m.y) && chance(0.4)
-                            ? pick(SEE.rain)
-                            : chance(0.45)
-                              ? pick(BARKS)
-                              : pick(HI);
+          : reg > 2
+            ? pick([
+                `${p.name}! Il solito?`,
+                `Di nuovo qui, ${p.name}. Ti ho tenuto da parte la roba buona.`,
+                'Ah, il mio cliente preferito. Lo dico a tutti, ma con te è vero.',
+              ])
+            : p.dead
+              ? pick(SEE.ghost)
+              : red && m.city !== 4
+                ? pick(SEE.red)
+                : p.war && this.weapon(p)
+                  ? pick(SEE.war)
+                  : p.hits < p.maxHits * 0.4
+                    ? pick(SEE.hurt)
+                    : shop
+                      ? chance(0.6) && HELLO[m.vt || m.vendor]
+                        ? pick(HELLO[m.vt || m.vendor])
+                        : pick(NAMED)(p.name)
+                      : naked
+                        ? pick(SEE.naked)
+                        : p.mount
+                          ? pick(SEE.ride)
+                          : p.fame > 8000 && chance(0.5)
+                            ? pick(SEE.fame)
+                            : this.rain && !this.map.b(m.x, m.y) && chance(0.4)
+                              ? pick(SEE.rain)
+                              : chance(0.45)
+                                ? pick(BARKS)
+                                : pick(HI);
     this.say(m, x, shop ? 'say' : 'chat');
     if (!m.moving && !p.dead && !red)
       this.after(200, () => {
