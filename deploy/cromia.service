@@ -1,0 +1,28 @@
+# Servizio systemd: tiene acceso Cromia Online e lo riavvia se cade.
+# Si copia in /etc/systemd/system/cromia.service
+[Unit]
+Description=Cromia Online
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=cromia
+WorkingDirectory=/opt/cromia/gioco
+Environment=NODE_ENV=production
+Environment=CROMIA_DATA=/opt/cromia/data
+Environment=CROMIA_CONFIG=/opt/cromia/config.json
+ExecStart=/usr/bin/node server/server.js
+# alla fermata il server salva il mondo prima di chiudersi: gli si lascia il tempo
+KillSignal=SIGTERM
+TimeoutStopSec=30
+Restart=always
+RestartSec=3
+# il processo vede e scrive solo ciò che gli serve
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/opt/cromia
+
+[Install]
+WantedBy=multi-user.target

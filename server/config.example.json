@@ -7,6 +7,7 @@
   "autoAccounts": true,
   "saveMinutes": 5,
   "backups": 5,
+  "dailyBackups": 7,
   "world": {
     "skillGain": 1,
     "statGain": 1.5,
@@ -19,6 +20,13 @@
     "decayMin": 10,
     "lingerSec": 60,
     "events": true,
+    "zone": "Europe/Rome",
+    "siege": [21, 23],
+    "cup": {
+      "days": [0],
+      "h": 18,
+      "min": 4
+    },
     "maxCharsPerAccount": 5,
     "motd": "Benvenuto a Cromia. Occhio ai vicoli.",
     "admins": []

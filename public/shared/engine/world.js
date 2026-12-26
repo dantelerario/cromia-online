@@ -110,6 +110,8 @@ export const DEFAULTS = {
   admins: [],
   motd: 'Benvenuto a Cromia. Occhio ai vicoli.',
   startCredits: 1000,
+  zone: 'Europe/Rome', // fuso in cui si leggono assedi, tornei, stagioni
+  siege: [21, 23],
 };
 
 export class World {

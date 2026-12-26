@@ -895,6 +895,7 @@ const M = {
   },
   gateMenu(m, x, y) {
     if (this.isCrim(m)) return this.sys(m, 'Sei ricercato: il portale non risponde.');
+    if (this.parcelStop(m)) return;
     const red = this.isRed(m);
     this.gump(
       m,

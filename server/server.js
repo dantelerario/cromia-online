@@ -4,6 +4,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
 import readline from 'node:readline';
+import zlib from 'node:zlib';
+import { promisify } from 'node:util';
 import { fileURLToPath } from 'node:url';
 import { WebSocketServer } from 'ws';
 import { World } from '../public/shared/engine/world.js';
@@ -33,7 +35,7 @@ const log = (...a) => console.log(new Date().toLocaleTimeString('it-IT'), ...a);
 
 // --- mondo -------------------------------------------------------------------------------------------
 const accounts = new Accounts(path.join(DATA, 'accounts.json')),
-  store = new Store(path.join(DATA, 'mondo.json'), conf.backups);
+  store = new Store(path.join(DATA, 'mondo.json'), conf.backups, conf.dailyBackups);
 log('Genero il mondo…');
 const world = new World(conf.world);
 const saved = store.load();
@@ -70,6 +72,8 @@ const loop = setInterval(() => {
 }, 50);
 const saver = setInterval(() => save(), conf.saveMinutes * 60000);
 
+const brotli = promisify(zlib.brotliCompress),
+  BR = { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 6 } };
 // --- http: file statici del client -----------------------------------------------------------------------
 const TYPES = {
   '.html': 'text/html; charset=utf-8',
@@ -81,6 +85,17 @@ const TYPES = {
   '.svg': 'image/svg+xml',
   '.png': 'image/png',
 };
+// i file del gioco stanno in memoria, già compressi: pesano un quarto e la linea di casa ringrazia
+const packs = new Map();
+function pack(f, etag, enc) {
+  const k = `${enc ? 'br:' : ''}${f}`,
+    old = packs.get(k);
+  if (old?.etag === etag) return old.d;
+  const d = fs.promises.readFile(f).then((b) => (enc ? brotli(b, BR) : b));
+  packs.set(k, { etag, d });
+  d.catch(() => packs.delete(k));
+  return d;
+}
 const server = http.createServer((q, r) => {
   let p;
   try {
@@ -106,17 +121,27 @@ const server = http.createServer((q, r) => {
       r.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' }).end('Non trovato');
       return;
     }
-    r.writeHead(200, {
-      'content-type': TYPES[path.extname(f)] || 'application/octet-stream',
-      'content-length': st.size,
-      'cache-control': 'no-cache',
-      'x-content-type-options': 'nosniff',
-    });
-    if (q.method === 'HEAD') r.end();
-    else
-      fs.createReadStream(f)
-        .on('error', () => r.destroy())
-        .pipe(r);
+    const etag = `"${st.size.toString(36)}-${Math.round(st.mtimeMs).toString(36)}"`,
+      type = TYPES[path.extname(f)] || 'application/octet-stream',
+      head = {
+        'content-type': type,
+        'cache-control': 'no-cache',
+        'x-content-type-options': 'nosniff',
+        etag,
+        vary: 'accept-encoding',
+      };
+    // il browser chiede sempre se il file è cambiato, ma se non lo è non lo riscarica
+    if (q.headers['if-none-match'] === etag) {
+      r.writeHead(304, head).end();
+      return;
+    }
+    const enc = /text|javascript|json|svg/.test(type) && /\bbr\b/.test(q.headers['accept-encoding'] || '');
+    pack(f, etag, enc)
+      .then((d) => {
+        r.writeHead(200, { ...head, 'content-length': d.length, ...(enc ? { 'content-encoding': 'br' } : {}) });
+        r.end(q.method === 'HEAD' ? undefined : d);
+      })
+      .catch(() => (r.headersSent ? r.destroy() : r.writeHead(500).end()));
   });
 });
 

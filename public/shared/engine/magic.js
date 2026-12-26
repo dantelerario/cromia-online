@@ -238,6 +238,7 @@ const M = {
     if (f.kind === 'gate') {
       if (t.pl) {
         if (this.isCrim(t)) return this.sys(t, 'I criminali non possono usare i portali.');
+        if (this.parcelStop(t)) return;
         const to = f.to;
         this.after(10, () => {
           if (t.x === f.x && t.y === f.y) {
@@ -292,6 +293,7 @@ const M = {
     return o;
   },
   travelOk(m, x, y, quiet) {
+    if (this.parcelStop(m, quiet)) return false;
     if (this.isCrim(m)) {
       this.sys(m, 'Sei ricercato: la rete GPS rifiuta il tuo segnale.');
       return false;

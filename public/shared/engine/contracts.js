@@ -168,7 +168,7 @@ const M = {
     return {
       k: 'run',
       n: `Consegna ${toward(d.city)}`,
-      x: `Porta ${what} ${al(SHOPS[d.v].ti)} di ${this.map.buildings[d.b].n}.${lv ? ' Non sei l’unico a cercarlo.' : ''}`,
+      x: `Porta ${what} ${al(SHOPS[d.v].ti)} di ${this.map.buildings[d.b].n}.${lv ? ' Portali e Rientro respingono il pacco, e non sei l’unico a cercarlo.' : ''}`,
       what,
       v: d.v,
       vc: d.city,
@@ -315,6 +315,20 @@ const M = {
     this.sys(m, `Incarico accettato: ${o.n}.`, '#ffe14d');
     this.snd(m, 'type', 4);
     this.jobPkt(m);
+  },
+  // il pacco fa scattare i filtri di portali e rete GPS: una consegna fra città si fa su strada
+  parcelStop(m, quiet) {
+    const J = m.ctr;
+    if (J?.k !== 'run' || !J.lv) return false;
+    if (!quiet) {
+      this.sys(
+        m,
+        'Il pacco sigillato fa scattare i filtri: niente portali né Rientro finché hai la consegna.',
+        '#ffb03a',
+      );
+      this.snd(m, 'locked', 4);
+    }
+    return true;
   },
   jobPkt(m) {
     const s = this.sess(m);
