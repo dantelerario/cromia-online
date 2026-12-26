@@ -213,7 +213,7 @@ select option{background:#130b24}
 /* al centro, sopra il personaggio: una cosa alla volta */
 .guide{top:calc(var(--t) + 160px);width:calc(100vw - var(--l) - var(--r));padding:8px 12px}.guide p{margin:4px 0 6px;font-size:13.5px;line-height:1.4}.guide footer button{min-height:40px;padding:4px 14px}
 .news{top:calc(var(--t) + 160px);max-width:calc(100vw - 16px);width:max-content}
-.banner{top:27%}.banner strong{font-size:24px}.swbox{top:calc(var(--t) + 160px);bottom:auto}.ptybox{left:var(--l);top:calc(var(--t) + 214px);width:132px}
+.banner{top:27%}.banner strong{font-size:24px}.swbox{top:calc(var(--t) + 118px);bottom:auto;left:var(--l);transform:none;width:min(340px,calc(100vw - var(--l) - var(--r) - 112px))}.ptybox{left:var(--l);top:calc(var(--t) + 214px);width:132px}
 .castbar{bottom:auto;top:calc(50% + 62px)}
 /* in basso: barra rapida e pulsanti */
 .bottom{left:0;right:0;bottom:0;transform:none;display:grid;grid-template-columns:1fr repeat(2,minmax(52px,72px));grid-template-rows:auto 44px 44px;gap:4px;padding:0 var(--r) var(--b) var(--l)}
@@ -237,7 +237,7 @@ select option{background:#130b24}
 }
 /* di traverso e abbastanza largo: barra su una riga, tutto più basso */
 @media (pointer:coarse) and (max-height:600px) and (orientation:landscape){
-.news,.dash,.swbox{top:var(--t)}.perf{padding:2px 6px;line-height:1.35}.perf div:nth-child(3),.perf div:nth-child(4),.perf div:nth-child(6){display:none}.guide,.guide.new{top:var(--t);left:calc(var(--l) + 158px);right:calc(var(--r) + 110px);width:auto;transform:none;animation:none}.guided .buffs{top:calc(var(--t) + 114px);left:var(--l);max-width:152px}.news{max-width:calc(100vw - 300px)}
+.news,.dash{top:var(--t)}:has(>.swbox.on)>.buffs{max-height:42px}.swbox{top:calc(var(--t) + 46px);left:calc(var(--l) + 158px);width:min(340px,calc(100vw - var(--l) - var(--r) - 270px))}.perf{padding:2px 6px;line-height:1.35}.perf div:nth-child(3),.perf div:nth-child(4),.perf div:nth-child(6){display:none}.guide,.guide.new{top:var(--t);left:calc(var(--l) + 158px);right:calc(var(--r) + 110px);width:auto;transform:none;animation:none}.guided .buffs{top:calc(var(--t) + 114px);left:var(--l);max-width:152px}.news{max-width:calc(100vw - 300px)}
 .ptybox{top:calc(var(--t) + 104px)}.banner{top:30%}.chat{width:min(34vw,270px)}.log{max-height:72px}.castbar{top:calc(50% + 56px)}.guided .log{max-height:min(72px,calc(100vh - 315px))}
 .dockbar.open{grid-template-columns:repeat(4,minmax(96px,1fr))}
 }
@@ -251,6 +251,6 @@ select option{background:#130b24}
 .log .pm{cursor:pointer;border-left:2px solid #ff9af0}.log .pm:hover{color:#fff!important}
 .gr small{white-space:pre-line}.passf{width:min(400px,100%);margin:0 auto;padding:14px 18px;background:rgba(14,8,28,.92);border:1px solid var(--line)}.passf .fld{margin:8px 0}
 .tfbox small{display:block;font-size:12.5px;color:var(--ink);margin:-1px 0 4px}.tfbox.hot{animation:tfh 1s infinite alternate}@keyframes tfh{to{box-shadow:0 0 16px var(--c)}}
-.dubox{--c:#ff4a5a;width:min(440px,calc(100vw - 24px))}.dubox.on{display:grid;grid-template-columns:1fr auto 1fr;gap:12px;align-items:end}.dubox b{display:block;font-size:14px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.dubox .l b{text-align:left}.dubox .r b{text-align:right}.dubox .r .swbar{display:flex;justify-content:flex-end}.dubox .swbar{margin:3px 0 2px;height:11px}.dubox .l i{background:#40f0ff}.dubox .r i{background:#ff4ad8}.dubox strong{font-size:19px;min-width:46px;font-variant-numeric:tabular-nums}
+.dubox{--c:#ff4a5a}@media (min-width:821px) and (min-height:601px){.dubox{width:440px}}.dubox.on{display:grid;grid-template-columns:1fr auto 1fr;gap:12px;align-items:end}.dubox b{display:block;font-size:14px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.dubox .l b{text-align:left}.dubox .r b{text-align:right}.dubox .r .swbar{display:flex;justify-content:flex-end}.dubox .swbar{margin:3px 0 2px;height:11px}.dubox .l i{background:#40f0ff}.dubox .r i{background:#ff4ad8}.dubox strong{font-size:19px;min-width:46px;font-variant-numeric:tabular-nums}
 @media (prefers-reduced-motion:reduce){.tfbox.hot{animation:none}}
 .tfbox b{color:color-mix(in srgb,var(--c) 62%,#fff)}.wmapw .hint{width:0;min-width:100%}
