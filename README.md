@@ -73,9 +73,37 @@ Quarantanove abilità e nove mestieri. Si semina e si raccoglie, si tosa, si fil
 
 Cinque nodi dormono lontano dalle città; il terminale delle taglie li elenca e ne segna uno sulla mappa. Chi ne risveglia uno affronta quattro ondate e un capo che chiama rinforzi e carica colpi ad area, annunciati a terra per chi ha i riflessi di spostarsi. Le ondate crescono con il numero di chi combatte. In premio ci sono crediti che piovono, un'arma specializzata e i **chip di potenziamento**, che portano il tetto di un'abilità da 100 a 105, 110, 115 o 120.
 
+## Contatti e messaggi
+
+Il tasto `È` (`[` sulle tastiere americane) apre i Contatti: chi è in linea, amici, messaggi, ignorati. `/m Nome testo` scrive in privato a chiunque: chi non c'è trova il messaggio al rientro. Un amico si vede dov'è solo se l'amicizia è ricambiata, e dall'elenco di chi è in linea ci si può togliere. Ignorare vale per tutti i personaggi di quell'account e per ogni canale. Una segnalazione arriva a chi gestisce il server con le ultime frasi sentite.
+
+La password si cambia dalla schermata dei personaggi.
+
+## Antenne contese
+
+Sei antenne fuori città, rombi colorati sulla mappa. Le tengono all'inizio le due fazioni, con una guarnigione; una gilda, o chi milita nell'altra fazione, se le prende restando sul posto due minuti in uno, meno in più persone. Una gilda ne ricava 60 crediti l'ora ciascuna, nella propria cassa. Quelle prese da giocatori si attaccano solo fra le 21 e le 23, così nessuno le perde mentre dorme; se per tre giorni non passa nessuno tornano alla fazione.
+
+## Arena Zero
+
+In ogni piazza un terminale porta a una sala dove si combatte senza morire e senza perdere niente.
+
+- **Duelli** su invito (`/sfida Nome posta`), con una posta in crediti se si vuole.
+- **Classificata:** una coda che abbina per punteggio.
+- **Simulacri:** otto avversari finti, uno più duro dell'altro, per provare un personaggio anche da soli.
+- **Tornei** la domenica alle 18, da quattro iscritti in su, 200 crediti a testa che finiscono nel premio.
+- **Stagioni** di un mese per arena e gilde, con premi e albo d'oro. Le classifiche si aprono con `/classifiche`.
+
+## Mercato
+
+Un terminale in ogni piazza cerca fra i negozi di tutti i giocatori e tiene le aste. Chi vende lascia l'oggetto in deposito, chi offre lascia i crediti: se viene superato gli tornano in banca. Un'offerta negli ultimi due minuti allunga l'asta. Mettere all'asta costa il 2% della base, vendere il 5% del ricavato.
+
+## Operazioni
+
+Il terminale delle taglie propone anche otto operazioni, una per sotterraneo, da fare in un'ora, da soli o in gruppo: tre nodi da spegnere al primo livello, una squadra da eliminare al secondo, un capo al terzo. Nemici e capo crescono con la squadra. Le più facili si fanno da soli con un personaggio formato; l'ultima, a Silo Nove, è pensata per quattro.
+
 ## Storia, memorie ed eventi
 
-**Il segnale** è una trama in 13 capitoli: comincia da una radio che suona da sola al Bar Frequenza di Cromia e porta fra città, sotterranei e accampamenti, con cinque personaggi da incontrare e tre finali. Una freccia azzurra indica la prossima tappa. Per il continente sono sparse 24 **memorie**, piccoli schermi lasciati da chi è passato prima. Trama, memorie e notizie stanno nel diario (N).
+**Il segnale** è una trama in 13 capitoli: comincia da una radio che suona da sola al Bar Frequenza di Cromia e porta fra città, sotterranei e accampamenti, con cinque personaggi da incontrare e tre finali. Il finale scelto resta: cambiano ciò che dicono i cinque personaggi, chi paga le operazioni, come ti accoglie la gente, che cosa annunciano gli altoparlanti secondo la scelta più votata, e ognuno dei tre porta un suo piccolo vantaggio. Una freccia azzurra indica la prossima tappa. Per il continente sono sparse 24 **memorie**, piccoli schermi lasciati da chi è passato prima. Trama, memorie e notizie stanno nel diario (N).
 
 Ogni sette-tredici minuti succede qualcosa: cade una capsula di rifornimenti, una città resta al buio e arrivano i saccheggiatori, si avvista un bersaglio raro, una stazione viene occupata, passa una contrabbandiera, il cielo si apre. CromiaNews lo annuncia e la gente ne parla. La gente parla anche di te: riconosce chi ha fatto un'impresa, e dopo un po' di acquisti i mercanti ti trattano da cliente abituale e ti scontano qualcosa.
 
@@ -101,7 +129,7 @@ Dal 15 dicembre al 6 gennaio in ogni piazza c'è un albero di luci, e chi entra 
 
 ## Incarichi e gruppi
 
-Ai terminali delle taglie si accettano incarichi, uno alla volta: caccia, nidi con un capo da ripulire, consegne fra città (qualcuno proverà a prendersi il pacco), forniture. Una freccia porta sul posto; la paga cresce con la reputazione. Le offerte cambiano ogni dodici minuti e sono le stesse in tutte le città. Le forniture convengono a chi raccoglie: comprare in negozio e consegnare non rende. Fino a sei persone possono formare un gruppo: si vedono vita e posizione, si parla con `/p` e la caccia vale per tutti quelli vicini.
+Ai terminali delle taglie si accettano incarichi, uno alla volta: caccia, nidi con un capo da ripulire, consegne, forniture. Le consegne fra città si fanno su strada: portali, Rientro e rubrica respingono il pacco, e qualcuno proverà a prenderselo. Una freccia porta sul posto; la paga cresce con la reputazione. Le offerte cambiano ogni dodici minuti e sono le stesse in tutte le città. Le forniture convengono a chi raccoglie: comprare in negozio e consegnare non rende. Fino a sei persone possono formare un gruppo: si vedono vita e posizione, si parla con `/p` e la caccia vale per tutti quelli vicini.
 
 ## Suono
 
@@ -133,6 +161,8 @@ Il comando stampa un indirizzo `https://….trycloudflare.com`: chi lo apre trov
 
 **Se la linea cade.** Dopo 8 secondi senza risposta compare «Connessione persa, riprovo…» e il gioco si ricollega da solo, sullo stesso personaggio e nello stesso punto. Vale anche quando riavvii il server, che prima di chiudersi salva. Il gioco e il server devono avere la stessa versione: se non coincidono l'ingresso è bloccato e un messaggio dice chi dei due va aggiornato.
 
+**Sempre acceso.** Per tenerlo su un VPS, con un indirizzo fisso e a PC spento, i passi sono in [deploy/LEGGIMI.md](deploy/LEGGIMI.md), con il servizio di sistema e la configurazione di Caddy già pronti.
+
 ## GitHub Pages
 
 1. Crea il repository e carica il progetto sul ramo `main`.
@@ -158,7 +188,7 @@ Questi sono i tasti di partenza: si cambiano tutti da *Opzioni > Tasti*. Sul tel
 | Q, T | bersaglio: te stesso, ultimo |
 | V, Z | usa ciò che hai più vicino (sali e scendi dai mezzi), prendi tutto dal contenitore aperto |
 | U, C, Y | chiama il tuo mezzo, clacson, autoradio |
-| G, N | gruppo, diario |
+| È, G, N | contatti, gruppo, diario |
 | doppio clic sulla mappa | mette o toglie un segnaposto |
 | P I K L M J O H | personaggio, zaino, abilità, cyberdeck, mappa, registro, opzioni, guida |
 | tasto a sinistra dell'1 | riquadro delle prestazioni |
@@ -168,6 +198,16 @@ Questi sono i tasti di partenza: si cambiano tutti da *Opzioni > Tasti*. Sul tel
 **Macro.** Da *Opzioni > Macro*: una sequenza di azioni (programma, abilità, oggetto, frase, bersaglio, attesa) su un tasto a scelta o nella barra rapida.
 
 Parole che funzionano parlando: `compra`, `vendi`, `insegna`, `banca`, `ritira 500`, `guardie`, `tutti seguitemi`, `tutti attaccate`, `blocca questo`, `proteggi questo`.
+
+Comandi in chat:
+
+| Comando | Effetto |
+|---|---|
+| `/m Nome testo`, `/r testo` | messaggio privato, risposta all'ultimo |
+| `/g testo`, `/p testo` | parla alla gilda, al gruppo |
+| `/online`, `/amici` | chi è in linea, i tuoi amici |
+| `/amico Nome`, `/ignora Nome`, `/segnala Nome motivo` | amici, ignorati, segnalazioni |
+| `/sfida Nome posta`, `/arena`, `/classifiche` | duelli e classifiche |
 
 Gesti: `[inchino`, `[saluta`, `[balla`, `[esulta`, `[indica`, `[ruggisci`, `[boh`, oppure la parola fra asterischi. Su panchine e sedie ci si siede fermandosi.
 
@@ -180,11 +220,16 @@ Gesti: `[inchino`, `[saluta`, `[balla`, `[esulta`, `[indica`, `[ruggisci`, `[boh
 | `port`, `maxPlayers` | porta e numero massimo di giocatori |
 | `autoAccounts` | `false` blocca la registrazione di nuovi account |
 | `saveMinutes`, `backups` | frequenza dei salvataggi e copie conservate |
+| `dailyBackups` | copie giornaliere compresse da tenere in `data/giorni/` (7) |
 | `world.skillGain` | ritmo delle abilità: con 1 si arriva a 100 in circa 15 ore di combattimento, con numeri più alti si fa prima |
 | `world.loot`, `world.housePrice` | moltiplicatori di crediti e prezzo delle case |
 | `world.events` | `false` spegne gli eventi del mondo |
 | `world.guide` | `false` toglie la guida dei primi passi |
 | `world.young` | `false` toglie la protezione ai personaggi nuovi |
+| `world.zone` | fuso orario di assedi, tornei e stagioni (`Europe/Rome`) |
+| `world.siege` | ore in cui si attaccano le antenne prese da giocatori: `[21, 23]`, `true` sempre, `false` mai |
+| `world.garrison` | `false` toglie le guarnigioni dalle antenne |
+| `world.cup` | tornei: `days` (0 è domenica), `h` l'ora, `min` gli iscritti minimi; `false` li spegne |
 | `world.fest` | `false` spegne alberi e pacchi di fine anno |
 | `world.bodMin`, `world.swarmMin` | minuti fra due commesse (20) e di riposo di un nodo infestato (25) |
 | `world.statLoss`, `world.murderLimit` | penalità e soglia per gli assassini |
@@ -200,10 +245,12 @@ Nella console del server: `chi`, `annuncia <testo>`, `admin <account>`, `salva`,
 | `silenzia <nome> [durata]` | non può parlare; senza durata un'ora |
 | `voce <nome>` | ridà la parola |
 | `puniti` | elenco di chi è bloccato o silenziato |
+| `segnalazioni` | le ultime segnalazioni dei giocatori, con ciò che avevano sentito |
+| `password <nome>` | dà una password provvisoria, da cambiare al primo ingresso |
 
-La durata si scrive `30` (minuti), `2h`, `7g`. Il nome può essere quello del personaggio o dell'account; con `@nome` si indica sempre l'account.
+La durata si scrive `30` (minuti), `2h`, `7g`. Il nome può essere quello del personaggio o dell'account; con `@nome` si indica sempre l'account. La password di un amministratore si reimposta solo dalla console; a server spento, con `npm run password -- nome`. In chat, `[torneo 10` apre un torneo che comincia dopo dieci minuti.
 
-I dati stanno in `data/`: `mondo.json` con le copie numerate e `accounts.json`, dove le password sono derivate con scrypt. La cartella è esclusa da git: non pubblicarla.
+I dati stanno in `data/`: `mondo.json` con le copie numerate, `giorni/` con una copia al giorno e `accounts.json`, dove le password sono derivate con scrypt. La cartella è esclusa da git: non pubblicarla.
 
 ## Com'è fatto
 
@@ -218,6 +265,9 @@ public/shared/engine/   il motore: combattimento, hacking, IA, artigianato, case
                         social.js: fazioni, mercenari, libri, giochi; wild.js: fauna, fattorie, piastre dei sotterranei
                         moves.js: mosse speciali; classic.js: commesse, rubrica, droni legati, novizi; swarm.js: infestazioni
                         guide.js: primi passi; gigs.js: mance, cassette, droni venduti; economy.js: costo di ricette e merci
+                        contacts.js: messaggi, amici, segnalazioni; turf.js: antenne; arena.js: duelli, tornei, stagioni
+                        market.js: negozi e aste; ops.js: operazioni; after.js: dopo il finale; clock.js: ora del fuso scelto
+public/shared/rivals.js antenne, simulacri, premi; ops.js: operazioni e testi dei tre finali
 public/shared/professions.js  le professioni: abilità, dotazione, barra; skills.js: le abilità e la loro descrizione
 public/shared/moves.js  le mosse e quali ha ogni arma; classic.js: famiglie di nemici, commesse, ondate
 public/shared/vehicles.js  i mezzi e come si guidano
@@ -241,8 +291,9 @@ public/js/air.js        nebbie, nuvole, aurora; life.js: animali di strada e det
 public/js/dsp.js        sintesi del suono; bank.js e bankfx.js: il banco degli effetti
 public/js/tracks.js     i brani; music.js: chi li suona; audio.js: miscelatore e spazio
 public/js/ambience.js   che musica e che suoni ha ogni luogo
-server/                 HTTP, WebSocket, account, salvataggi; moderation.js: blocchi e silenzi
-test/                   regole, ricette, programmi, messaggi casuali, server reale, modelli, suoni, trama, eventi, mezzi, mare, mestieri, mosse, commesse, infestazioni, bilanciamento, primi passi, crescita, dettaglio, e il gioco vero in un browser
+server/                 HTTP, WebSocket, account, salvataggi; moderation.js: blocchi, silenzi, segnalazioni; password.js: password persa
+deploy/                 servizio di sistema, Caddy e guida per un VPS
+test/                   regole, ricette, programmi, messaggi casuali, server reale, modelli, suoni, trama, eventi, mezzi, mare, mestieri, mosse, commesse, infestazioni, bilanciamento, primi passi, crescita, dettaglio, contatti, antenne, arena, mercato, operazioni, copie, e il gioco vero in un browser, anche in due
 ```
 
 Il motore è uno solo. Sul server decide tutto lui e il client manda soltanto intenzioni; in solitaria gira dentro la pagina e salva in IndexedDB. La mappa nasce da un seme fisso, quindi client e server la calcolano uguale senza scaricarla.
@@ -251,6 +302,7 @@ Il motore è uno solo. Sul server decide tutto lui e il client manda soltanto in
 - **Una creatura:** una voce in `shared/mobs.js` e il terreno in cui compare nella tabella `FAUNA` di `shared/terrain.js`. Il campo `v` del corpo sceglie il modello in `js/beasts.js`, `js/fauna.js`, `js/biped.js`, `js/cyborgs.js` o `js/machines.js`; se manca si usa `r`.
 - **Un vestito o un'arma:** la forma in `js/people.js`, `js/wardrobe.js` o `js/arms.js`. Con `as` un vestito riprende il taglio di un altro.
 - **Un'infestazione:** una voce in `SWARMS` di `shared/classic.js`, con ondate e capo.
+- **Un'operazione o un'antenna:** una voce in `OPS` di `shared/ops.js` o in `TURFS` di `shared/rivals.js`.
 - **Un mezzo:** numeri in `shared/vehicles.js`, forma in `js/vehicles.js`.
 - **Una città o un sotterraneo:** `shared/atlas.js`; per la forma del continente, `shared/geo.js`. Se la geografia cambia, aumenta `MAP_VER`: i salvataggi vecchi si convertono da soli.
 - **Un capitolo o una memoria:** `shared/lore.js`.
@@ -265,4 +317,4 @@ Il motore è uno solo. Sul server decide tutto lui e il client manda soltanto in
 
 Le regole ricalcano quelle del 1999, con quello che è arrivato subito dopo: mosse delle armi, commesse, legame con gli animali, infestazioni con i loro premi, protezione dei novizi. Restano fuori i dislivelli del terreno e i piani superiori calpestabili (il mondo è piatto, le scale portano ai sotterranei), gli oggetti impilati in altezza dentro le case, un continente separato come le Terre Perdute (le sue creature sono sparse nel nostro) e il backgammon. Le fazioni sono una via di mezzo fra le gilde dell'Ordine e del Caos e quelle venute dopo.
 
-In più ci sono i mezzi a motore, la storia, gli eventi del mondo, gli incarichi, la barra rapida, le barre vita sopra le creature e i numeri del danno; barre e numeri si spengono dalle opzioni.
+In più ci sono i mezzi a motore, la storia, gli eventi del mondo, gli incarichi, le operazioni, l'arena, il mercato con le aste, la barra rapida, le barre vita sopra le creature e i numeri del danno; barre e numeri si spengono dalle opzioni.

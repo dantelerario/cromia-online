@@ -676,7 +676,7 @@ const M = {
         const m = this.players.get(i);
         this.bankPut(m, m.stk || 0);
         m.stk = 0;
-        this.sys(m, 'Troppi pochi iscritti: torneo annullato, la quota è di nuovo in banca.', RED);
+        this.sys(m, 'Troppo pochi iscritti: torneo annullato, la quota è di nuovo in banca.', RED);
       }
       this.cup = null;
       return;

@@ -138,9 +138,11 @@ test('finali: chi ha liberato MADRE, chi l’ha venduta, chi ha riaperto il ciel
   ending(w, C.m, 'wake');
   assert.equal(w.fate().top, null, 'uno pari: non prevale nessuno');
   // libera: distributore e droni
-  const n = w.pack(F.m).items.length;
+  const FOOD = ['noodles', 'pizza', 'ration', 'beer'],
+    food = () => FOOD.reduce((n, t) => n + w.count(F.m, t), 0),
+    n = food();
   w.vending(F.m);
-  assert.equal(w.pack(F.m).items.length > n || F.said(/Offro io/), true);
+  assert.equal(food(), n + 1);
   F.gumps.length = 0;
   w.vending(F.m);
   w.run(50);
