@@ -646,7 +646,7 @@ const M = {
         if (b === 'in' && !m.fac) {
           m.fac = k;
           m.fp = m.fs = 0;
-          m.fsh = 0;
+          m.shs = m.shs || {};
           this.mobChanged(m);
           this.fx('boost', { x: m.x, y: m.y, id: m.id, w: F.n.toUpperCase() });
           this.say(v, k === 'order' ? 'Benvenuto nell’Ordine. Schiena dritta.' : 'Uno in più. Domani saremo cento.');
@@ -661,10 +661,12 @@ const M = {
         const R = REW.find((q) => q[0] === b);
         if (!R || m.fac !== k) return;
         const free = (m.fp || 0) - (m.fs || 0);
-        if (b === 'sh' ? m.fsh : free < R[2])
+        // lo scudo già ritirato si ricorda per fazione: disertare e tornare non ne dà un altro
+        const got = m.shs || (m.shs = m.fsh ? { [k]: 1 } : {});
+        if (b === 'sh' ? got[k] : free < R[2])
           return this.say(v, b === 'sh' ? 'Uno a testa. Trattalo bene.' : 'Non hai abbastanza meriti.');
         if (b === 'sh') {
-          m.fsh = 1;
+          got[k] = 1;
           this.give(m, F.sh, 1);
         } else {
           m.fs = (m.fs || 0) + R[2];
@@ -825,14 +827,12 @@ export default (W) => {
   };
   P.sellItems = function si(m, id, l) {
     const v = this.mobs.get(id),
-      a = m.ng && v && NGOF[v.vt] === m.ng ? wealth(this, m) : -1;
+      mine = m.ng && v && NGOF[v.vt] === m.ng;
+    this.share = 0;
     sellItems.call(this, m, id, l);
-    if (a >= 0) {
-      const d = Math.floor((wealth(this, m) - a) * 0.1);
-      if (d > 0) {
-        this.payout(m, d);
-        this.sys(m, `Quota della corporazione: ${d} crediti.`, '#5affc0');
-      }
+    if (mine && this.share > 0) {
+      this.payout(m, this.share);
+      this.sys(m, `Quota della corporazione: ${this.share} crediti.`, '#5affc0');
     }
   };
   P.atWar = function aw(a, b) {

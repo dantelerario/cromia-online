@@ -437,6 +437,12 @@ const M = {
     this.addMob(o);
     return o;
   },
+  // toglie dal mondo un drone o un mezzo con quello che porta, anche se è in garage
+  scrapPet(o) {
+    if (!this.limbo.delete(o.id)) return this.deleteMob(o);
+    for (const l in o.equip) this.del(this.items.get(o.equip[l]));
+    o.gone = 1;
+  },
   stowPet(m, o) {
     this.toLimbo(o, 'stow');
   },

@@ -4,6 +4,8 @@
   "port": 8787,
   "maxPlayers": 100,
   "maxPerIp": 8,
+  "newPerIp": 5,
+  "origins": [],
   "autoAccounts": true,
   "saveMinutes": 5,
   "backups": 5,

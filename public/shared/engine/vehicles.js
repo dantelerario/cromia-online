@@ -1,12 +1,13 @@
 // Moto, auto e barche: guida, ingombri, ricarica, bagagliaio, passeggeri, garage, pilota automatico, furti.
 import { MAP_W, DX, DY, NOTO, VIEW, dist, cheb, rnd, chance, pick, clamp, dirTo, OVER_W } from '../const.js';
-import { VEH, VEH_IDS, PARKED, vehTiles, vehBody, vehFits, vehPace, vehFloor } from '../vehicles.js';
+import { VEH, SPIN, VEH_IDS, PARKED, vehTiles, vehBody, vehFits, vehPace, vehFloor, vehSteer } from '../vehicles.js';
 import { MOBS } from '../mobs.js';
 import { isWater } from '../map.js';
 import { carColors } from '../carpaint.js';
 
 const key = (x, y) => y * MAP_W + x,
   MAXV = 6,
+  LEAVE = 14, // se ci si allontana di tante caselle, si è partiti
   OUCH = [
     'Ehi!',
     'Guarda dove vai!',
@@ -48,7 +49,40 @@ const M = {
   vehSolid(x, y) {
     return this.tileBlocked(x, y) || this.map.tele.has(key(x, y)) || !!this.fields.get(key(x, y))?.solid;
   },
-  // un posto dove sta tutto il mezzo, meglio se su strada e non davanti a una porta
+  // Da qui si riesce a partire? Si prova con la stessa sterzata del client.
+  // 2: basta tenere una direzione; 1: ci vuole qualche manovra; 0: non se ne esce
+  vehRoom(V, x, y, d, quick) {
+    const solid = (a, b) => this.vehSolid(a, b),
+      // [x, y, muso, retromarcia, lato della curva a U]: il passo che farebbe chi tiene la direzione w
+      go = ([X, Y, D, r, z], w) => {
+        const S = { g: 0, rev: r, side: z },
+          k = (e, rev) => (rev ? (e + 4) & 7 : e),
+          // senza dire da dove si viene: le eccezioni per chi è incastrato qui non valgono, il posto dev'essere libero davvero
+          fit = (e, rev) => vehFits(V, this.map, solid, X + DX[k(e, rev)], Y + DY[k(e, rev)], e, rev),
+          q = vehSteer(V, fit, D, { d: w, run: 1 }, S);
+        // girarsi sul posto non conta: un mezzo nuovo si consegna dove non serve
+        if (!q || q.spin || (q.hit && !q.rev)) return null;
+        const m = k(q.d, q.rev);
+        return [X + DX[m], Y + DY[m], q.d, S.rev | 0, S.side | 0];
+      },
+      far = (p) => cheb(p[0], p[1], x, y);
+    for (let w = 0; w < 8; w++)
+      for (let p = [x, y, d, 0, 0], i = 0; p && i < 40; i++, p = go(p, w)) if (far(p) >= LEAVE) return 2;
+    if (quick) return 0;
+    const seen = new Set(),
+      Q = [[x, y, d, 0, 0]];
+    for (let i = 0; i < Q.length && i < 1500; i++)
+      for (let w = 0; w < 8; w++) {
+        const p = go(Q[i], w),
+          k = p && p.join();
+        if (!p || seen.has(k)) continue;
+        if (far(p) >= LEAVE) return 1;
+        seen.add(k);
+        Q.push(p);
+      }
+    return 0;
+  },
+  // un posto dove sta tutto il mezzo, meglio se su strada e non davanti a una porta. room: quanto dev'essere facile ripartire
   vehSpot(V, x, y, r, o = {}) {
     let best = null,
       bs = -1e9;
@@ -72,7 +106,8 @@ const M = {
                   : !this.vehSolid(i, j) && !this.map.b(i, j) && !this.map.houseAt(i, j) && !isWater(this.map.g(i, j)),
               ) &&
               !doors.some((e) => cheb(e.x, e.y, X, Y) < 4) &&
-              !T.some(([i, j]) => this.occupied({}, i, j));
+              !T.some(([i, j]) => this.occupied({}, i, j)) &&
+              (!o.room || this.vehRoom(V, X, Y, d, o.room > 1) >= o.room);
           if (ok) {
             const s = -q + road;
             if (s > bs) {
@@ -405,6 +440,20 @@ const M = {
       empty = c.fuel <= 0,
       nx = Math.max(now, m.nextStep || 0);
     if (nx - now > 380) return rej();
+    // un ottavo di giro sul posto, per uscire da dove non si passa né avanti né indietro
+    if (q.z) {
+      if (![1, 7].includes((d - m.d + 8) & 7)) return rej();
+      m.nextStep = nx + SPIN * 0.8;
+      if (m.vg) m.vg.g = 0;
+      this.glide(m, m.x, m.y, d);
+      for (const i of m.pass || []) {
+        const p = this.mobs.get(i),
+          z = p && this.sess(p);
+        if (p) p.d = d;
+        if (z) this.out(z, { t: 'pos', x: m.x, y: m.y, d, ms: SPIN });
+      }
+      return this.out(s, { t: 'ok', s: q.s });
+    }
     const md = rev ? (d + 4) & 7 : d,
       x = m.x + DX[md],
       y = m.y + DY[md],
@@ -607,6 +656,7 @@ const M = {
       ['stow', 'Lascia un mezzo in garage'],
       ['get', 'Ritira un mezzo'],
     ];
+    if (this.sellVehs(m, v).length) L.push(['sell', 'Vendi un mezzo']);
     if (m.vlost?.length) L.push(['lost', 'Recupera un mezzo distrutto']);
     this.gump(
       m,
@@ -629,6 +679,7 @@ const M = {
       (b) => {
         if (dist(m, v) > 8) return;
         if (b === 'new') return this.catalog(m);
+        if (b === 'sell') return this.sellVehGump(m, v);
         if (b === 'stow') {
           const l = this.myVehs(m).filter((o) => !o.limbo && dist(o, v) < 26 && !VEH[o.tp].water);
           if (!l.length) return this.say(v, 'Portala qui davanti, poi ne parliamo.');
@@ -712,8 +763,75 @@ const M = {
     );
   },
   vehOut(v, V) {
-    const b = this.map.buildings[v.bid || this.map.b(v.x, v.y)];
-    return this.vehSpot(V, b ? b.x + b.dx : v.x, b ? b.y + b.h + 3 : v.y, 16);
+    const b = this.map.buildings[v.bid || this.map.b(v.x, v.y)],
+      at = [V, b ? b.x + b.dx : v.x, b ? b.y + b.h + 3 : v.y, 16];
+    // fra distributori, lampioni e mezzi in mostra si può restare chiusi: meglio qualche passo più in là
+    return this.vehSpot(...at, { room: 2 }) || this.vehSpot(...at, { room: 1 });
+  },
+  // --- Rivendere: metà del prezzo, meno i danni -------------------------------------------------------------------------------
+  // [cosa, chiave, nome, offerta]. A terra il mezzo dev'essere in garage o qui fuori; una barca si vende con il suo contratto
+  sellVehs(m, v) {
+    const p = (k, o) => Math.round(VEH[k].p * 0.5 * (o ? 0.4 + (0.6 * o.hits) / o.maxHits : 1));
+    if (v.vt === 'fisher')
+      return (this.pack(m) ? [...this.deep(this.pack(m))] : [])
+        .filter((i) => i.t === 'boatdeed' && VEH[i.vk])
+        .map((i) => [i, i.id, VEH[i.vk].n, p(i.vk)]);
+    return this.myVehs(m)
+      .filter((o) => !VEH[o.tp].water && (o.limbo === 'garage' || (!o.limbo && !o.auto && dist(o, v) < 26)))
+      .map((o) => [o, o.id, o.name, p(o.tp, o)]);
+  },
+  sellVehGump(m, v) {
+    const L = this.sellVehs(m, v);
+    this.gump(
+      m,
+      {
+        key: 'vse',
+        ti: 'Vendere un mezzo',
+        w: 320,
+        el: [
+          { k: 'p', x: 'Paga la metà del prezzo di listino, meno i danni alla carrozzeria.' },
+          { k: 'list', l: L.map(([, id, n, p]) => ({ x: n, s: `${p} crediti`, b: [[String(id), 'Vendi']] })) },
+        ],
+      },
+      (q) => {
+        const z = L.find(([, id]) => String(id) === q);
+        if (!z) return;
+        this.gump(
+          m,
+          {
+            key: 'vsc',
+            ti: z[2],
+            w: 300,
+            el: [
+              { k: 'p', x: `${z[3]} crediti, subito. Poi non è più tuo.` },
+              {
+                k: 'btns',
+                l: [
+                  ['ok', 'Vendi'],
+                  ['no', 'Lo tengo'],
+                ],
+              },
+            ],
+          },
+          (b) => {
+            if (b !== 'ok' || m.dead || dist(m, v) > 8) return;
+            // nel frattempo può essere partito, rotto o già venduto: vale l'offerta di adesso
+            const now = this.sellVehs(m, v).find(([, id]) => id === z[1]);
+            if (!now) return this.say(v, 'Non lo vedo più.');
+            const [o, , n, p] = now,
+              bag = o.equip?.pack && this.items.get(o.equip.pack);
+            if (bag?.items.length) return this.say(v, 'Prima svuota il bagagliaio.');
+            if (p < z[3]) return this.say(v, 'Si è rovinato mentre parlavamo. Rifacciamo il conto.');
+            if (o.t) this.del(o);
+            else this.scrapPet(o);
+            this.payout(m, p);
+            this.sendVehs(m);
+            this.snd(m, 'coins');
+            this.say(v, `${n}: ${p} crediti. Buona strada a piedi.`);
+          },
+        );
+      },
+    );
   },
   catalog(m, water) {
     this.gump(
@@ -784,7 +902,7 @@ const M = {
           .filter((o) => (V.water ? o.vt === 'fisher' : o.vt === 'dealer'))
           .sort((a, c) => dist(a, m) - dist(c, m))[0];
         if (!v) return this.sys(m, 'Non c’è nessuno a cui pagare.');
-        if (this.myVehs(m).length >= MAXV) return this.say(v, 'Hai già sei mezzi. Vendine uno, o parcheggiali meglio.');
+        if (this.myVehs(m).length >= MAXV) return this.say(v, 'Hai già sei mezzi: prima vendine uno.');
         const h = (x, z) => (Number.isFinite(+x) ? clamp(Math.floor(+x), 0, 0xffffff) : z);
         if (!this.pay(m, V.p)) return this.say(v, `Costa ${V.p} crediti. Torna quando li hai.`);
         this.snd(m, 'coins');
@@ -1112,7 +1230,7 @@ export default (W) => {
       spawnMob,
     } = P;
   P.spawnMob = function spawn(tp, x, y, o) {
-    return spawnMob.call(this, tp, x, y, VEH[tp] ? { veh: 1, ...o } : o);
+    return spawnMob.call(this, tp, x, y, VEH[tp] ? { veh: 1, fuel: 100, ...o } : o);
   };
   P.addMob = function add(m) {
     addMob.call(this, m);

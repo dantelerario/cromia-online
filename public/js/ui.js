@@ -2747,7 +2747,7 @@ export class UI {
         h(
           'p',
           {},
-          'Si comprano nei garage delle città, le barche dai pescatori con un contratto. La batteria si ricarica alle colonnine e alle stazioni. Se il mezzo viene distrutto lo recuperi in garage pagando. Le auto parcheggiate in strada si possono rubare, ma chi vede chiama le guardie.',
+          'Si comprano nei garage delle città, le barche dai pescatori con un contratto. La batteria si ricarica alle colonnine e alle stazioni. Se il mezzo viene distrutto lo recuperi in garage pagando; se non ti serve più lo rivendi a metà prezzo. Le auto parcheggiate in strada si possono rubare, ma chi vede chiama le guardie.',
         ),
         h('h3', {}, 'Incarichi e gruppo'),
         R('terminale delle taglie', 'Accetti un incarico: la freccia gialla porta sul posto'),

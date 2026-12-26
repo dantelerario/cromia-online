@@ -1087,6 +1087,9 @@ const M = {
             k: 'p',
             x: 'Sei incastrato? Il sistema può spostarti nella piazza della città più vicina. Servono 20 secondi fuori dal combattimento.',
           },
+          ...(this.parcelStop(m, 1)
+            ? [{ k: 'p', c: '#ffb03a', x: 'Hai una consegna in corso: se ti fai spostare, l’incarico salta.' }]
+            : []),
           {
             k: 'btns',
             l: [
@@ -1118,6 +1121,8 @@ const M = {
               c = q;
             }
           }
+          // la strada fa parte della consegna: chi la salta rinuncia alla paga
+          if (this.parcelStop(m, 1)) this.endJob(m, 0);
           this.teleport(m, c.plaza.x + 9, c.plaza.y + 14);
         });
       },

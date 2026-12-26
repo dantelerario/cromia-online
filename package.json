@@ -1,12 +1,12 @@
 {
   "name": "cromia-online",
-  "version": "2.3.0",
+  "version": "2.3.1",
   "description": "MMO sandbox isometrico cyberpunk con regole ispirate ai grandi MMO del 1997-99. Client web, server Node autoritativo, modalità solo nel browser.",
   "license": "SEE LICENSE IN LICENSE",
   "type": "module",
   "scripts": {
     "start": "node server/server.js",
-    "test": "node --test test/engine.test.js test/world.test.js test/server.test.js test/browser.test.js test/interface.test.js test/detail.test.js test/models.test.js test/locomotion.test.js test/sound.test.js test/life.test.js test/story.test.js test/novita.test.js test/classic.test.js test/guide.test.js test/chase.test.js test/balance.test.js test/contatti.test.js test/rivali.test.js test/mercato.test.js test/dopo.test.js test/server2.test.js test/insieme.test.js",
+    "test": "node --test test/engine.test.js test/world.test.js test/server.test.js test/browser.test.js test/interface.test.js test/detail.test.js test/models.test.js test/locomotion.test.js test/sound.test.js test/life.test.js test/story.test.js test/novita.test.js test/classic.test.js test/guide.test.js test/chase.test.js test/balance.test.js test/contatti.test.js test/rivali.test.js test/mercato.test.js test/dopo.test.js test/server2.test.js test/insieme.test.js test/correzioni.test.js test/accesso.test.js test/guida.test.js",
     "password": "node server/password.js",
     "format": "prettier --write server public/shared/engine public/js/{game,ui,main,net,classicui,desk,drive,chase,keys,still,detail}.js"
   },

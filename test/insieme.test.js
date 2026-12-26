@@ -35,7 +35,7 @@ test('due giocatori si scrivono, si sfidano, comprano all’asta e trovano un’
     // --- contatti e messaggi
     await A.p.keyboard.press('BracketLeft');
     await A.p.locator('.wgump .gr', { hasText: 'Beta Due' }).getByRole('button', { name: 'Scrivi' }).click();
-    await A.p.waitForFunction(() => document.querySelector('.chatin').value === '/m Beta Due ');
+    await A.until(() => document.querySelector('.chatin').value === '/m Beta Due ');
     await A.p.keyboard.type('ci sei?');
     await A.p.keyboard.press('Enter');
     await B.p.locator('.log .pm', { hasText: 'Alfa Uno ti scrive: ci sei?' }).tap();
@@ -84,7 +84,7 @@ test('due giocatori si scrivono, si sfidano, comprano all’asta e trovano un’
     await A.say('/sfida Beta Due 50');
     await B.p.getByRole('button', { name: 'Accetta' }).tap();
     await B.p.locator('.dubox.on').waitFor();
-    await B.p.waitForFunction(() => /\d:\d\d/.test(document.querySelector('.dubox strong')?.textContent || ''));
+    await B.until(() => /\d:\d\d/.test(document.querySelector('.dubox strong')?.textContent || ''));
     await wait(1500);
     for (const q of [A, B]) assert.deepEqual(await clash(q), [], 'tabellone');
     await A.say('[tutte 100');

@@ -537,6 +537,11 @@ const M = {
           return;
         }
         if (stake) {
+          if (m.stk || o.stk) {
+            for (const q of [m, o])
+              this.sys(q, 'Uno dei due ha già una posta o la quota di un torneo in gioco: sfida annullata.', RED);
+            return;
+          }
           if (!this.pay(m, stake) || (!this.pay(o, stake) && (this.bankPut(m, stake), true))) {
             for (const q of [m, o]) this.sys(q, 'Uno dei due non ha i crediti per la posta: sfida annullata.', RED);
             return;
@@ -681,7 +686,7 @@ const M = {
       this.cup = null;
       return;
     }
-    for (const i of ok) this.players.get(i).stk = 0;
+    // la quota resta segnata finché si è in gara: se il server si ferma a metà, al rientro torna in banca
     ok.sort((a, b) => (this.players.get(b).ar?.r || START) - (this.players.get(a).ar?.r || START));
     Object.assign(C, { st: 'run', pot: ok.length * (FEE + 250), size: ok.length, live: ok, n: 0 });
     this.gossip(`Comincia il torneo di Arena Zero: ${ok.length} iscritti, ${C.pot} crediti in palio.`, 1);
@@ -714,6 +719,7 @@ const M = {
     const lose = D.who.find((i) => i !== D.win);
     if (D.win) C.next.push(D.win);
     if (lose) C.out.push(lose);
+    for (const i of D.who) if (i !== D.win && this.players.get(i)) this.players.get(i).stk = 0;
     if (--C.left > 0) return;
     C.live = C.next;
     if (C.live.length > 1) return this.after(4000, () => this.cup === C && this.cupRound());
@@ -722,6 +728,7 @@ const M = {
       S = this.players.get(C.out.at(-1));
     if (W) {
       const a = Math.round(C.pot * 0.7);
+      W.stk = 0;
       this.bankPut(W, a);
       W.cups = (W.cups || 0) + 1;
       this.season.champ = W.id;

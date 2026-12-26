@@ -12,9 +12,10 @@ const root = path.join(import.meta.dirname, '..');
 let port = 18000 + (process.pid % 900) * 10; // ogni file di prova gira in un processo suo: porte lontane fra loro
 // un server con la sua cartella dati; boom() gli fa lanciare un errore che nessuno raccoglie
 export class Server {
-  constructor() {
+  constructor(conf) {
     this.port = ++port;
     this.dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cromia-'));
+    if (conf) fs.writeFileSync(path.join(this.dir, 'config.json'), JSON.stringify(conf));
   }
   start() {
     const bomb = "process.on('message',()=>setImmediate(()=>{throw new Error('guasto di prova')}))";
@@ -70,14 +71,16 @@ export class Server {
 }
 export const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 export class Client {
-  constructor(srv) {
+  // headers: come se davanti al server ci fosse un tunnel o Caddy
+  constructor(srv, headers = {}) {
     this.port = srv.port;
+    this.headers = headers;
     this.l = [];
     this.w = [];
   }
   open(u, p, o = {}) {
     return new Promise((ok, no) => {
-      this.ws = new WebSocket(`ws://127.0.0.1:${this.port}/ws`);
+      this.ws = new WebSocket(`ws://127.0.0.1:${this.port}/ws`, { headers: this.headers });
       this.closed = new Promise((r) => this.ws.on('close', r));
       this.ws.on('open', () => {
         this.send({ t: 'login', u, p, v: VERSION, nw: 1, ...o });

@@ -672,6 +672,7 @@ const M = {
           wars: [],
           decl: [],
           allies: [],
+          prop: [],
           motto: '',
           kills: {},
           born: Date.now(),
@@ -719,9 +720,91 @@ const M = {
     for (const o of this.guilds.values()) {
       o.wars = o.wars.filter((i) => i !== g.id);
       o.decl = o.decl.filter((i) => i !== g.id);
+      o.allies = o.allies.filter((i) => i !== g.id);
+      o.prop = (o.prop || []).filter((i) => i !== g.id);
     }
     this.guilds.delete(g.id);
     for (const it of [...this.items.values()]) if (it.t === 'guildstone' && it.gid === g.id) this.del(it);
+  },
+  // --- Alleanze: una gilda propone, l'altra accetta; ognuna può uscirne quando vuole ---
+  guildRecolor() {
+    for (const s of this.sessions)
+      if (s.mob) for (const p of this.mobsNear(s.mob.x, s.mob.y, 22)) if (p.pl) this.showMob(s, p);
+  },
+  unally(g, o) {
+    const had = g.allies.includes(o.id);
+    for (const [a, b] of [
+      [g, o],
+      [o, g],
+    ]) {
+      a.allies = a.allies.filter((i) => i !== b.id);
+      a.prop = (a.prop || []).filter((i) => i !== b.id);
+    }
+    return had;
+  },
+  guildAllies(m, g, back) {
+    const lead = g.leader === m.id,
+      N = (i) => this.guilds.get(i),
+      row = (o, s, b) => ({ x: `${o.name} [${o.abbr}]`, s, b: lead ? b : [] }),
+      again = () => this.guildAllies(m, g, back);
+    g.prop = g.prop || [];
+    const L = [];
+    for (const o of this.guilds.values()) {
+      if (o === g || g.wars.includes(o.id)) continue;
+      const id = String(o.id);
+      if (g.allies.includes(o.id)) L.push(row(o, 'alleata', [['x' + id, 'Sciogli']]));
+      else if (o.prop?.includes(g.id))
+        L.push(
+          row(o, 'vi propone un’alleanza', [
+            ['y' + id, 'Accetta'],
+            ['x' + id, 'Rifiuta'],
+          ]),
+        );
+      else if (g.prop.includes(o.id)) L.push(row(o, 'proposta inviata, in attesa', [['x' + id, 'Ritira']]));
+      else if (lead) L.push(row(o, `${o.members.length} membri`, [['a' + id, 'Proponi']]));
+    }
+    this.gump(
+      m,
+      {
+        key: 'gl',
+        ti: 'Alleanze',
+        w: 340,
+        el: [
+          {
+            k: 'p',
+            x: 'Gli alleati hanno il nome verde e fra loro possono colpirsi senza diventare criminali, come i compagni di gilda.',
+          },
+          L.length ? { k: 'list', l: L } : { k: 'p', x: 'Nessuna alleanza.' },
+          { k: 'btns', l: [['back', 'Indietro']] },
+        ],
+      },
+      (q) => {
+        const o = N(+String(q).slice(1));
+        if (q === 'back' || !this.guilds.has(g.id)) return back();
+        if (!o || o === g || g.leader !== m.id) return again();
+        if (q[0] === 'x') {
+          if (this.unally(g, o)) {
+            this.gtell(g, `L’alleanza con ${o.name} è finita.`);
+            this.gtell(o, `L’alleanza con ${g.name} è finita.`);
+            this.guildRecolor();
+          }
+        } else if (g.wars.includes(o.id) || g.decl.includes(o.id) || o.decl.includes(g.id))
+          this.sys(m, 'Prima chiudete la guerra.');
+        else if (q[0] === 'y' && o.prop?.includes(g.id)) {
+          this.unally(g, o);
+          g.allies.push(o.id);
+          o.allies.push(g.id);
+          this.gtell(g, `Alleanza con ${o.name}!`);
+          this.gtell(o, `Alleanza con ${g.name}!`);
+          this.guildRecolor();
+        } else if (q[0] === 'a' && !g.allies.includes(o.id) && !g.prop.includes(o.id)) {
+          g.prop.push(o.id);
+          this.gtell(o, `${g.name} vi propone un’alleanza. Il capo può accettare dal terminale.`);
+          this.sys(m, 'Proposta inviata.');
+        }
+        again();
+      },
+    );
   },
   guildGump(m, st) {
     const g = this.guilds.get(st.gid);
@@ -747,6 +830,13 @@ const M = {
               .join(', ') || 'nessuno',
           ],
           [
+            'Alleata con',
+            g.allies
+              .map((i) => this.guilds.get(i)?.abbr)
+              .filter(Boolean)
+              .join(', ') || 'nessuno',
+          ],
+          [
             'Antenne',
             this.turf
               .filter((T) => T.own === 'g' + g.id)
@@ -761,7 +851,13 @@ const M = {
       ['wars', 'Guerre'],
     ];
     if (!isM && !m.guild) menu.push(['ask', 'Candidati alla gilda']);
-    if (isM) menu.push(['cash', `Cassa: ${g.cr || 0}`], ['rec', 'Recluta un giocatore'], ['leave', 'Lascia la gilda']);
+    if (isM)
+      menu.push(
+        ['ally', 'Alleanze'],
+        ['cash', `Cassa: ${g.cr || 0}`],
+        ['rec', 'Recluta un giocatore'],
+        ['leave', 'Lascia la gilda'],
+      );
     if (lead)
       menu.push(
         ['cand', `Candidature (${g.cands.length})`],
@@ -823,13 +919,13 @@ const M = {
                 g.decl = g.decl.filter((i) => i !== o.id);
                 this.gtell(g, `Pace con ${o.name}.`);
                 this.gtell(o, `Pace con ${g.name}.`);
-                for (const s of this.sessions)
-                  if (s.mob) for (const p of this.mobsNear(s.mob.x, s.mob.y, 22)) if (p.pl) this.showMob(s, p);
+                this.guildRecolor();
               }
             }
             again();
           },
         );
+      if (b === 'ally' && isM) return this.guildAllies(m, g, again);
       if (b === 'ask' && !m.guild) {
         if (!g.cands.includes(m.id)) g.cands.push(m.id);
         this.gtell(g, `${m.name} si è candidato.`);
@@ -896,14 +992,18 @@ const M = {
           (q) => {
             const o = this.guilds.get(+q);
             if (o) {
+              if (this.unally(g, o)) {
+                this.gtell(g, `L’alleanza con ${o.name} è finita.`);
+                this.gtell(o, `L’alleanza con ${g.name} è finita.`);
+                this.guildRecolor();
+              }
               if (o.decl.includes(g.id)) {
                 o.decl = o.decl.filter((i) => i !== g.id);
                 g.wars.push(o.id);
                 o.wars.push(g.id);
                 this.gtell(g, `Guerra con ${o.name}!`);
                 this.gtell(o, `Guerra con ${g.name}!`);
-                for (const s of this.sessions)
-                  if (s.mob) for (const p of this.mobsNear(s.mob.x, s.mob.y, 22)) if (p.pl) this.showMob(s, p);
+                this.guildRecolor();
               } else {
                 g.decl.push(o.id);
                 this.gtell(o, `${g.name} vi ha dichiarato guerra. Il capo può accettare dal terminale.`);

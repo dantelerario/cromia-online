@@ -34,7 +34,7 @@ Ogni ambiente ha la sua aria: ombre di nuvole che attraversano il terreno, fosch
 
 ## Moto, auto e barche
 
-Undici mezzi: quattro moto, quattro auto, una berlina a propulsori che passa anche sull'acqua bassa, una moto d'acqua e un peschereccio. Si comprano nei garage, si provano con un'anteprima 3D, si colorano. Ognuno ha la sua accelerazione, tenuta e velocità, soffre o no lo sterrato, consuma batteria e si ricarica alle colonnine. Nel bagagliaio si carica roba, sui sedili salgono gli amici, l'autoradio cambia stazione, il pilota automatico te lo porta dove sei. Se investi qualcuno lo senti, se sbatti il mezzo si rompe, se lo distruggono lo riprendi in garage pagando. Le auto parcheggiate per strada si rubano con un grimaldello; poi serve un ricettatore che ripulisca la targa.
+Undici mezzi: quattro moto, quattro auto, una berlina a propulsori che passa anche sull'acqua bassa, una moto d'acqua e un peschereccio. Si comprano nei garage, si provano con un'anteprima 3D, si colorano. Ognuno ha la sua accelerazione, tenuta e velocità, soffre o no lo sterrato, consuma batteria e si ricarica alle colonnine. Nel bagagliaio si carica roba, sui sedili salgono gli amici, l'autoradio cambia stazione, il pilota automatico te lo porta dove sei. Se investi qualcuno lo senti, se sbatti il mezzo si rompe, se lo distruggono lo riprendi in garage pagando. Quello che non usi più lo rivendi al concessionario a metà prezzo. Le auto parcheggiate per strada si rubano con un grimaldello; poi serve un ricettatore che ripulisca la targa.
 
 ## Armi, corazze e mosse
 
@@ -218,6 +218,8 @@ Gesti: `[inchino`, `[saluta`, `[balla`, `[esulta`, `[indica`, `[ruggisci`, `[boh
 | Chiave | Significato |
 |---|---|
 | `port`, `maxPlayers` | porta e numero massimo di giocatori |
+| `maxPerIp`, `newPerIp` | collegamenti insieme (8) e account nuovi in un giorno (5) dalla stessa linea; il computer del server non ha limite sugli account |
+| `origins` | siti da cui ci si può collegare, per esempio `["https://tuonome.github.io"]`; vuoto = da ovunque. La pagina servita dal server stesso vale sempre |
 | `autoAccounts` | `false` blocca la registrazione di nuovi account |
 | `saveMinutes`, `backups` | frequenza dei salvataggi e copie conservate |
 | `dailyBackups` | copie giornaliere compresse da tenere in `data/giorni/` (7) |
@@ -244,13 +246,15 @@ Nella console del server: `chi`, `annuncia <testo>`, `admin <account>`, `salva`,
 | `sblocca <nome>` | toglie il blocco |
 | `silenzia <nome> [durata]` | non può parlare; senza durata un'ora |
 | `voce <nome>` | ridà la parola |
-| `puniti` | elenco di chi è bloccato o silenziato |
+| `bloccalinea <nome> [durata]` | chiude la linea internet da cui è entrato: serve contro chi, bloccato, registra un altro account. Resta fuori anche chi vive con lui |
+| `sbloccalinea <nome>` | la riapre |
+| `puniti` | elenco di chi è bloccato o silenziato, linee comprese |
 | `segnalazioni` | le ultime segnalazioni dei giocatori, con ciò che avevano sentito |
 | `password <nome>` | dà una password provvisoria, da cambiare al primo ingresso |
 
-La durata si scrive `30` (minuti), `2h`, `7g`. Il nome può essere quello del personaggio o dell'account; con `@nome` si indica sempre l'account. La password di un amministratore si reimposta solo dalla console; a server spento, con `npm run password -- nome`. In chat, `[torneo 10` apre un torneo che comincia dopo dieci minuti.
+La durata si scrive `30` (minuti), `2h`, `7g`. Il nome può essere quello del personaggio o dell'account; con `@nome` si indica sempre l'account. La password di un amministratore si reimposta solo dalla console; a server spento, con `npm run password -- nome`. Dopo dieci password sbagliate in un minuto dalla stessa linea bisogna aspettare; dopo venti sullo stesso account, da linee diverse, l'account si chiude per un quarto d'ora a tutti tranne che alle linee da cui il proprietario è già entrato. In chat, `[torneo 10` apre un torneo che comincia dopo dieci minuti.
 
-I dati stanno in `data/`: `mondo.json` con le copie numerate, `giorni/` con una copia al giorno e `accounts.json`, dove le password sono derivate con scrypt. La cartella è esclusa da git: non pubblicarla.
+I dati stanno in `data/`: `mondo.json` con le copie numerate, `giorni/` con una copia al giorno, `accounts.json`, dove le password sono derivate con scrypt, e `linee.json` con le linee bloccate, scritte come impronte e non come indirizzi. La cartella è esclusa da git: non pubblicarla.
 
 ## Com'è fatto
 
@@ -291,9 +295,9 @@ public/js/air.js        nebbie, nuvole, aurora; life.js: animali di strada e det
 public/js/dsp.js        sintesi del suono; bank.js e bankfx.js: il banco degli effetti
 public/js/tracks.js     i brani; music.js: chi li suona; audio.js: miscelatore e spazio
 public/js/ambience.js   che musica e che suoni ha ogni luogo
-server/                 HTTP, WebSocket, account, salvataggi; moderation.js: blocchi, silenzi, segnalazioni; password.js: password persa
+server/                 HTTP, WebSocket, account, salvataggi; moderation.js: blocchi, silenzi, segnalazioni; password.js: password persa; address.js: da dove arriva chi si collega e quanto può provare
 deploy/                 servizio di sistema, Caddy e guida per un VPS
-test/                   regole, ricette, programmi, messaggi casuali, server reale, modelli, suoni, trama, eventi, mezzi, mare, mestieri, mosse, commesse, infestazioni, bilanciamento, primi passi, crescita, dettaglio, contatti, antenne, arena, mercato, operazioni, copie, e il gioco vero in un browser, anche in due
+test/                   regole, ricette, programmi, messaggi casuali, server reale, modelli, suoni, trama, eventi, mezzi, mare, mestieri, mosse, commesse, infestazioni, bilanciamento, primi passi, crescita, dettaglio, contatti, antenne, arena, mercato, operazioni, copie, accesso, difetti corretti, e il gioco vero in un browser, anche in due
 ```
 
 Il motore è uno solo. Sul server decide tutto lui e il client manda soltanto intenzioni; in solitaria gira dentro la pagina e salva in IndexedDB. La mappa nasce da un seme fisso, quindi client e server la calcolano uguale senza scaricarla.

@@ -1,5 +1,10 @@
 # Caddy riceve le visite, ottiene e rinnova da solo il certificato, e passa tutto al gioco.
 # Si copia in /etc/caddy/Caddyfile. Al posto di gioco.example.it va il tuo dominio.
 gioco.example.it {
-	reverse_proxy 127.0.0.1:8787
+	# il browser ricorda per sei mesi che questo indirizzo si apre solo in https
+	header Strict-Transport-Security "max-age=15552000"
+	reverse_proxy 127.0.0.1:8787 {
+		# intestazione di Cloudflare: qui non c'è Cloudflare, quindi se arriva l'ha scritta il visitatore
+		header_up -CF-Connecting-IP
+	}
 }

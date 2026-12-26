@@ -133,6 +133,7 @@ export class World {
     this.guilds = new Map();
     this.houses = new Map();
     this.bounties = {};
+    this.kits = Object.create(null); // dotazioni iniziali già date, per account
     this.serial = 1000;
     this.sessions = new Set();
     this.limbo = new Map();
@@ -1458,7 +1459,8 @@ export class World {
           cnt++;
         }
       }
-    const c = CITIES.find((q) => q.id === d.city && q.guard) || CITIES[0],
+    const full = this.starterKit(s.acct),
+      c = CITIES.find((q) => q.id === d.city && q.guard) || CITIES[0],
       num = (v, z) => (Number.isFinite(+v) ? clamp(Math.floor(+v), 0, 0xffffff) : z);
     const m = {
       id: this.id(),
@@ -1498,7 +1500,69 @@ export class World {
     m.stam = m.maxStam;
     m.mana = m.maxMana;
     this.startGear(m, num(d.cloth, 0x5a6ad8), num(d.pants, 0x2a2e4a));
+    if (!full) this.leanStart(m);
     this.play(s, m.id);
+    if (!full)
+      this.sys(
+        m,
+        'Hai creato molti personaggi in poco tempo: questo comincia con il minimo e senza crediti. Torna una dotazione completa al giorno.',
+        '#ffb03a',
+      );
+  }
+  // Ogni account ha tante dotazioni complete quanti sono i posti per i personaggi, poi ne torna una al giorno:
+  // altrimenti basterebbe creare e cancellare per avere crediti senza fine
+  starterKit(acct) {
+    const k = this.kits[acct] || (this.kits[acct] = { n: 0, t: this.now }),
+      days = Math.floor((this.now - k.t) / (24 * 3600000));
+    if (days > 0) {
+      k.n = Math.max(0, k.n - days);
+      k.t += days * 24 * 3600000;
+    }
+    if (!k.n) k.t = this.now;
+    if (k.n >= this.cfg.maxCharsPerAccount) return false;
+    k.n++;
+    return true;
+  }
+  // il minimo per cavarsela, tutto personale: non si vende e non si lascia ad altri
+  leanStart(m) {
+    for (const it of [...this.deep(this.pack(m))]) {
+      if (it.t === 'credit') {
+        this.del(it);
+        continue;
+      }
+      it.bl = 1;
+      it.n = Math.min(it.n, 10);
+    }
+    m.fest = this.festYear?.() || 0;
+  }
+  // che cosa va sistemato prima di poter eliminare un personaggio
+  tiesOf(c) {
+    const L = [];
+    if ([...this.houses.values()].some((h) => h.owner === c.id)) L.push('una casa');
+    if ([...this.mobs.values()].some((o) => o.pv && o.boss === c.id)) L.push('un venditore');
+    if (this.lots?.some((l) => l.own === c.id || l.by === c.id)) L.push('un’asta aperta');
+    return L;
+  }
+  deleteChar(s, id) {
+    const c = this.players.get(id);
+    if (!c || c.acct !== s.acct || c.s) return;
+    const T = this.tiesOf(c);
+    if (T.length) {
+      const x = T.length > 1 ? `${T.slice(0, -1).join(', ')} e ${T.at(-1)}` : T[0];
+      this.out(s, {
+        t: 'err',
+        x: `${c.name} ha ancora ${x}. Entra e sistema tutto (cedi, chiudi o aspetta la fine), poi potrai eliminarlo.`,
+      });
+      return this.flush(s);
+    }
+    this.leaveGuild(c, true);
+    this.players.delete(c.id);
+    if (this.mobs.has(c.id)) this.removeMob(c);
+    for (const Q of [this.mobs, this.limbo])
+      for (const o of [...Q.values()]) if (o.owner === c.id || o.vown === c.id) this.scrapPet(o);
+    for (const l in c.equip) this.del(this.items.get(c.equip[l]));
+    this.del(this.items.get(c.bank));
+    this.sendChars(s);
   }
   startGear(m, c1, c2) {
     const put = (t, o) => {
@@ -1717,17 +1781,7 @@ export class World {
         if (!s.acct) return;
         if (msg.t === 'create') this.createChar(s, msg);
         else if (msg.t === 'play') this.play(s, msg.id);
-        else if (msg.t === 'delchar') {
-          const c = this.players.get(msg.id);
-          if (c && c.acct === s.acct && !c.s) {
-            this.leaveGuild(c, true);
-            this.players.delete(c.id);
-            if (this.mobs.has(c.id)) this.removeMob(c);
-            for (const l in c.equip) this.del(this.items.get(c.equip[l]));
-            this.del(this.items.get(c.bank));
-            this.sendChars(s);
-          }
-        }
+        else if (msg.t === 'delchar') this.deleteChar(s, msg.id);
         return;
       }
       const h = HANDLERS[msg.t];
@@ -1781,6 +1835,7 @@ export class World {
       houses: [...this.houses.values()].map(clean),
       guilds: [...this.guilds.values()],
       bounties: this.bounties,
+      kits: this.kits,
     };
   }
   load(d) {
@@ -1789,6 +1844,7 @@ export class World {
     this.serial = Math.max(this.serial, d.serial) + 100000;
     this.epoch = this.now - (d.epoch || 0);
     this.bounties = d.bounties || {};
+    this.kits = Object.assign(Object.create(null), d.kits);
     for (const g of d.guilds || []) this.guilds.set(g.id, g);
     const old = (d.map || 1) !== MAP_VER;
     for (const h of d.houses || []) {
@@ -1802,6 +1858,8 @@ export class World {
     }
     for (const it of d.items) this.items.set(it.id, it);
     for (const m of d.mobs) {
+      // i salvataggi fino alla 2.3.0 tenevano anche effetti a tempo che non scadevano più
+      for (const k of SKIP) delete m[k];
       m.mods = [];
       m.para = 0;
       m.casting = null;
@@ -1890,6 +1948,10 @@ const SKIP = new Set([
   'slT',
   'setC',
   'duel',
+  // effetti a tempo: chi li toglie è un timer, che con il riavvio si perde
+  'fake',
+  'shape',
+  'arBonus',
 ]);
 function clean(o) {
   const r = {};

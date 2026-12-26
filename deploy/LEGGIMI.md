@@ -82,6 +82,7 @@ Nel `Caddyfile` metti il tuo dominio al posto di `gioco.example.it`. Poi apri `h
 | Vedere che cosa succede | `sudo journalctl -u cromia -f` |
 | Fermare, riavviare | `sudo systemctl stop cromia`, `sudo systemctl restart cromia`: prima di chiudersi salva |
 | Aggiornare | `cd /opt/cromia/gioco`, `sudo -u cromia git pull`, `sudo -u cromia npm install --omit=dev`, `sudo systemctl restart cromia` |
+| Dopo l'aggiornamento alla 2.3.1 | se hai già un `Caddyfile`, aggiungi le righe nuove di `deploy/Caddyfile` (`header Strict-Transport-Security` e `header_up -CF-Connecting-IP`), poi `sudo systemctl reload caddy` |
 | Comandi di gestione | dal gioco, con un account amministratore: `[aiuto` |
 | Password persa dall'amministratore | `sudo systemctl stop cromia`, `sudo -u cromia env CROMIA_DATA=/opt/cromia/data npm run password -- nome`, `sudo systemctl start cromia` |
 

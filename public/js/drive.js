@@ -1,7 +1,7 @@
 // Guida, vista dal client: previsione dei passi, sterzata, inerzia, fari, polvere, cruscotto, motore e autoradio.
 import { DX, DY, MAP_W } from '../shared/const.js';
 import { G } from '../shared/map.js';
-import { VEH, vehBody, vehFits, vehPace } from '../shared/vehicles.js';
+import { VEH, SPIN, vehBody, vehFits, vehPace, vehSteer } from '../shared/vehicles.js';
 import { slide } from './motion.js';
 import { store } from './store.js';
 
@@ -64,7 +64,7 @@ export const DRIVE = {
         slow = false;
       if (now - (S.t || 0) > 260) S.g = 0;
       if (!W) {
-        this.rev = 0;
+        S.rev = 0;
         if (S.g > V.up * 0.3 && this.coast > 0 && fit(d, 0)) {
           this.coast--;
           slow = true;
@@ -76,55 +76,35 @@ export const DRIVE = {
       else {
         this.coast = Math.ceil(S.g / 3.4);
         slow = !W.run;
-        const e = ((W.d - me.d + 12) % 8) - 4,
-          a = abs(e),
-          two = !V.cab && !V.trunk && S.g < V.up * 0.4 ? 2 : 1;
-        if (a < 3) this.rev = 0;
-        else if (a === 4 && !this.rev && (!W.run || (S.g < 1 && !fit((me.d + 1) & 7, 0) && !fit((me.d + 7) & 7, 0))))
-          this.rev = 1;
-        if (this.rev) {
-          d = (W.d + 4) & 7;
-          const t = ((d - me.d + 12) % 8) - 4;
-          d = (me.d + Math.sign(t) * min(1, abs(t)) + 8) & 7;
-          rev = 1;
-          if (!fit(d, 1)) {
-            d = me.d;
-            if (!fit(d, 1)) {
-              S.g = 0;
-              this.nextStep = now + 90;
-              return;
-            }
-          }
-        } else {
-          const s = e === -4 ? this.uSide || (this.uSide = fit((me.d + 1) & 7, 0) ? 1 : -1) : Math.sign(e);
-          if (a < 4) this.uSide = 0;
-          const st = min(a, two),
-            C = [me.d + s * st];
-          if (st === 2) C.push(me.d + s);
-          if (a === 0) C.push(me.d + 1, me.d - 1);
-          else C.push(me.d);
-          const g = C.map((q) => (q + 8) & 7).find((q) => fit(q, 0));
-          if (g === undefined) {
-            const k = S.g / V.up;
-            if (k > 0.55 && now > (this.crT || 0)) {
-              this.crT = now + 900;
-              this.r.shake = max(this.r.shake, 8 * k);
-              this.send({ t: 'walk', d: me.d, r: 1, s: ++this.seq });
-              this.pend++;
-              S.g = 0;
-              this.nextStep = now + 260;
-              return;
-            }
+        const q = vehSteer(V, fit, me.d, W, S);
+        if (q?.hit) {
+          const k = S.g / V.up;
+          if (k > 0.55 && now > (this.crT || 0)) {
+            this.crT = now + 900;
+            this.r.shake = max(this.r.shake, 8 * k);
+            this.send({ t: 'walk', d: me.d, r: 1, s: ++this.seq });
+            this.pend++;
             S.g = 0;
-            if (a >= 2 && fit(me.d, 1)) {
-              d = me.d;
-              rev = 1;
-            } else {
-              this.nextStep = now + 90;
-              return;
-            }
-          } else d = g;
+            this.nextStep = now + 260;
+            return;
+          }
+          S.g = 0;
         }
+        if (!q || (q.hit && !q.rev)) {
+          S.g = 0;
+          this.nextStep = now + 90;
+          return;
+        }
+        if (q.spin) {
+          S.g = 0;
+          me.d = q.d;
+          this.nextStep = now + SPIN;
+          this.pend++;
+          this.send({ t: 'walk', d: q.d, z: 1, s: ++this.seq });
+          return;
+        }
+        d = q.d;
+        rev = q.rev;
       }
       if (d !== me.d && S.g > V.up * 0.75 && now > (this.skT || 0) && !V.water && !V.fly) {
         this.skT = now + 520;

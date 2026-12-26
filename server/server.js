@@ -10,9 +10,10 @@ import { fileURLToPath } from 'node:url';
 import { WebSocketServer } from 'ws';
 import { World } from '../public/shared/engine/world.js';
 import { VERSION } from '../public/shared/const.js';
-import { Accounts } from './accounts.js';
+import { Accounts, untilText } from './accounts.js';
 import { Moderation, MOD_HELP } from './moderation.js';
 import { Store } from './storage.js';
+import { addressOf, shortIp, Limiter, Lines } from './address.js';
 
 const DIR = path.dirname(fileURLToPath(import.meta.url)),
   ROOT = path.join(DIR, '..', 'public');
@@ -55,7 +56,10 @@ const save = async (why = 'automatico') => {
   }
 };
 world.onSave = () => save('comando');
-const mod = new Moderation(accounts, world, log);
+const lines = new Lines(path.join(DATA, 'linee.json')),
+  // da dove ogni account è già entrato con la password giusta: chi prova a indovinarla da fuori non chiude fuori il proprietario
+  homes = new Map(),
+  mod = new Moderation(accounts, world, log, lines, homes);
 world.moderate = (cmd, args, by) => mod.run(cmd, args, by);
 world.onReport = (r) => log(`Segnalazione ${r.id}: ${r.by} (${r.ba}) segnala ${r.who} (${r.wa}): ${r.why}`);
 let slow = 0;
@@ -84,6 +88,13 @@ const TYPES = {
   '.txt': 'text/plain; charset=utf-8',
   '.svg': 'image/svg+xml',
   '.png': 'image/png',
+};
+// La pagina carica solo file suoi e non si può mettere dentro un altro sito. Si collega invece dove vuole chi gioca: il server è una sua scelta
+const GUARD = {
+  'content-security-policy':
+    "default-src 'self'; img-src 'self' data:; connect-src 'self' ws: wss:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'self'",
+  'referrer-policy': 'no-referrer',
+  'x-frame-options': 'SAMEORIGIN',
 };
 // i file del gioco stanno in memoria, già compressi: pesano un quarto e la linea di casa ringrazia
 const packs = new Map();
@@ -129,6 +140,7 @@ const server = http.createServer((q, r) => {
         'x-content-type-options': 'nosniff',
         etag,
         vary: 'accept-encoding',
+        ...(type.startsWith('text/html') ? GUARD : {}),
       };
     // il browser chiede sempre se il file è cambiato, ma se non lo è non lo riscarica
     if (q.headers['if-none-match'] === etag) {
@@ -146,22 +158,30 @@ const server = http.createServer((q, r) => {
 });
 
 // --- websocket ----------------------------------------------------------------------------------------------
-const wss = new WebSocketServer({ server, path: '/ws', maxPayload: 16 * 1024, perMessageDeflate: { threshold: 1024 } }),
-  perIp = new Map(),
-  tries = new Map();
-// dietro a un tunnel l'indirizzo vero arriva nell'intestazione, ma ci fidiamo solo se il collegamento è locale
-const ipOf = (q) => {
-  const a = q.socket.remoteAddress || '?',
-    loc = /^(::1|127\.|::ffff:127\.)/.test(a);
-  return (
-    (loc &&
-      (q.headers['cf-connecting-ip'] ||
-        String(q.headers['x-forwarded-for'] || '')
-          .split(',')[0]
-          .trim())) ||
-    a
-  );
+// origins: da quali siti può arrivare il gioco. Vuoto = da ovunque, perché la pagina può stare su GitHub o su un altro indirizzo
+const knownSite = (q) => {
+  const L = conf.origins || [],
+    o = q.headers.origin;
+  if (!L.length || !o) return true;
+  try {
+    return new URL(o).host === q.headers.host || L.includes(o);
+  } catch {
+    return false;
+  }
 };
+const wss = new WebSocketServer({
+    server,
+    path: '/ws',
+    maxPayload: 16 * 1024,
+    perMessageDeflate: { threshold: 1024 },
+    verifyClient: ({ req }) => knownSite(req),
+  }),
+  perIp = new Map(),
+  MIN = 60000,
+  // tentativi per linea; password sbagliate per account, da linee che non sono la sua; account nuovi per linea
+  tries = new Limiter(10, MIN),
+  misses = new Limiter(20, 15 * MIN),
+  births = new Limiter(conf.newPerIp || Infinity, 24 * 60 * MIN);
 // un client di un'altra versione potrebbe avere una mappa diversa: lo si ferma sulla porta e gli si dice che cosa fare
 const newer = (a, b) => {
   const [x, y] = [a, b].map((v) => v.split(/[.-]/).map((n) => parseInt(n, 10) || 0));
@@ -175,8 +195,14 @@ const wrongVersion = (v) => {
     : `Il server è alla versione ${VERSION}, il tuo client ${c ? `alla ${c}` : 'è più vecchio'}. Ricarica la pagina con Ctrl+F5.`;
 };
 wss.on('connection', (ws, req) => {
-  const ip = ipOf(req),
+  const ip = addressOf(req),
+    shut = lines.of(ip),
     n = (perIp.get(ip) || 0) + 1;
+  if (shut) {
+    ws.send(JSON.stringify([{ t: 'err', k: 'ban', x: `Da questa linea non si può entrare ${untilText(shut)}.` }]));
+    ws.close();
+    return;
+  }
   if (n > conf.maxPerIp || wss.clients.size > conf.maxPlayers + 20) {
     ws.send(JSON.stringify([{ t: 'err', k: 'full', x: 'Troppi collegamenti: riprova più tardi.' }]));
     ws.close();
@@ -201,20 +227,36 @@ wss.on('connection', (ws, req) => {
   }, 20000);
   const enter = async (m, now) => {
     if (m.v !== VERSION) return fail(wrongVersion(m.v), 'ver');
-    const k = tries.get(ip) || { n: 0, t: now };
-    if (now - k.t > 60000) {
-      k.n = 0;
-      k.t = now;
-    }
-    tries.set(ip, k);
-    if (++k.n > 10) return fail('Troppi tentativi: aspetta un minuto.', 'full');
-    const r = await accounts.login(String(m.u || ''), String(m.p || ''), conf.autoAccounts, !!m.nw);
+    if (tries.add(ip, 1, now) > 10) return fail('Troppi tentativi: aspetta un minuto.', 'full');
+    const u = String(m.u || '')
+        .trim()
+        .toLowerCase()
+        .slice(0, 40),
+      home = homes.get(u)?.has(ip);
+    if (!home && misses.full(u, now))
+      return fail('Troppi tentativi su questo account: riprova fra un quarto d’ora.', 'full');
+    const r = await accounts.login(
+      u,
+      String(m.p || ''),
+      conf.autoAccounts,
+      !!m.nw,
+      ip === 'locale' || !births.full(ip),
+    );
+    if (r.bad && !home) misses.add(u);
     if (ws.readyState !== 1) return;
     if (r.err) return fail(r.err, r.k);
     // chi rientra dopo una caduta ha ancora il personaggio nel mondo: non conta come uno in più
     const others = [...world.sessions].filter((q) => q.mob && q.acct !== r.name).length;
     if (others >= conf.maxPlayers && !r.admin) return fail('Il server è pieno.', 'full');
-    k.n = 0;
+    // un accesso riuscito non conta come tentativo, ma non cancella quelli sbagliati
+    tries.add(ip, -1);
+    if (r.isNew) births.add(ip);
+    // l'ultima linea usata sta in fondo; se ne ricordano poche
+    const H = homes.get(r.name) || new Set();
+    H.delete(ip);
+    H.add(ip);
+    if (H.size > 8) H.delete(H.values().next().value);
+    homes.set(r.name, H);
     clearTimeout(idle);
     s = world.connect(
       (l) => {
@@ -222,10 +264,10 @@ wss.on('connection', (ws, req) => {
         if (ws.bufferedAmount > 4e6) return ws.terminate();
         ws.send(JSON.stringify(l));
       },
-      { mute: r.mute || null, tmp: r.tmp, drop: () => setTimeout(() => ws.close(), 200) },
+      { ip, mute: r.mute || null, tmp: r.tmp, drop: () => setTimeout(() => ws.close(), 200) },
     );
     world.accountReady(s, r.name, r.admin || conf.world.admins?.includes(r.name));
-    log(`${r.isNew ? 'Nuovo account' : 'Accesso'}: ${r.name} (${ip})`);
+    log(`${r.isNew ? 'Nuovo account' : 'Accesso'}: ${r.name} (${shortIp(ip)})`);
   };
   let wrong = 0,
     changing = false;
@@ -306,7 +348,7 @@ const beat = setInterval(() => {
     ws.alive = false;
     ws.ping();
   }
-  for (const [ip, k] of tries) if (Date.now() - k.t > 60000) tries.delete(ip);
+  for (const L of [tries, misses, births]) L.sweep();
 }, 15000);
 server.on('error', (e) => {
   console.error(
@@ -321,7 +363,7 @@ server.listen(PORT, conf.host, () => {
   for (const l of Object.values(os.networkInterfaces()).flat())
     if (l.family === 'IPv4' && !l.internal) console.log(`  Nella tua rete:    http://${l.address}:${p}`);
   console.log(
-    '\n  Comandi: chi, annuncia <testo>, admin <account>, blocca, sblocca, silenzia, voce, puniti, segnalazioni, password <nome>, salva, esci\n',
+    '\n  Comandi: chi, annuncia <testo>, admin <account>, blocca, sblocca, silenzia, voce, bloccalinea, sbloccalinea, puniti, segnalazioni, password <nome>, salva, esci\n',
   );
 });
 

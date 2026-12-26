@@ -60,8 +60,12 @@ export class Player {
   see(f, a) {
     return this.p.evaluate(`(${f})(window.__game, ${JSON.stringify(a ?? null)})`);
   }
-  until(f, a) {
-    return this.p.waitForFunction(`(${f})(window.__game, ${JSON.stringify(a ?? null)})`);
+  // aspetta che una condizione sia vera. Non si usa waitForFunction, che passa da eval: la pagina lo vieta, e deve restare vietato
+  async until(f, a, ms = 30000) {
+    for (const end = Date.now() + ms; ; await wait(60)) {
+      if (await this.see(f, a)) return true;
+      if (Date.now() > end) throw Error(`Attesa scaduta: ${f}`);
+    }
   }
   // un comando in chat, dalla porta principale e senza passare dalla tastiera
   async say(x) {

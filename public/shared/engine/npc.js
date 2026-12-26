@@ -5,7 +5,7 @@ import { SKILLS } from '../skills.js';
 import { SPELLS, SPELL_IDS } from '../spells.js';
 import { MOBS } from '../mobs.js';
 import { CITIES } from '../map.js';
-import { resaleCap } from './economy.js';
+import { resaleCap, craftCost, MEMBER } from './economy.js';
 
 const W = (k) =>
   Object.values(ITEMS)
@@ -273,6 +273,7 @@ export const SHOPS = {
   },
 };
 const toCity = (i) => (i === 4 ? 'al Covo dei Senza Nome' : `${/^A/.test(CITIES[i].n) ? 'ad' : 'a'} ${CITIES[i].n}`);
+const BULKY = 60; // pezzi non impilabili per volta: riempiono lo zaino
 const PETS = { strider: 700, strider2: 2400, mule: 650, dog: 170, cat: 132 };
 export const BARKS = [
   'Hai sentito? Un’altra IA è impazzita alla Fabbrica Omega.',
@@ -536,11 +537,13 @@ const M = {
   extraMenu(m, v) {
     const L = [];
     if (v.vt === 'fisher') L.push(['boats', 'Barche']);
+    if (v.vt === 'fisher' && this.sellVehs(m, v).length) L.push(['bsell', 'Vendi una barca']);
     if (v.vt === 'fence') L.push(['clean', 'Ripulisci un veicolo rubato']);
     return L;
   },
   extraPick(m, v, k) {
     if (k === 'boats') this.catalog(m, 1);
+    else if (k === 'bsell') this.sellVehGump(m, v);
     else if (k === 'clean') this.cleanVeh(m, v);
     else return false;
     return true;
@@ -674,8 +677,11 @@ const M = {
       } else {
         const S = st[k];
         if (!S) continue;
-        const q = Math.min(n, S.n);
+        // quello che non si impila si consegna un pezzo alla volta: c'è un limite, e si paga solo ciò che si riceve
+        const max = ITEMS[k].st ? 999 : BULKY,
+          q = Math.min(n, S.n, max);
         if (!q) continue;
+        if (n > max && S.n > max) this.say(v, `Più di ${max} pezzi per volta non te li posso dare.`);
         tot += q * this.price(k);
         ok.push([k, q]);
       }
@@ -685,7 +691,7 @@ const M = {
     for (const [t, n, o] of ok) {
       if (st[t] && !o) st[t].n -= n;
       if (ITEMS[t].st) this.give(m, t, n, o || {});
-      else for (let i = 0; i < Math.min(n, 60); i++) this.give(m, t, 1, o || {});
+      else for (let i = 0; i < n; i++) this.give(m, t, 1, o || {});
     }
     {
       const R = m.reg || (m.reg = {}),
@@ -700,11 +706,18 @@ const M = {
     }
     this.snd(m, 'coins');
   },
+  // quota per chi è iscritto alla corporazione del mercante: un decimo in più, ma mai tanto da guadagnare
+  // su un pezzo fatto con materiali comprati, che un iscritto paga meno degli altri
+  guildShare(it, p) {
+    const c = it.m || it.mg ? Infinity : craftCost(it.t, it.t === 'shard' ? it.sp : null);
+    return Math.max(0, Math.min(p * 0.1, c * MEMBER - p));
+  },
   sellItems(m, id, l) {
     const v = this.mobs.get(id);
     if (!v || !v.vendor || v.vendor === 'player' || dist(m, v) > 8 || m.dead || !Array.isArray(l)) return;
     const S = SHOPS[v.vt || v.vendor];
-    let tot = 0;
+    let tot = 0,
+      share = 0;
     for (const [i, c] of l.slice(0, 60)) {
       const it = this.items.get(i);
       if (
@@ -719,10 +732,13 @@ const M = {
         continue;
       const n = clamp(Math.floor(+c || 0), 0, it.n);
       if (!n) continue;
-      tot += n * this.sellPrice(it);
+      const p = this.sellPrice(it);
+      tot += n * p;
+      share += n * this.guildShare(it, p);
       it.n -= n;
       this.itemChanged(it);
     }
+    this.share = Math.floor(share + 1e-9);
     if (tot) {
       this.payout(m, tot);
       this.say(v, `Ecco ${tot} crediti.`);
@@ -915,6 +931,10 @@ const M = {
       },
       (k) => {
         const g = this.map.gates.find((q) => String(q.city) === k);
+        // tutto si ricontrolla adesso: fra l'apertura e la scelta può essere passato del tempo
+        if (this.isCrim(m)) return this.sys(m, 'Sei ricercato: il portale non risponde.');
+        if (this.parcelStop(m)) return;
+        if (g && this.isRed(m) && CITIES[g.city].guard) return this.sys(m, 'Lì ti aspettano. Il portale non si apre.');
         if (!g || cheb(m.x, m.y, x, y) > 2 || (this.now - (m.lastFight || 0) < 10000 && !m.dead))
           return this.sys(m, 'Non puoi usare il portale adesso.');
         this.fx('tele', { x: m.x, y: m.y });

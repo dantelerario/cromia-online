@@ -2,7 +2,7 @@
 import { banText, untilText } from './accounts.js';
 
 export const MOD_HELP =
-  'blocca <nome> [durata] [motivo], sblocca <nome>, silenzia <nome> [durata], voce <nome>, puniti, segnalazioni, password <nome>. Durata: 30, 2h, 7g. Il nome è quello del personaggio o dell’account; @nome indica sempre l’account';
+  'blocca <nome> [durata] [motivo], sblocca <nome>, silenzia <nome> [durata], voce <nome>, bloccalinea <nome> [durata], sbloccalinea <nome>, puniti, segnalazioni, password <nome>. Durata: 30, 2h, 7g. Il nome è quello del personaggio o dell’account; @nome indica sempre l’account';
 const MUTE_MIN = 60;
 const span = (x) => {
   const q = /^(\d{1,6})(m|h|g)?$/i.exec(x || '');
@@ -10,10 +10,13 @@ const span = (x) => {
 };
 
 export class Moderation {
-  constructor(accounts, world, log) {
+  // lines: linee chiuse. homes: account → linee da cui è entrato, l'ultima in fondo
+  constructor(accounts, world, log, lines = null, homes = new Map()) {
     this.accounts = accounts;
     this.world = world;
     this.log = log;
+    this.lines = lines;
+    this.homes = homes;
   }
   // di chi si parla: prende il nome più lungo che torna, perché i personaggi possono avere degli spazi
   who(a) {
@@ -52,7 +55,8 @@ export class Moderation {
   run(cmd, args, by) {
     if (cmd === 'puniti') return this.list();
     if (cmd === 'segnalazioni') return this.world.reportText();
-    if (!['blocca', 'sblocca', 'silenzia', 'voce', 'password'].includes(cmd)) return null;
+    if (!['blocca', 'sblocca', 'silenzia', 'voce', 'password', 'bloccalinea', 'sbloccalinea'].includes(cmd))
+      return null;
     const w = this.who(args);
     if (w.err) return w.err;
     const A = this.accounts,
@@ -73,6 +77,12 @@ export class Moderation {
       if (had) this.log(`${w.k} può di nuovo parlare, per decisione di ${by}.`);
       return had ? `${w.n} può di nuovo parlare.` : `${w.n} non era silenziato.`;
     }
+    if (cmd === 'sbloccalinea') {
+      const had = this.lines?.free(w.k);
+      if (had) this.log(`Linea di ${w.k} riaperta da ${by}.`);
+      return had ? `La linea di ${w.n} è di nuovo aperta.` : `La linea di ${w.n} non era bloccata.`;
+    }
+    if (cmd === 'bloccalinea') return this.shutLine(w, min, by);
     if (cmd === 'password') {
       if (w.admin && by !== 'console')
         return `${w.n} è un amministratore: la sua password si reimposta solo dalla console del server.`;
@@ -99,8 +109,22 @@ export class Moderation {
     this.log(`${w.k} bloccato ${untilText(p)} da ${by}.${why ? ` Motivo: ${why}.` : ''}`);
     return `${w.n} è bloccato ${untilText(p)}.`;
   }
+  // chiude la linea da cui è entrato l'account: serve contro chi, bloccato, ne registra un altro
+  shutLine(w, min, by) {
+    const ip = [...(this.homes.get(w.k) || [])].at(-1),
+      on = (s) => s.ip && s.ip === ip;
+    if (!ip) return `Non so da dove entra ${w.n}: deve essersi collegato da quando il server è acceso.`;
+    if (ip === 'locale' || ip === '?') return `${w.n} gioca dal computer del server: quella linea non si chiude.`;
+    if (w.admin || [...this.world.sessions].some((s) => on(s) && s.admin))
+      return `Dalla linea di ${w.n} entra anche un amministratore: non si può chiudere.`;
+    const p = this.lines.block(ip, w.k, min, by),
+      x = `Da questa linea non si può entrare ${untilText(p)}.`;
+    for (const k of new Set([...this.world.sessions].filter(on).map((s) => s.acct))) this.kick(k, x);
+    this.log(`Linea di ${w.k} bloccata ${untilText(p)} da ${by}.`);
+    return `La linea di ${w.n} è bloccata ${untilText(p)}. Chi abita con lui non può entrare: usalo solo se il blocco dell’account non basta.`;
+  }
   list() {
-    const l = [];
+    const l = this.lines?.text() || [];
     for (const k of Object.keys(this.accounts.d))
       for (const [q, t] of [
         ['ban', 'bloccato'],

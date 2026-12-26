@@ -31,11 +31,29 @@ export function vehTiles(V, x, y, d, rev) {
 export function vehBody(V, x, y, d) { if (V.kind === 'moto' || !V.trunk) return [[x, y]]; const fx = DX[d], fy = DY[d], L = [[x, y], [x + fx, y + fy], [x - fx, y - fy]]; if (d & 1) L.push([x + fx, y], [x, y + fy], [x - fx, y], [x, y - fy]); else L.push([x - fy, y + fx], [x + fy, y - fx], [x + fx - fy, y + fy + fx], [x + fx + fy, y + fy - fx], [x - fx - fy, y - fy + fx], [x - fx + fy, y - fy - fx]); return L; }
 // il terreno regge questo mezzo?
 export const vehGround = (V, g) => (V.water ? isWater(g) : true);
-// si può passare in (x, y)? solid(x, y): ostacoli di terra. Se si è già incastrati basta che sia libero il centro, così se ne esce sempre
+// si può passare in (x, y)? solid(x, y): ostacoli di terra.
+// Se si è già incastrati, o non c'è una sola direzione in cui andare avanti, basta che sia libero il centro: così se ne esce sempre
 export function vehFits(V, map, solid, x, y, d, rev, from) {
   const bad = (a, b) => (V.water ? !isWater(map.g(a, b)) || !!map.s(a, b) : solid(a, b)); if (bad(x, y)) return false; const T = vehTiles(V, x, y, d, rev); if (!T.some(([a, b]) => bad(a, b))) return true;
-  return !!from && vehTiles(V, from[0], from[1], d, rev).some(([a, b]) => bad(a, b)) && !(d & 1 && (bad(x, from[1]) || bad(from[0], y)));
+  if (!from || (d & 1 && (bad(x, from[1]) || bad(from[0], y)))) return false; const tight = (a, b, k, r) => vehTiles(V, a, b, k, r).some(([i, j]) => bad(i, j));
+  return tight(from[0], from[1], d, rev) || ![0, 1, 2, 3, 4, 5, 6, 7].some((k) => !tight(from[0] + DX[k], from[1] + DY[k], k));
 }
+// Che cosa fa chi guida tenendo una direzione: la usano il client per muoversi e il server per sapere se da un posto si riesce a partire.
+// dir: dove guarda il muso; W = { d, run } direzione tenuta; S = { g marcia, rev, side } stato di chi guida; fit(d, rev) dice se il passo ci sta.
+// Restituisce { d, rev }; { hit, d, rev } se davanti è chiuso (rev: per girare serve un passo indietro); null se non si muove.
+// { d, spin }: non c'è posto né avanti né indietro, ad esempio fra due lampioni, e ci si gira a piccole manovre senza spostarsi: così non si resta mai chiusi
+export function vehSteer(V, fit, dir, W, S) {
+  const e = ((W.d - dir + 12) % 8) - 4, a = Math.abs(e), two = !V.cab && !V.trunk && S.g < V.up * 0.4 ? 2 : 1, L = (dir + 7) & 7, R = (dir + 1) & 7,
+    spin = () => (a && S.g < 1 ? { d: (dir + (e === -4 ? S.side || 1 : Math.sign(e)) + 8) & 7, rev: 0, spin: 1 } : null);
+  if (a < 3) S.rev = 0; else if (a === 4 && !S.rev && (!W.run || (S.g < 1 && !fit(R, 0) && !fit(L, 0)))) S.rev = 1;
+  if (S.rev) { const t = ((((W.d + 4) & 7) - dir + 12) % 8) - 4, d = (dir + Math.sign(t) * Math.min(1, Math.abs(t)) + 8) & 7; return fit(d, 1) ? { d, rev: 1 } : fit(dir, 1) ? { d: dir, rev: 1 } : spin(); }
+  const s = e === -4 ? S.side || (S.side = fit(R, 0) ? 1 : -1) : Math.sign(e); if (a < 4) S.side = 0;
+  const st = Math.min(a, two), C = [dir + s * st]; if (st === 2) C.push(dir + s); if (a === 0) C.push(R, L); else C.push(dir);
+  const d = C.map((q) => (q + 8) & 7).find((q) => fit(q, 0)); if (d !== undefined) return { d, rev: 0 }; const back = a >= 2 && fit(dir, 1);
+  return (!back && spin()) || { hit: 1, d: dir, rev: back ? 1 : 0 };
+}
+// quanto dura un ottavo di giro sul posto
+export const SPIN = 240;
 // passo di marcia: quanto dura questa casella. S = { g marcia, t istante previsto della prossima, d direzione }
 export function vehPace(V, S, now, d, ground, o = {}) {
   const late = now - (S.t || 0); if (late > 170) S.g = Math.max(0, (S.g || 0) - Math.floor(late / 45)); if (S.d !== undefined && S.d !== d) S.g *= V.turn; S.d = d; const top = o.rev ? V.up * 0.3 : o.slow ? V.up * 0.3 : V.up; S.g = S.g > top ? Math.max(top, S.g - 1.5) : Math.min(top, (S.g || 0) + 1);

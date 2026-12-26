@@ -35,18 +35,24 @@ export function recipeCost(r) {
   if (!cost) build();
   return matsOf(r);
 }
-// Il massimo che un mercante paga un oggetto comune: meno dei materiali che ci vogliono.
-// Il margine tiene conto dello sconto da cliente abituale e, per i pezzi che possono riuscire eccezionali, del loro 30% in più.
+// Quanto paga i materiali chi ha tutti gli sconti: il 5% da cliente abituale e poi il 10% da iscritto alla corporazione
+export const BEST = 0.95 * 0.9;
+// Quello che un iscritto può incassare per un pezzo, quota compresa: poco meno di quanto gli sono costati i materiali
+export const MEMBER = 0.85;
+const recipesOf = (t, spell) => Object.values(RECIPES).filter((r) => r.out === t && (!spell || r.spell === spell));
+// Materiali comprati per un pezzo, con la ricetta più conveniente. Infinito se non si fabbrica
+export const craftCost = (t, spell) => Math.min(Infinity, ...recipesOf(t, spell).map(recipeCost));
+// Il massimo che un mercante paga un oggetto comune: meno dei materiali che ci vogliono, anche a chi li compra con tutti gli sconti.
+// I pezzi che possono riuscire eccezionali valgono il 30% in più: per loro il margine è più largo.
 const caps = new Map();
 export function resaleCap(t, spell) {
   const key = spell ? `${t}:${spell}` : t;
   if (caps.has(key)) return caps.get(key);
-  const L = Object.values(RECIPES).filter((r) => r.out === t && (!spell || r.spell === spell));
   let cap = Infinity;
-  for (const r of L) {
+  for (const r of recipesOf(t, spell)) {
     const T = ITEMS[r.out],
       fine = r.ex && (T.wp || T.ar || T.cloth || T.furn);
-    cap = Math.min(cap, recipeCost(r) * (fine ? 0.7 : 0.9));
+    cap = Math.min(cap, recipeCost(r) * (fine ? 0.65 : 0.84));
   }
   caps.set(key, cap);
   return cap;
