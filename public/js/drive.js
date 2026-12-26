@@ -1,7 +1,7 @@
 // Guida, vista dal client: previsione dei passi, sterzata, inerzia, fari, polvere, cruscotto, motore e autoradio.
 import { DX, DY, MAP_W } from '../shared/const.js';
 import { G } from '../shared/map.js';
-import { VEH, SPIN, vehBody, vehFits, vehPace, vehSteer } from '../shared/vehicles.js';
+import { VEH, SPIN, vehBody, vehFitter, vehPace, vehSteer } from '../shared/vehicles.js';
 import { slide } from './motion.js';
 import { store } from './store.js';
 
@@ -52,11 +52,7 @@ export const DRIVE = {
     if (this.pend > 14 || this.st.para > 0) return;
     const W = this.wish(),
       solid = (a, b) => this.map.blocked(a, b) || !!this.solidItem(a, b) || this.vehTile(a, b),
-      fit = (d, rev) =>
-        vehFits(V, this.map, solid, me.x + DX[rev ? (d + 4) & 7 : d], me.y + DY[rev ? (d + 4) & 7 : d], d, rev, [
-          me.x,
-          me.y,
-        ]);
+      fit = (d, rev, o) => vehFitter(V, this.map, solid, me.x, me.y)(d, rev, o);
     if (now - this.nextStep > 140) this.nextStep = now;
     for (let n = 0; n < 4 && now >= this.nextStep; n++) {
       let d = me.d,
@@ -64,7 +60,7 @@ export const DRIVE = {
         slow = false;
       if (now - (S.t || 0) > 260) S.g = 0;
       if (!W) {
-        S.rev = 0;
+        S.rev = S.back = 0;
         if (S.g > V.up * 0.3 && this.coast > 0 && fit(d, 0)) {
           this.coast--;
           slow = true;

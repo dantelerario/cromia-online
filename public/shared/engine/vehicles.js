@@ -1,6 +1,18 @@
 // Moto, auto e barche: guida, ingombri, ricarica, bagagliaio, passeggeri, garage, pilota automatico, furti.
 import { MAP_W, DX, DY, NOTO, VIEW, dist, cheb, rnd, chance, pick, clamp, dirTo, OVER_W } from '../const.js';
-import { VEH, SPIN, VEH_IDS, PARKED, vehTiles, vehBody, vehFits, vehPace, vehFloor, vehSteer } from '../vehicles.js';
+import {
+  VEH,
+  SPIN,
+  VEH_IDS,
+  PARKED,
+  vehTiles,
+  vehBody,
+  vehFits,
+  vehFitter,
+  vehPace,
+  vehFloor,
+  vehSteer,
+} from '../vehicles.js';
 import { MOBS } from '../mobs.js';
 import { isWater } from '../map.js';
 import { carColors } from '../carpaint.js';
@@ -53,24 +65,24 @@ const M = {
   // 2: basta tenere una direzione; 1: ci vuole qualche manovra; 0: non se ne esce
   vehRoom(V, x, y, d, quick) {
     const solid = (a, b) => this.vehSolid(a, b),
-      // [x, y, muso, retromarcia, lato della curva a U]: il passo che farebbe chi tiene la direzione w
-      go = ([X, Y, D, r, z], w) => {
-        const S = { g: 0, rev: r, side: z },
+      // [x, y, muso, retromarcia, lato della curva a U, manovra]: il passo che farebbe chi tiene la direzione w
+      go = ([X, Y, D, r, z, n], w) => {
+        const S = { g: 0, rev: r, side: z, back: n },
           k = (e, rev) => (rev ? (e + 4) & 7 : e),
-          // senza dire da dove si viene: le eccezioni per chi è incastrato qui non valgono, il posto dev'essere libero davvero
-          fit = (e, rev) => vehFits(V, this.map, solid, X + DX[k(e, rev)], Y + DY[k(e, rev)], e, rev),
+          // le eccezioni per chi è incastrato qui non valgono: il posto dev'essere libero davvero
+          fit = vehFitter(V, this.map, solid, X, Y, true),
           q = vehSteer(V, fit, D, { d: w, run: 1 }, S);
         // girarsi sul posto non conta: un mezzo nuovo si consegna dove non serve
         if (!q || q.spin || (q.hit && !q.rev)) return null;
         const m = k(q.d, q.rev);
-        return [X + DX[m], Y + DY[m], q.d, S.rev | 0, S.side | 0];
+        return [X + DX[m], Y + DY[m], q.d, S.rev | 0, S.side | 0, S.back | 0];
       },
       far = (p) => cheb(p[0], p[1], x, y);
     for (let w = 0; w < 8; w++)
-      for (let p = [x, y, d, 0, 0], i = 0; p && i < 40; i++, p = go(p, w)) if (far(p) >= LEAVE) return 2;
+      for (let p = [x, y, d, 0, 0, 0], i = 0; p && i < 40; i++, p = go(p, w)) if (far(p) >= LEAVE) return 2;
     if (quick) return 0;
     const seen = new Set(),
-      Q = [[x, y, d, 0, 0]];
+      Q = [[x, y, d, 0, 0, 0]];
     for (let i = 0; i < Q.length && i < 1500; i++)
       for (let w = 0; w < 8; w++) {
         const p = go(Q[i], w),

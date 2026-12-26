@@ -38,8 +38,18 @@ export function vehFits(V, map, solid, x, y, d, rev, from) {
   if (!from || (d & 1 && (bad(x, from[1]) || bad(from[0], y)))) return false; const tight = (a, b, k, r) => vehTiles(V, a, b, k, r).some(([i, j]) => bad(i, j));
   return tight(from[0], from[1], d, rev) || ![0, 1, 2, 3, 4, 5, 6, 7].some((k) => !tight(from[0] + DX[k], from[1] + DY[k], k));
 }
+// Il passo dal punto (x, y): fit(d, rev). Con o = [dx, dy] si chiede di un passo più in là, per guardare avanti; strict toglie le eccezioni per chi è incastrato
+export const vehFitter = (V, map, solid, x, y, strict) => (d, rev, o) => { const m = rev ? (d + 4) & 7 : d, X = x + (o ? o[0] : 0), Y = y + (o ? o[1] : 0); return vehFits(V, map, solid, X + DX[m], Y + DY[m], d, rev, strict || o ? undefined : [x, y]); };
+// Davanti è chiuso: ci si scansa di traverso, una o due caselle, se poi si riesce ad andare avanti di almeno altre due. Restituisce il muso da prendere.
+// Di traverso non si va né avanti né indietro rispetto alla direzione tenuta, e dopo si va sempre avanti: per questo non si può girare in tondo
+function around(fit, dir, w) {
+  const Z = [2, 6].map((z) => [(w + z) & 7, (w + (z === 2 ? 1 : 7)) & 7]).sort((p, q) => turnOf(dir, p[0]) - turnOf(dir, q[0]));
+  for (const [h, n] of Z) for (let k = 1, x = 0, y = 0; k < 3 && fit(h, 0, [x, y]); k++) { x += DX[h]; y += DY[h]; if (fit(n, 0, [x, y]) && [n, w].some((v) => fit(v, 0, [x + DX[n], y + DY[n]]))) return h; }
+  return -1;
+}
+const turnOf = (a, b) => Math.abs(((b - a + 12) % 8) - 4);
 // Che cosa fa chi guida tenendo una direzione: la usano il client per muoversi e il server per sapere se da un posto si riesce a partire.
-// dir: dove guarda il muso; W = { d, run } direzione tenuta; S = { g marcia, rev, side } stato di chi guida; fit(d, rev) dice se il passo ci sta.
+// dir: dove guarda il muso; W = { d, run } direzione tenuta; S = { g marcia, rev, side, back } stato di chi guida; fit(d, rev) dice se il passo ci sta.
 // Restituisce { d, rev }; { hit, d, rev } se davanti è chiuso (rev: per girare serve un passo indietro); null se non si muove.
 // { d, spin }: non c'è posto né avanti né indietro, ad esempio fra due lampioni, e ci si gira a piccole manovre senza spostarsi: così non si resta mai chiusi
 export function vehSteer(V, fit, dir, W, S) {
@@ -48,9 +58,14 @@ export function vehSteer(V, fit, dir, W, S) {
   if (a < 3) S.rev = 0; else if (a === 4 && !S.rev && (!W.run || (S.g < 1 && !fit(R, 0) && !fit(L, 0)))) S.rev = 1;
   if (S.rev) { const t = ((((W.d + 4) & 7) - dir + 12) % 8) - 4, d = (dir + Math.sign(t) * Math.min(1, Math.abs(t)) + 8) & 7; return fit(d, 1) ? { d, rev: 1 } : fit(dir, 1) ? { d: dir, rev: 1 } : spin(); }
   const s = e === -4 ? S.side || (S.side = fit(R, 0) ? 1 : -1) : Math.sign(e); if (a < 4) S.side = 0;
-  const st = Math.min(a, two), C = [dir + s * st]; if (st === 2) C.push(dir + s); if (a === 0) C.push(R, L); else C.push(dir);
-  const d = C.map((q) => (q + 8) & 7).find((q) => fit(q, 0)); if (d !== undefined) return { d, rev: 0 }; const back = a >= 2 && fit(dir, 1);
-  return (!back && spin()) || { hit: 1, d: dir, rev: back ? 1 : 0 };
+  const st = Math.min(a, two), C = [dir + s * st]; if (st === 2) C.push(dir + s); if (a === 0) C.push(R, L);
+  // manovra: si va indietro finché non c'è posto per girare, al massimo cinque caselle, e intanto non si torna avanti; poi ci si gira sul posto
+  if (a < 2 || S.back >> 3 !== W.d) S.back = 0; const nb = S.back & 7; if (a && !nb) C.push(dir);
+  const d = C.map((q) => (q + 8) & 7).find((q) => fit(q, 0)); if (d !== undefined) { S.back = 0; return { d, rev: 0 }; }
+  // un lampione o un'auto ferma proprio dove si va: si passa di lato
+  if (a < 2) { const h = around(fit, dir, W.d); if (h >= 0) { if (turnOf(dir, h) <= two) return { d: h, rev: 0 }; if (S.g < 1) return { d: (dir + Math.sign(((h - dir + 12) % 8) - 4) + 8) & 7, rev: 0, spin: 1 }; } }
+  if (a >= 2 && nb < 5 && fit(dir, 1)) { S.back = (W.d << 3) | (nb + 1); return { hit: nb ? 0 : 1, d: dir, rev: 1 }; }
+  return spin() || { hit: 1, d: dir, rev: 0 };
 }
 // quanto dura un ottavo di giro sul posto
 export const SPIN = 240;

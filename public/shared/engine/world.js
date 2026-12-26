@@ -1784,7 +1784,7 @@ export class World {
         else if (msg.t === 'delchar') this.deleteChar(s, msg.id);
         return;
       }
-      const h = HANDLERS[msg.t];
+      const h = Object.hasOwn(HANDLERS, msg.t) && HANDLERS[msg.t];
       if (h) h(this, m, msg, s);
     } catch (err) {
       this.error('messaggio ' + msg.t, err);
@@ -2063,7 +2063,13 @@ const HANDLERS = {
     const g = s.gumps.get(q.id);
     if (!g) return;
     s.gumps.delete(q.id);
-    if (g.cb) g.cb(q.b, q.v || {});
+    // le finestre si aspettano una voce scritta e campi semplici: quello che arriva storto diventa vuoto
+    const v = {};
+    if (q.v && typeof q.v === 'object')
+      for (const k of Object.keys(q.v).slice(0, 60))
+        v[k] =
+          typeof q.v[k] === 'boolean' ? q.v[k] : ['string', 'number'].includes(typeof q.v[k]) ? String(q.v[k]) : '';
+    if (g.cb) g.cb(['string', 'number'].includes(typeof q.b) ? String(q.b) : '', v);
   },
   lock(w, m, q) {
     const v = clamp(q.v | 0, 0, 2);

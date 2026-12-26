@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { World } from '../public/shared/engine/world.js';
 import { makeWorld, Bot, clearing } from './helpers.js';
-import { VEH, vehFits, vehSteer } from '../public/shared/vehicles.js';
+import { VEH, vehFitter, vehSteer } from '../public/shared/vehicles.js';
 import { ITEMS } from '../public/shared/items.js';
 import { RECIPES, recipeName } from '../public/shared/craft.js';
 import { SHOPS } from '../public/shared/engine/npc.js';
@@ -100,19 +100,24 @@ test('3: guidando non si finisce mai in un punto da cui non si esce', () => {
       if (k0) back.set(k, [...(back.get(k) || []), k0]);
       if (!seen.has(k)) Q.push((seen.set(k, q), k));
     };
-  push([...from, 0, 0]);
+  push([...from, 0, 0, 0]);
   // tutte le pose raggiungibili nel quartiere, tenendo una direzione qualsiasi a ogni passo
   for (let i = 0; i < Q.length; i++) {
-    const [x, y, d, rev, side] = seen.get(Q[i]);
+    const [x, y, d, rev, side, back] = seen.get(Q[i]);
     if (Math.max(Math.abs(x - from[0]), Math.abs(y - from[1])) >= R) continue;
     for (let u = 0; u < 8; u++) {
-      const S = { g: 0, rev, side },
+      const S = { g: 0, rev, side, back },
         dir = (e, r) => (r ? (e + 4) & 7 : e),
-        fit = (e, r) => vehFits(V, w.map, solid, x + DX[dir(e, r)], y + DY[dir(e, r)], e, r, [x, y]),
+        fit = vehFitter(V, w.map, solid, x, y),
         q = vehSteer(V, fit, d, { d: u, run: 1 }, S);
       if (!q || (q.hit && !q.rev)) continue;
       const m = dir(q.d, q.rev);
-      push(q.spin ? [x, y, q.d, S.rev | 0, S.side | 0] : [x + DX[m], y + DY[m], q.d, S.rev | 0, S.side | 0], Q[i]);
+      push(
+        q.spin
+          ? [x, y, q.d, S.rev | 0, S.side | 0, S.back | 0]
+          : [x + DX[m], y + DY[m], q.d, S.rev | 0, S.side | 0, S.back | 0],
+        Q[i],
+      );
     }
   }
   const ok = new Set([Q[0]]);
@@ -126,6 +131,50 @@ test('3: guidando non si finisce mai in un punto da cui non si esce', () => {
     shut.map((q) => q[0]),
     [],
   );
+});
+
+test('3: tenendo una direzione sola i lampioni si scansano e nessuna manovra va avanti e indietro per sempre', () => {
+  const w = makeWorld(),
+    solid = (a, b) => w.vehSolid(a, b),
+    // quanta strada si fa, e se si ripassa dalla stessa posa
+    hold = (V, x, y, d, u, far = 40) => {
+      const S = { g: 0 },
+        seen = new Set(),
+        from = [x, y];
+      for (let i = 0; i < 200; i++) {
+        const k = [x, y, d, S.rev | 0, S.side | 0, S.back | 0].join();
+        if (seen.has(k)) return { loop: k };
+        seen.add(k);
+        const q = vehSteer(V, vehFitter(V, w.map, solid, x, y), d, { d: u, run: 1 }, S);
+        if (!q || (q.hit && !q.rev)) break;
+        d = q.d;
+        if (q.spin) continue;
+        const m = q.rev ? (d + 4) & 7 : d;
+        x += DX[m];
+        y += DY[m];
+        if (Math.max(Math.abs(x - from[0]), Math.abs(y - from[1])) >= far) break;
+      }
+      return { n: Math.max(Math.abs(x - from[0]), Math.abs(y - from[1])) };
+    };
+  // la via dei lampioni a Cromia: uno ogni otto caselle, e un'auto passa solo in mezzo
+  for (const u of [1, 2, 3]) assert.ok(hold(VEH.trottola, 1795, 1173, 2, u).n >= 10, `direzione ${u}`);
+  let n = 0;
+  const loops = [];
+  for (const v of [...w.mobs.values()].filter((o) => o.vt === 'dealer'))
+    for (let a = -48; a <= 48; a += 6)
+      for (let b = -48; b <= 48; b += 6)
+        for (const k of ['trottola', 'lama']) {
+          const x = v.x + a,
+            y = v.y + b,
+            d = (((a + b) / 6) & 3) * 2;
+          if (!vehFitter(VEH[k], w.map, solid, x, y, true)(d, 0)) continue;
+          for (let u = 0; u < 8; u++, n++) {
+            const r = hold(VEH[k], x, y, d, u);
+            if (r.loop) loops.push(`${k} ${x},${y},${d} verso ${u}: ${r.loop}`);
+          }
+        }
+  assert.ok(n > 4000, `${n} prove`);
+  assert.deepEqual(loops, []);
 });
 
 test('3: fra due lampioni ci si gira sul posto, e il server lo permette solo di un ottavo di giro alla volta', () => {
@@ -395,4 +444,51 @@ test('15: un mezzo creato dall’amministratore ha la batteria carica', () => {
   clearing(w, X, Y);
   assert.equal(w.spawnMob('lama', X, Y).fuel, 100);
   assert.equal(w.newVeh('lama', X + 4, Y, 2, { fuel: 30 }).fuel, 30);
+});
+
+test('messaggi malformati non fanno errori e non creano niente', () => {
+  const w = makeWorld();
+  w.quiet();
+  const b = new Bot(w, 'Pasticcione'),
+    m = b.m,
+    bank = [...w.mobs.values()].find((o) => o.vendor === 'banker'),
+    shop = [...w.mobs.values()].find((o) => o.vt === 'provision'),
+    odd = [null, NaN, -1, 1.5, 1e308, 'abc', '__proto__', 'constructor', {}, [], [1], true, 'x'.repeat(500)],
+    sum = () => [...w.items.values()].reduce((a, i) => a + (i.t === 'credit' ? i.n : 0), 0);
+  w.bankPut(m, 5000);
+  const had = sum();
+  for (const v of [bank, shop]) {
+    b.at(v.x, v.y + 1);
+    for (const t of [
+      '__proto__',
+      'constructor',
+      'look',
+      'use',
+      'usetype',
+      'pick',
+      'drop',
+      'equip',
+      'cast',
+      'skill',
+      'lock',
+    ])
+      for (const o of odd) b.send({ t, id: o, k: o, i: o, n: o, sp: o, x: o, y: o, c: o, v: o });
+    for (const t of ['buy', 'sell'])
+      for (const o of odd)
+        for (const l of [o, [o], [[o, o]], [[w.find(m, 'credit').id, o]]]) b.send({ t, id: v.id, l });
+    // ogni finestra con una risposta che non è una voce
+    for (const o of odd)
+      for (const open of [w.contacts, w.marketGump, w.partyMenu, w.arenaGump]) {
+        open.call(w, m);
+        w.flush(b.s);
+        b.send({ t: 'gump', id: b.gumps.at(-1).id, b: o, v: o });
+        open.call(w, m);
+        w.flush(b.s);
+        b.send({ t: 'gump', id: b.gumps.at(-1).id, b: 'ok', v: { t: o, k: o, max: o, n: o } });
+      }
+    w.run(1000);
+  }
+  assert.deepEqual(w.errors, []);
+  assert.ok(sum() <= had, `${had} → ${sum()}`);
+  assert.ok([...w.items.values()].every((i) => Number.isInteger(i.n) && i.n > 0));
 });

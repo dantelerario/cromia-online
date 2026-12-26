@@ -662,10 +662,11 @@ const M = {
   buyItems(m, id, l) {
     const v = this.mobs.get(id);
     if (!v || !v.vendor || v.vendor === 'player' || dist(m, v) > 8 || m.dead || !Array.isArray(l)) return;
+    if (!SHOPS[v.vt || v.vendor]) return;
     const st = this.stockOf(v);
     let tot = 0;
     const ok = [];
-    for (const [k, c] of l.slice(0, 40)) {
+    for (const [k, c] of l.filter(Array.isArray).slice(0, 40)) {
       const n = clamp(Math.floor(+c || 0), 0, 999);
       if (!n) continue;
       if (String(k).startsWith('sp:')) {
@@ -716,9 +717,10 @@ const M = {
     const v = this.mobs.get(id);
     if (!v || !v.vendor || v.vendor === 'player' || dist(m, v) > 8 || m.dead || !Array.isArray(l)) return;
     const S = SHOPS[v.vt || v.vendor];
+    if (!S) return;
     let tot = 0,
       share = 0;
-    for (const [i, c] of l.slice(0, 60)) {
+    for (const [i, c] of l.filter(Array.isArray).slice(0, 60)) {
       const it = this.items.get(i);
       if (
         !it ||

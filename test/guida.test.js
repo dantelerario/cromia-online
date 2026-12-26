@@ -1,4 +1,5 @@
-// I mezzi nel gioco vero: un'auto comprata a Cromia che parte e fa strada, e un furgone che non nasconde chi gli sta dietro.
+// Il gioco vero, visto da chi gioca: un'auto comprata a Cromia che parte e fa strada, un furgone che non nasconde chi gli sta dietro,
+// le frasi che si leggono anche sullo schermo stretto di un telefono.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Server, wait } from './server-kit.js';
@@ -88,4 +89,38 @@ test('un furgone davanti al personaggio diventa trasparente, e torna pieno appen
     await A.until((g, id) => g.r.fades?.['m' + id]?.a < 0.5, v[2]);
     await A.say(`[vai ${v[0] + 2} ${v[1] + 3}`);
     await A.until((g, id) => g.mobs.has(id) && !g.r.fades?.['m' + id], v[2]);
+  }));
+
+test('sul telefono le frasi di chi è vicino al bordo restano dentro lo schermo', (t) =>
+  play(t, async (A, p) => {
+    await p.setViewportSize({ width: 390, height: 780 });
+    await wait(400);
+    const L = await A.see((g) => {
+      const r = g.r,
+        out = [],
+        was = r.oc.fillText,
+        long = ['Una frase abbastanza lunga da uscire', 'dallo schermo di un telefono'],
+        now = performance.now();
+      r.oc.fillText = function (s, x, y) {
+        if (long.includes(s)) out.push([x - this.measureText(s).width / 2, x + this.measureText(s).width / 2, r.cw, x]);
+        return was.call(this, s, x, y);
+      };
+      // una persona al bordo sinistro, una al destro e una in mezzo
+      const m = { ...g.me, say: [{ l: long, c: '#fff', t: now + 9999 }] },
+        pos = r.toScreen;
+      for (const X of [4, r.cw - 4, r.cw / 2]) {
+        g.mobs.set(-1, m);
+        r.toScreen = (x, y) => (r.toScreen.on ? [X, 300] : pos.call(r, x, y));
+        r.toScreen.on = 1;
+        r.overlay(now);
+        g.mobs.delete(-1);
+      }
+      delete r.toScreen;
+      delete r.oc.fillText;
+      return out;
+    });
+    assert.equal(L.length, 6);
+    for (const [a, b, w] of L) assert.ok(a >= 0 && b <= w, `da ${a.toFixed(0)} a ${b.toFixed(0)} su ${w}`);
+    // le due righe di una frase restano allineate fra loro
+    for (const i of [0, 2, 4]) assert.equal(L[i][3], L[i + 1][3]);
   }));
