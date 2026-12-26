@@ -318,3 +318,9 @@ Il motore è uno solo. Sul server decide tutto lui e il client manda soltanto in
 Le regole ricalcano quelle del 1999, con quello che è arrivato subito dopo: mosse delle armi, commesse, legame con gli animali, infestazioni con i loro premi, protezione dei novizi. Restano fuori i dislivelli del terreno e i piani superiori calpestabili (il mondo è piatto, le scale portano ai sotterranei), gli oggetti impilati in altezza dentro le case, un continente separato come le Terre Perdute (le sue creature sono sparse nel nostro) e il backgammon. Le fazioni sono una via di mezzo fra le gilde dell'Ordine e del Caos e quelle venute dopo.
 
 In più ci sono i mezzi a motore, la storia, gli eventi del mondo, gli incarichi, le operazioni, l'arena, il mercato con le aste, la barra rapida, le barre vita sopra le creature e i numeri del danno; barre e numeri si spengono dalle opzioni.
+
+## Licenza
+
+Copyright © 2026 dantelerario. **Tutti i diritti riservati.** Il codice si può leggere, e al gioco si può giocare dal sito o da un server autorizzato; per copiarlo, modificarlo, ridistribuirlo o aprirne un server serve un permesso scritto. Il testo completo è in [LICENSE](LICENSE). I caratteri Chakra Petch restano sotto la SIL Open Font License.
+
+*All rights reserved. This is not open source software: see [LICENSE](LICENSE).*

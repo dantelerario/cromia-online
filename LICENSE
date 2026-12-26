@@ -1,0 +1,65 @@
+CROMIA ONLINE - TUTTI I DIRITTI RISERVATI
+
+Copyright (c) 2026 dantelerario (https://github.com/dantelerario)
+
+Questo repository è pubblico perché il gioco si possa provare e il codice si possa
+leggere. Non è software libero né open source.
+
+1. Che cosa è riservato
+   Tutto il contenuto del repository, salvo i componenti di terzi del punto 6: codice,
+   regole e dati di gioco, testi, trama, nomi, personaggi, mappa, modelli, grafica,
+   musiche, effetti sonori e documentazione.
+
+2. Che cosa è permesso
+   a) Leggere il codice su GitHub e usare le funzioni che le condizioni di servizio di
+      GitHub riconoscono ai suoi utenti sui repository pubblici, nei limiti di quelle
+      condizioni e solo dentro GitHub.
+   b) Giocare dal sito ufficiale del progetto o da un server gestito o autorizzato dal
+      titolare, comprese le copie temporanee che il browser fa per funzionare.
+   c) Ciò che la legge consente comunque, anche senza il permesso del titolare.
+
+3. Che cosa non è permesso senza un'autorizzazione scritta del titolare
+   a) Copiare, modificare, tradurre in un altro linguaggio, distribuire, pubblicare,
+      vendere o concedere ad altri il progetto o una sua parte.
+   b) Far funzionare un server del gioco, pubblico o privato, gratuito o a pagamento.
+   c) Usare nome, trama, personaggi, mappa, modelli, grafica o suoni in altri prodotti.
+   d) Togliere o alterare questo avviso.
+
+4. Estrazione di testo e dati
+   Il titolare riserva espressamente i diritti di riproduzione ed estrazione di testo e
+   dati, compreso l'uso per addestrare sistemi di intelligenza artificiale, ai sensi
+   dell'articolo 4 della direttiva (UE) 2019/790 e delle norme nazionali che la attuano.
+
+5. Autorizzazioni e proposte di modifica
+   Le autorizzazioni si chiedono al titolare aprendo una segnalazione nel repository.
+   Chi propone una modifica dichiara di averne i diritti e concede al titolare, gratis,
+   senza limiti di tempo e di luogo, di usarla, modificarla e distribuirla con il
+   progetto, anche sotto una licenza diversa da questa.
+
+6. Componenti di terzi
+   Restano sotto le rispettive licenze, che questo avviso non modifica:
+   - caratteri Chakra Petch: SIL Open Font License 1.1, in public/fonts/OFL.txt;
+   - ws: MIT; prettier: MIT; playwright-core: Apache 2.0. Non sono nel repository: li
+     scarica npm.
+
+7. Nessuna garanzia
+   Il progetto è fornito così com'è, senza garanzie di alcun tipo. Nei limiti consentiti
+   dalla legge, il titolare non risponde dei danni che derivano dal suo uso.
+
+Fa fede il testo italiano.
+
+------------------------------------------------------------------------------------------
+
+SUMMARY IN ENGLISH
+
+Copyright (c) 2026 dantelerario. All rights reserved.
+
+This is not open source software. You may read the code on GitHub, use the features that
+GitHub's Terms of Service grant to its users on public repositories, and play the game on
+the official site or on a server run or authorised by the copyright holder. Copying,
+modifying, distributing, selling, hosting a game server, or reusing any part of the code,
+text, story, characters, map, models, graphics or sound requires prior written permission.
+Text and data mining rights, including for training AI systems, are expressly reserved
+under Article 4 of Directive (EU) 2019/790. Third-party components keep their own
+licences. The project is provided "as is", without warranty of any kind. The Italian text
+prevails.
