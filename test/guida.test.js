@@ -75,20 +75,17 @@ test('un furgone davanti al personaggio diventa trasparente, e torna pieno appen
     await A.say('[spawn mulo');
     // il più vicino: gli altri sono in mostra dal concessionario
     const van = () =>
-        A.see((g) => {
-          const L = [...g.mobs.values()].filter((m) => m.b.r === 'veh' && m.b.v === 'mulo'),
-            far = (m) => Math.max(Math.abs(m.x - 1790), Math.abs(m.y - 1174)),
-            m = L.sort((a, b) => far(a) - far(b))[0];
-          return m && far(m) < 7 && [m.x, m.y, m.id];
-        }),
-      alpha = (id) => A.see((g, id) => g.r.fades?.['m' + id] ?? 1, id);
+      A.see((g) => {
+        const L = [...g.mobs.values()].filter((m) => m.b.r === 'veh' && m.b.v === 'mulo'),
+          far = (m) => Math.max(Math.abs(m.x - 1790), Math.abs(m.y - 1174)),
+          m = L.sort((a, b) => far(a) - far(b))[0];
+        return m && far(m) < 7 && [m.x, m.y, m.id];
+      });
     let v;
     for (let i = 0; i < 60 && !(v = await van()); i++) await wait(100);
     assert.ok(v, 'furgone creato');
     await A.say(`[vai ${v[0] - 1} ${v[1] - 2}`);
-    await wait(2500);
-    assert.ok((await alpha(v[2])) < 0.5, 'dietro');
+    await A.until((g, id) => g.r.fades?.['m' + id]?.a < 0.5, v[2]);
     await A.say(`[vai ${v[0] + 2} ${v[1] + 3}`);
-    await wait(2500);
-    assert.equal(await alpha(v[2]), 1, 'davanti');
+    await A.until((g, id) => g.mobs.has(id) && !g.r.fades?.['m' + id], v[2]);
   }));

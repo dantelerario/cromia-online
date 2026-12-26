@@ -37,7 +37,8 @@ export class Accounts {
   async login(user, pass, auto, create, mayCreate = true) {
     const k = user.trim().toLowerCase();
     // __proto__ non sarebbe mai salvato davvero: chiunque ci entrerebbe con qualsiasi password
-    if (!/^[a-z0-9_.-]{3,20}$/.test(k) || k === '__proto__') return { k: 'auth', err: 'Account non valido: da 3 a 20 lettere o numeri.' };
+    if (!/^[a-z0-9_.-]{3,20}$/.test(k) || k === '__proto__')
+      return { k: 'auth', err: 'Account non valido: da 3 a 20 lettere o numeri.' };
     if (!fits(pass)) return { k: 'auth', err: SHORT };
     if (!Object.hasOwn(this.d, k)) {
       // a registrazione chiusa la risposta è la stessa di una password sbagliata, e costa lo stesso tempo:

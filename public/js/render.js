@@ -229,8 +229,8 @@ carOf(v, dir, wear, fly = 0) { const key = `car${wear}${v}${dir}${fly ? 'f' : ''
   stars() { const g = this.g, t = g.combat && g.mobs.get(g.combat); return t && t !== g.me && t.vis !== false ? [g.me, t] : [g.me]; }
   // si guarda la colonna in cui sta la persona, come per gli edifici: accanto all'auto la si vede già
   carHides(c, q, m) { const k = Math.floor((this.sx(m.rx + 0.5, m.ry + 0.5) - this.sx(c.x, c.y) + c.h * HW) / 22); if (k < 0 || k >= c.w + c.h) return false; const sl = k < c.w ? c.x + k + c.y + c.h - 1 : c.x + c.w - 1 + c.y + c.h - 1 - (k - c.w); return m.rx + m.ry + 1 < sl + 0.9 && this.sy(m.rx, m.ry) - 10 > this.sy(c.x, c.y) - q.oy; }
-  // la trasparenza cambia a poco a poco
-  fade(k, to) { const F = (this.fades = this.fades || {}), was = F[k] ?? 1; if (was === 1 && to === 1) return 1; const a = was + (to - was) * 0.14; if (to === 1 && a > 0.985) { delete F[k]; return 1; } return (F[k] = a); }
+  // la trasparenza cambia a poco a poco, nello stesso tempo con molti o pochi fotogrammi
+  fade(k, to) { const F = (this.fades = this.fades || {}), t = this.now0, q = F[k]; if (!q && to === 1) return 1; const was = q ? q.a : 1, a = was + (to - was) * (1 - Math.exp(-(q ? t - q.t : 16) / 110)); if (to === 1 && a > 0.985) { delete F[k]; return 1; } F[k] = { a, t }; return a; }
   // un elemento alto davanti al giocatore diventa trasparente
   covers(q, X, Y, s, pd) { if (s + 1 <= pd) return false; const me = this.g.me, mx = this.sx(me.rx, me.ry) - X + q.ox, my = this.sy(me.rx, me.ry) - 10 - Y + q.oy; return mx > 5 && mx < q.w - 5 && my > 0 && my < q.h - 8; }
   // altezza di una roccia: cresce allontanandosi dal bordo, così i monti hanno pendii veri e non nascondono chi ci passa dietro
