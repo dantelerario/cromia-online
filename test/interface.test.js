@@ -120,6 +120,14 @@ test('telefono: pulsanti da dito, niente sovrapposizioni, negozio usabile in ogn
       await p.locator('.shopf .pri').tap();
       await q.until((g, cr) => g.st.cr < cr, cr);
     }
+    // telefono girato con una finestra aperta: rientra tutta nello schermo
+    await shut(q);
+    await p.setViewportSize({ width: 844, height: 390 });
+    await q.see((g) => g.ui.act('help'));
+    await p.setViewportSize({ width: 390, height: 844 });
+    await wait(400);
+    const hb = await p.locator('.win').boundingBox();
+    assert.ok(hb.x >= 0 && hb.x + hb.width <= 390 && hb.y >= 0 && hb.y + hb.height <= 844, JSON.stringify(hb));
     // il riquadro delle prestazioni trova posto in ogni formato
     await shut(q);
     await q.see((g) => g.ui.act('perf'));

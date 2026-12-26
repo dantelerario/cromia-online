@@ -310,7 +310,19 @@ export class UI {
     else fn();
   }
   resize() {
-    for (const w of this.wins.values()) this.moveWin(w, w.x, w.y);
+    for (const w of this.wins.values()) {
+      if (!phone()) {
+        this.moveWin(w, w.x, w.y);
+        continue;
+      }
+      // telefono girato, o tastiera aperta: la finestra rientra tutta nello schermo
+      const r = w.el.getBoundingClientRect();
+      this.moveWin(
+        w,
+        Math.max(4, Math.min(innerWidth - r.width - 4, w.x)),
+        Math.max(4, Math.min(innerHeight - r.height - 4, w.y)),
+      );
+    }
   }
 
   // ------------------------------------------------------------------ struttura fissa
