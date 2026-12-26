@@ -131,13 +131,20 @@ test('telefono: pulsanti da dito, niente sovrapposizioni, negozio usabile in ogn
     // il riquadro delle prestazioni trova posto in ogni formato
     await shut(q);
     await q.see((g) => g.ui.act('perf'));
-    for (const f of PHONES) {
+    // con la prima tappa della storia sotto il radar, che arriva dopo mezzo minuto
+    await p.locator('.jobbox.story').waitFor();
+    for (const f of [...PHONES, [568, 320]]) {
       await p.setViewportSize(phone(f).viewport);
       await p.locator('.perf div').first().waitFor();
       await wait(300);
       assert.deepEqual(await layout(q), [], `${f}: con le prestazioni`);
     }
     await q.see((g) => g.ui.act('perf'));
+    for (const f of [...PHONES, [568, 320]]) {
+      await p.setViewportSize(phone(f).viewport);
+      await wait(300);
+      assert.deepEqual(await layout(q), [], `${f}: con la storia`);
+    }
     // con un bersaglio da scegliere i pulsanti cambiano mestiere
     await q.see((g) => g.send({ t: 'usetype', i: 'medikit' }));
     await p.getByRole('button', { name: 'Su di me' }).waitFor();

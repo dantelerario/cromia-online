@@ -238,8 +238,10 @@ select option{background:#130b24}
 /* di traverso e abbastanza largo: barra su una riga, tutto più basso */
 @media (pointer:coarse) and (max-height:600px) and (orientation:landscape){
 .news,.dash{top:var(--t)}:has(>.swbox.on)>.buffs{max-height:42px}.swbox{top:calc(var(--t) + 46px);left:calc(var(--l) + 158px);width:min(340px,calc(100vw - var(--l) - var(--r) - 270px))}.perf{padding:2px 6px;line-height:1.35}.perf div:nth-child(3),.perf div:nth-child(4),.perf div:nth-child(6){display:none}.guide,.guide.new{top:var(--t);left:calc(var(--l) + 158px);right:calc(var(--r) + 110px);width:auto;transform:none;animation:none}.guided .buffs{top:calc(var(--t) + 114px);left:var(--l);max-width:152px}.news{max-width:calc(100vw - 300px)}
-.ptybox{top:calc(var(--t) + 104px)}.banner{top:30%}.chat{width:min(34vw,270px)}.log{max-height:72px}.castbar{top:calc(50% + 56px)}.guided .log{max-height:min(72px,calc(100vh - 315px))}
+.ptybox{top:calc(var(--t) + 104px)}.banner{top:30%}.chat{width:min(34vw,270px)}.log{max-height:min(72px,calc(100vh - 290px))}.castbar{top:calc(50% + 56px)}.guided .log{max-height:min(72px,calc(100vh - 315px))}
 .dockbar.open{grid-template-columns:repeat(4,minmax(96px,1fr))}
+/* il menu lascia libera la colonna del radar; con le prestazioni aperte lì sotto resta una tappa sola, su una riga */
+.mbtn{right:calc(var(--r) + 112px)}.radbox:has(.perf) .reg,.perf~.jobbox.min{display:none}.perf~.jobbox b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 }
 @media (pointer:coarse) and (max-height:600px) and (orientation:landscape) and (min-width:800px){
 .bottom{grid-template-rows:auto 44px;grid-template-columns:1fr repeat(4,64px)}.hotbar{grid-area:2/1;grid-template-columns:repeat(10,44px)}.warbtn{grid-area:2/2}.pa{grid-area:2/3}.pu{grid-area:2/4}.pl{grid-area:2/5}.ta{grid-area:2/3}.tu{grid-area:2/4}.tl{grid-area:2/5}
