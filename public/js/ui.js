@@ -211,6 +211,7 @@ export class UI {
     }
     if (o.side && (!p || phone())) [x, y] = this.aside(w);
     this.moveWin(w, x, y);
+    this.underGuide(w);
     if (o.near) {
       const g = this.g,
         who = [o.near, g.last.use].find((id) => g.mobs.get(id)?.f & 256);
@@ -227,7 +228,16 @@ export class UI {
     });
     this.draggable(w);
     if (!o.quiet) this.sfx('ui_open');
+    this.guideSeen();
     return w;
+  }
+  // durante la guida una finestra che finirebbe sulla scheda scende sotto, se così ci sta tutta
+  underGuide(w) {
+    const g = this.gdEl?.getBoundingClientRect(),
+      r = w.el.getBoundingClientRect(),
+      y = g && Math.ceil(g.bottom + 6);
+    if (!g?.height || r.top >= g.bottom || r.bottom <= g.top || r.left >= g.right || r.right <= g.left) return;
+    if (y + r.height <= innerHeight - 4) this.moveWin(w, w.x, y);
   }
   // Un posto accanto al personaggio, che sta sempre al centro: a destra, a sinistra, sotto o sopra. Se non ci sta, la finestra si stringe.
   aside(w) {
@@ -300,6 +310,7 @@ export class UI {
     this.tip(null);
     if (w.o.onclose && !quiet) w.o.onclose();
     if (!quiet) this.sfx('ui_close');
+    this.guideSeen();
   }
   closeTop() {
     let b = null;
@@ -1292,7 +1303,7 @@ export class UI {
       setTimeout(() => this.nwEl.classList.remove('on'), ms - 400);
     });
   }
-  // --- primi passi: una scheda sola, in alto al centro, finché non si finisce o si salta ---
+  // --- primi passi e giro della città: una scheda sola, in alto al centro, finché non si finisce o si salta ---
   guideBox(q, was) {
     this.root.classList.toggle('guided', !!q);
     if (!q) {
@@ -1314,23 +1325,30 @@ export class UI {
             loot: 'Prendi tutto',
             last: 'Ultimo',
             bandage: 'la benda nella barra',
-            pack: 'Zaino',
+            pack: ['Menu', 'Zaino'],
+            paper: ['Menu', 'Personaggio'],
+            skills: ['Menu', 'Abilità'],
+            map: ['Menu', 'Mappa'],
+            diary: ['Menu', 'Diario'],
+            help: ['Menu', 'Guida'],
           }
         : {},
       word = (k) =>
-        k === 'walk'
-          ? T
-            ? 'Tieni il dito premuto dalla parte in cui vuoi andare.'
-            : [
-                'Tieni premuto il tasto destro del mouse verso dove vuoi andare, oppure usa ',
-                h('kbd', {}, ['up', 'left', 'down', 'right'].map(keyOf).join(' ')),
-                '.',
-              ]
-          : h(
-              'kbd',
-              {},
-              k.startsWith('hot') ? (T ? `casella ${k.slice(3)}` : keyOf(`hot${+k.slice(3) - 1}`)) : K[k] || keyOf(k),
-            );
+        Array.isArray(K[k])
+          ? K[k].flatMap((n, i) => [i ? ' ' : '', h('kbd', { class: q.got?.includes(k) ? 'got' : '' }, n)])
+          : k === 'walk'
+            ? T
+              ? 'Tieni il dito premuto dalla parte in cui vuoi andare.'
+              : [
+                  'Tieni premuto il tasto destro del mouse verso dove vuoi andare, oppure usa ',
+                  h('kbd', {}, ['up', 'left', 'down', 'right'].map(keyOf).join(' ')),
+                  '.',
+                ]
+            : h(
+                'kbd',
+                { class: q.got?.includes(k) ? 'got' : '' },
+                k.startsWith('hot') ? (T ? `casella ${k.slice(3)}` : keyOf(`hot${+k.slice(3) - 1}`)) : K[k] || keyOf(k),
+              );
     if (!this.gdEl) this.root.append((this.gdEl = h('aside', { class: 'guide', 'aria-live': 'polite' })));
     this.gdEl.replaceChildren(
       h(
@@ -1353,24 +1371,76 @@ export class UI {
         {},
         (this.gdD = h('span', {})),
         h(
-          'button',
-          { onclick: (e) => (e.currentTarget.blur(), this.g.send({ t: 'guide', a: 'skip' })) },
-          'Salta la guida',
+          'div',
+          {},
+          this.guideBtns(q).map(([t, a, c]) =>
+            h(
+              'button',
+              {
+                class: c || '',
+                onclick: (e) => {
+                  e.currentTarget.blur();
+                  // un doppio clic non deve saltare anche la tappa appena comparsa
+                  if (performance.now() - this.gdT > 350) this.g.send({ t: 'guide', ...a });
+                },
+              },
+              t,
+            ),
+          ),
         ),
       ),
     );
-    if (was?.i !== q.i) {
+    if (was?.i !== q.i || was?.k !== q.k) {
+      this.gdT = performance.now();
+      this.gdEnd = 0;
       this.gdEl.classList.remove('new');
       void this.gdEl.offsetWidth;
       this.gdEl.classList.add('new');
       if (was) this.sfx('up');
     }
     this.jobDist();
+    this.guideSeen();
+  }
+  guideBtns(q) {
+    const skip = [q.k ? 'Salta il giro' : 'Salta la guida', { a: 'skip' }];
+    return (
+      {
+        ask: [
+          ['Andiamo', { a: 'tour' }, 'pri'],
+          ['Più tardi', { a: 'later' }],
+        ],
+        tour: q.ok ? [skip] : [['Salta la tappa', { a: 'next', i: q.i }], skip],
+        end: [
+          ['Apri l’elenco', { a: 'list' }, 'pri'],
+          ['Chiudi il giro', { a: 'next', i: q.i }],
+        ],
+      }[q.k] || [skip]
+    );
+  }
+  // Giro della città: il server non sa quali finestre sono aperte, quindi gli si dicono quelle che la tappa aspetta, appena aperte o già
+  // aperte da prima. L'elenco finale si apre da solo, ma solo quando si sono chiuse le altre finestre.
+  guideSeen() {
+    const q = this.g.guide,
+      key = {
+        pack: `c${this.packId()}`,
+        paper: `paper:${this.g.meId}`,
+        skills: 'skills',
+        map: 'map',
+        diary: 'gdiary',
+        shop: 'shop',
+      };
+    for (const k of q?.see || []) if (this.wins.has(key[k])) this.g.send({ t: 'guide', a: 'see', k });
+    if (q?.k === 'end' && !q.dead && !this.gdEnd && !this.wins.size) {
+      this.gdEnd = 1;
+      this.g.send({ t: 'guide', a: 'list' });
+    }
   }
   jobDist() {
     const G = this.g.guide;
     if (G && this.gdD)
-      this.gdD.textContent = [G.need > 1 ? `${G.have} di ${G.need}` : '', this.steps(G.to)].filter(Boolean).join(', ');
+      this.gdD.textContent = G.ok
+        ? 'Fatto'
+        : [G.need > 1 ? `${G.have} di ${G.need}` : '', this.steps(G.to)].filter(Boolean).join(', ');
     if (this.stD && this.g.story)
       this.stD.textContent = this.g.story.need
         ? `segnale ${Math.round((this.g.story.have / this.g.story.need) * 100)}%`
@@ -2063,8 +2133,10 @@ export class UI {
       {
         w: m.w || 320,
         pos: 'gump:' + (m.key || ''),
-        cls: 'wgump',
-        ...(m.key === 'dlg' && !phone() ? { y: innerHeight - 370 } : { side: PLACE.has(m.key) || phone() }),
+        cls: `wgump${m.key === 'todo' ? ' wtodo' : ''}`,
+        ...(m.key === 'dlg' && !phone()
+          ? { y: innerHeight - 370 }
+          : { side: PLACE.has(m.key) || (phone() && m.key !== 'todo') }),
         near: PLACE.has(m.key) || (m.key === 'dlg' && !m.el.some((q) => q.radio)) ? 1 : 0,
         onclose: () => g.send({ t: 'gump', id: m.id, b: '', v: {} }),
       },
@@ -2775,6 +2847,23 @@ export class UI {
                 },
                 'Rifai i primi passi',
               ),
+              ...(this.g.tour
+                ? [
+                    ['Giro della città', 'tour'],
+                    ['Che cosa puoi fare adesso', 'list'],
+                  ].map(([t, a]) =>
+                    h(
+                      'button',
+                      {
+                        onclick: () => {
+                          this.close('help');
+                          this.g.send({ t: 'guide', a });
+                        },
+                      },
+                      t,
+                    ),
+                  )
+                : []),
             ),
         h('h3', {}, 'Muoversi'),
         R('tasto destro tenuto', 'Cammina verso il cursore, lontano = corri'),

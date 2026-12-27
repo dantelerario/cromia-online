@@ -272,7 +272,8 @@ export const SHOPS = {
     teach: ['healing', 'anatomy'],
   },
 };
-const toCity = (i) => (i === 4 ? 'al Covo dei Senza Nome' : `${/^A/.test(CITIES[i].n) ? 'ad' : 'a'} ${CITIES[i].n}`);
+export const toCity = (i) =>
+  i === 4 ? 'al Covo dei Senza Nome' : `${/^A/.test(CITIES[i].n) ? 'ad' : 'a'} ${CITIES[i].n}`;
 const BULKY = 60; // pezzi non impilabili per volta: riempiono lo zaino
 const PETS = { strider: 700, strider2: 2400, mule: 650, dog: 170, cat: 132 };
 export const BARKS = [

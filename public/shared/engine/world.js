@@ -56,6 +56,7 @@ import installClassic from './classic.js';
 import installSwarm from './swarm.js';
 import installGigs from './gigs.js';
 import installGuide from './guide.js';
+import installTour from './tour.js';
 import installMigrate from './migrate.js';
 import installContacts from './contacts.js';
 import installTurf from './turf.js';
@@ -1727,6 +1728,7 @@ export class World {
       v: VERSION,
       pk: m.equip.pack,
       bar: this.barOf(m),
+      tour: this.tourOn() ? 1 : 0,
     });
     this.out(s, { t: 'sk', k: Object.fromEntries(SKILL_IDS.map((k) => [k, this.skPkt(m, k)])) });
     this.refreshView(s);
@@ -2110,6 +2112,7 @@ const HANDLERS = {
   guide(w, m, q) {
     if (q.a === 'skip') w.guideEnd(m, false);
     else if (q.a === 'go' && !m.gd) w.guideStart(m);
+    else w.tourMsg(m, q);
   },
   lootall(w, m, q, s) {
     w.lootAll(m, q.id, s);
@@ -2194,6 +2197,7 @@ installClassic(World);
 installSwarm(World);
 installGigs(World);
 installGuide(World);
+installTour(World);
 installMigrate(World);
 installContacts(World);
 installTurf(World);

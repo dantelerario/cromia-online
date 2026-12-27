@@ -185,6 +185,7 @@ export class Game {
     this.time0 = performance.now();
     this.rain = m.rain;
     this.admin = m.admin;
+    this.tour = m.tour; // il server propone il giro della città
     this.mobs.clear();
     this.items.clear();
     this.pos = { x: m.x, y: m.y, d: m.d };
@@ -746,7 +747,7 @@ export class Game {
     this.party = m.l;
     this.ui.partyBox(m.l);
   }
-  // primi passi
+  // primi passi e giro della città
   m_guide(m) {
     const was = this.guide;
     this.guide = m.n ? m : null;
@@ -807,7 +808,8 @@ export class Game {
       me = this.me;
     if (this.guide) {
       // durante i primi passi c'è una freccia sola
-      if (this.guide.to) L.push([...this.guide.to, '#5affc0', '']);
+      const o = this.mobs.get(this.guide.who); // il mercante giusto, se si vede, si segue passo per passo
+      if (this.guide.to) L.push([...(o ? [o.x, o.y] : this.guide.to), '#5affc0', '']);
       return L;
     }
     if (this.job?.to) L.push([...this.job.to, '#ffe14d', '']);
@@ -841,7 +843,10 @@ export class Game {
   // la cosa più vicina con cui si può fare qualcosa: porte, resti, mercanti, terminali
   handy() {
     const me = this.me,
-      C = [];
+      C = [],
+      // durante il giro della città vince ciò che indica la freccia, se lo si vede: dietro lo stesso bancone lavorano altri mercanti
+      G = this.guide?.k === 'tour' && !this.guide.dead ? this.guide : null,
+      sees = (x, y, D = this.shutDoors()) => this.map.los(me.x, me.y, x, y, (a, b) => D.has(key(a, b)));
     if (vehOf(me) || me.rd) return this.use(this.meId);
     for (const m of this.mobs.values())
       if (m.b.r === 'veh') {
@@ -872,14 +877,14 @@ export class Game {
     for (const m of this.mobs.values())
       if (m.f & 256 && m.vis !== false) {
         const d = cheb(m.x, m.y, me.x, me.y);
-        if (d <= 4) C.push([d / 2 + 0.6, () => this.use(m.id)]);
+        if (d <= 4) C.push([d / 2 + (m.id === G?.who && sees(m.x, m.y) ? -9 : 0.6), () => this.use(m.id)]);
       }
     for (let y = -2; y <= 2; y++)
       for (let x = -2; x <= 2; x++) {
         const s = this.map.s(me.x + x, me.y + y);
         if (s && STATICS[s].use)
           C.push([
-            Math.max(Math.abs(x), Math.abs(y)) + 0.3,
+            Math.max(Math.abs(x), Math.abs(y)) + (G?.to?.[0] === me.x + x && G.to[1] === me.y + y ? -9 : 0.3),
             () => this.send({ t: 'static', x: me.x + x, y: me.y + y }),
           ]);
       }

@@ -187,7 +187,9 @@ select option{background:#130b24}
 .guide header{display:flex;align-items:center;justify-content:space-between;gap:12px}.guide header b{color:var(--gr);font-size:15px}
 .guide .pips{display:flex;gap:4px}.guide .pips i{width:14px;height:4px;background:#38245e}.guide .pips .f{background:var(--gr)}.guide .pips .c{background:var(--ink)}
 .guide p{margin:6px 0 8px;line-height:1.5}.guide kbd{display:inline-block;min-width:20px;padding:0 6px;text-align:center;font:600 13px/19px var(--f);background:#2a1a4c;border:1px solid var(--line);border-bottom-width:2px;color:var(--ink)}
-.guide footer{display:flex;align-items:center;justify-content:space-between;gap:12px;background:none;padding:0;font-size:12.5px}.guide footer span{color:var(--gr);font-weight:600}.guide footer button{padding:4px 10px;color:var(--dim);border:1px solid var(--line)}.guide footer button:hover{color:var(--ink);border-color:var(--cy)}
+.guide footer{display:flex;align-items:center;justify-content:space-between;gap:12px;background:none;padding:0;font-size:12.5px}.guide footer span{color:var(--gr);font-weight:600}.guide footer div{display:flex;gap:6px}.guide footer button{padding:4px 10px;color:var(--dim);border:1px solid var(--line)}.guide footer button:hover{color:var(--ink);border-color:var(--cy)}.guide footer .pri{color:#fff;border-color:var(--mag)}
+/* giro della città: le finestre già aperte si segnano in verde; davanti all'elenco finale la scheda si fa da parte */
+.guide .got{color:var(--gr);border-color:var(--gr)}:has(>.wtodo)>.guide{display:none}.wtodo .glist{max-height:none}
 .guided .jobbox,.guided .news{display:none}
 .jobbox{cursor:pointer}.jobbox.min small,.jobbox.min .jbar,.jobbox.min span{display:none}.jobbox.min{padding:3px 9px;opacity:.86}.jobbox.min:hover{opacity:1}
 /* ---- descrizioni delle abilità ---- */
@@ -227,7 +229,7 @@ select option{background:#130b24}
 /* sopra la barra: registro a sinistra, menu a destra */
 .chat{left:var(--l);bottom:calc(var(--hb,104px) + 4px);width:min(62vw,300px)}.log{max-height:96px}.log p{font-size:12.5px}.chatin{height:40px}
 .mbtn{display:block;position:absolute;right:var(--r);bottom:calc(var(--hb,104px) + 4px);min-width:64px;height:40px;padding:0 12px;font-weight:700;background:rgba(14,8,28,.9);border:1px solid var(--line);border-right:3px solid var(--cy)}
-.dockbar{display:none;right:var(--r);bottom:calc(var(--hb,104px) + 50px);z-index:8;padding:6px;background:rgba(14,8,28,.96);border:1px solid var(--line)}.dockbar.open{display:grid;grid-template-columns:repeat(2,minmax(104px,1fr));gap:6px}.dock{min-height:44px;font-size:14px;color:var(--ink);background:#1d1236;text-align:left}
+.dockbar{display:none;right:var(--r);bottom:calc(var(--hb,104px) + 50px);z-index:10;padding:6px;background:rgba(14,8,28,.96);border:1px solid var(--line)}.dockbar.open{display:grid;grid-template-columns:repeat(2,minmax(104px,1fr));gap:6px}.dock{min-height:44px;font-size:14px;color:var(--ink);background:#1d1236;text-align:left}
 .ltabs button{min-height:40px;padding:2px 14px}
 /* mezzi */
 .dash{left:50%;bottom:auto;top:calc(var(--t) + 160px)}.dbtn button{min-height:40px;padding:3px 8px;font-size:12.5px}.dinfo{width:200px}

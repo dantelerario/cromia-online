@@ -41,7 +41,7 @@ test('nel browser si entra, ci si muove, si combatte, si compra e si rientra dop
     if (await q.see((g) => g.st.war)) await p.keyboard.press('Tab');
     await q.until((g) => !g.st.war && !g.chase);
 
-    // --- bottino: V sui resti, Z per prendere tutto, e la guida finisce
+    // --- bottino: V sui resti, Z per prendere tutto; finiti i primi passi arriva la proposta del giro, senza freccia né trama
     const cr0 = await q.see((g) => g.st.cr);
     await q.until((g) => [...g.items.values()].some((i) => i.i === 'corpse' && /vespa/.test(i.nm)));
     await q.go(
@@ -55,8 +55,14 @@ test('nel browser si entra, ci si muove, si combatte, si compra e si rientra dop
       await wait(900);
     }
     await p.keyboard.press('KeyZ');
-    await q.until((g, cr) => g.st.cr > cr && !g.guide, cr0);
+    await q.until((g, cr) => g.st.cr > cr && g.guide?.k === 'ask', cr0);
     await q.go(...a);
+    assert.deepEqual(await p.locator('.guide button').allTextContents(), ['Andiamo', 'Più tardi']);
+    assert.ok(await q.see((g) => !g.goals().length && !g.story));
+    await p.getByRole('button', { name: 'Andiamo' }).click();
+    await q.until((g) => g.guide?.k === 'tour' && g.guide.i === 1);
+    await p.keyboard.press('KeyI');
+    await q.until((g) => g.guide.have === 1);
 
     // --- negozio: si va dal mercante, si compra, i crediti calano
     await q.say('[gm');
@@ -77,6 +83,13 @@ test('nel browser si entra, ci si muove, si combatte, si compra e si rientra dop
     await p.locator('.lost').waitFor({ state: 'detached' });
     await q.until((g) => g.me && g.st);
     assert.deepEqual(await q.see((g) => [g.meId, g.me.x, g.me.y]), was);
+    // il giro riprende da dov'era, poi si chiude da un pulsante
+    await q.until((g) => g.guide?.i === 1 && g.guide.have === 1);
+    assert.equal(await p.locator('.guide').count(), 1);
+    await wait(400);
+    await p.getByRole('button', { name: 'Salta il giro' }).click();
+    await q.until((g) => !g.guide);
+    await p.locator('.guide').waitFor({ state: 'detached' });
     const c = new Client(srv);
     await c.join('secondo', 'Beta');
     await p.keyboard.down('KeyW');

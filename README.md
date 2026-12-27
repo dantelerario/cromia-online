@@ -125,6 +125,8 @@ I nemici dello stesso gruppo si avvisano, accerchiano prendendo ognuno un lato, 
 
 Chi crea un personaggio trova la barra rapida già pronta e una guida di tre o quattro passi, diversa per mestiere: si impara a muoversi, si fa la prima cosa del proprio lavoro e si incassano i primi crediti. Il Samurai abbatte e fruga, il Netrunner lancia programmi, il Tecnico fabbrica e vende, il Dronista collega un drone e lo cede, l'Ombra scassina cassette per conto di un negozio, il Synther suona per le mance. Si salta con un pulsante e si riapre dalla Guida (H). La trama comincia solo dopo, e trama, incarico ed evento non stanno mai aperti tutti insieme.
 
+**Il giro della città.** Finiti i primi passi la stessa scheda propone un giro di sette tappe, meno di cinque minuti: zaino e personaggio, banca, ripperdoc, negoziante, terminale delle taglie, poi abilità, mappa e diario. Una freccia porta sul posto e ogni tappa si chiude quando si fa la cosa, non premendo «Avanti». L'ultima è «Che cosa puoi fare adesso»: otto voci, dalla caccia alle gilde, ognuna con un pulsante che segna sulla mappa il posto più vicino, o la città in cui si trova. Si può rimandare, saltare una tappa o tutto; morte, uscite e viaggi non fanno perdere il punto. Chi ha già un personaggio trova giro ed elenco nella Guida.
+
 Attaccando qualcuno fuori portata il personaggio si avvicina da solo, aggirando gli ostacoli; se non c'è strada lo dice. Si spegne da Opzioni.
 
 Le abilità salgono usandole: con un combattimento continuo la principale arriva a 70 in circa un'ora, a 90 in cinque, a 100 in quindici. La finestra delle abilità (K) spiega a che cosa serve ognuna delle 49 e come cresce.
@@ -234,7 +236,7 @@ Gesti: `[inchino`, `[saluta`, `[balla`, `[esulta`, `[indica`, `[ruggisci`, `[boh
 | `world.skillGain` | ritmo delle abilità: con 1 si arriva a 100 in circa 15 ore di combattimento, con numeri più alti si fa prima |
 | `world.loot`, `world.housePrice` | moltiplicatori di crediti e prezzo delle case |
 | `world.events` | `false` spegne gli eventi del mondo |
-| `world.guide` | `false` toglie la guida dei primi passi |
+| `world.guide` | `false` toglie la guida dei primi passi e il giro della città |
 | `world.young` | `false` toglie la protezione ai personaggi nuovi |
 | `world.zone` | fuso orario di assedi, tornei e stagioni (`Europe/Rome`) |
 | `world.siege` | ore in cui si attaccano le antenne prese da giocatori: `[21, 23]`, `true` sempre, `false` mai |
@@ -277,7 +279,7 @@ public/shared/engine/   il motore: combattimento, hacking, IA, artigianato, case
                         vehicles.js: mezzi; sea.js: mare, carte e tesori; trades.js: mestieri, abilità e programmi in più
                         social.js: fazioni, mercenari, libri, giochi; wild.js: fauna, fattorie, piastre dei sotterranei
                         moves.js: mosse speciali; classic.js: commesse, rubrica, droni legati, novizi; swarm.js: infestazioni
-                        guide.js: primi passi; gigs.js: mance, cassette, droni venduti; economy.js: costo di ricette e merci
+                        guide.js: primi passi; tour.js: giro della città; gigs.js: mance, cassette, droni venduti; economy.js: costo di ricette e merci
                         contacts.js: messaggi, amici, segnalazioni; turf.js: antenne; arena.js: duelli, tornei, stagioni
                         market.js: negozi e aste; ops.js: operazioni; after.js: dopo il finale; clock.js: ora del fuso scelto
                         scavenge.js: chi fruga i corpi, ricettatore; murder.js: omicidi; thieves.js: ladri; hunters.js: cacciatori rossi
@@ -308,7 +310,7 @@ public/js/tracks.js     i brani; music.js: chi li suona; audio.js: miscelatore e
 public/js/ambience.js   che musica e che suoni ha ogni luogo
 server/                 HTTP, WebSocket, account, salvataggi; moderation.js: blocchi, silenzi, segnalazioni; password.js: password persa; address.js: da dove arriva chi si collega e quanto può provare
 deploy/                 servizio di sistema, Caddy e guida per un VPS
-test/                   regole, ricette, programmi, messaggi casuali, server reale, modelli, suoni, trama, eventi, mezzi, mare, mestieri, mosse, commesse, infestazioni, bilanciamento, primi passi, crescita, dettaglio, contatti, antenne, arena, mercato, operazioni, copie, accesso, difetti corretti, e il gioco vero in un browser, anche in due
+test/                   regole, ricette, programmi, messaggi casuali, server reale, modelli, suoni, trama, eventi, mezzi, mare, mestieri, mosse, commesse, infestazioni, bilanciamento, primi passi, giro della città, crescita, dettaglio, contatti, antenne, arena, mercato, operazioni, copie, accesso, difetti corretti, e il gioco vero in un browser, anche in due
 ```
 
 Il motore è uno solo. Sul server decide tutto lui e il client manda soltanto intenzioni; in solitaria gira dentro la pagina e salva in IndexedDB. La mappa nasce da un seme fisso, quindi client e server la calcolano uguale senza scaricarla.

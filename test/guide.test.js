@@ -2,6 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { makeWorld, Bot } from './helpers.js';
+import { stop } from './giro-kit.js';
 import { SKILLS, SKILL_IDS } from '../public/shared/skills.js';
 import { PROFS, profOf, starterBar } from '../public/shared/professions.js';
 import { SHOPS } from '../public/shared/engine/npc.js';
@@ -111,7 +112,7 @@ const DO = {
   },
 };
 for (const prof of Object.keys(PROFS).filter((k) => k !== 'libero'))
-  test(`primi passi: ${PROFS[prof].n} impara il mestiere, guadagna e poi sente la radio`, () => {
+  test(`primi passi: ${PROFS[prof].n} impara il mestiere, guadagna, fa il giro della città e poi sente la radio`, () => {
     const { w, b, m } = start(prof),
       cr = w.credits(m);
     assert.equal(m.prof, prof);
@@ -120,15 +121,27 @@ for (const prof of Object.keys(PROFS).filter((k) => k !== 'libero'))
     assert.ok(g.n && g.x && g.to, 'il primo passo ha testo e meta');
     w.run(30000);
     assert.ok(!b.last('story'), 'la trama aspetta');
-    for (let i = 0; i < 90 && m.gd; i++) {
+    for (let i = 0; i < 90 && m.gd.p; i++) {
       const st = w.guideSteps(m)[m.gd.i];
       seen.add(st.do);
       DO[st.do](b, b.last('guide'));
       g = step(b);
     }
-    assert.ok(!m.gd, `bloccato su ${JSON.stringify(m.gd)}`);
+    assert.ok(m.gd.ask, `bloccato su ${JSON.stringify(m.gd)}`);
     assert.ok(seen.size >= 2 && seen.size <= 4, [...seen].join());
     assert.ok(w.credits(m) > cr, 'il primo guadagno c’è');
+    // finiti i primi passi c'è la proposta, senza freccia, e la trama aspetta ancora
+    assert.deepEqual([g.k, g.to], ['ask', undefined]);
+    w.run(40000);
+    assert.ok(m.gd.ask && !b.last('story'), 'la trama aspetta la risposta');
+    // qui sopra ci si sposta di colpo anche dietro i banconi, dove si resta chiusi: il giro comincia dalla piazza
+    b.at(CITIES[0].plaza.x + 9, CITIES[0].plaza.y + 14);
+    b.send({ t: 'guide', a: 'tour' });
+    for (let i = 0; i < 7; i++) {
+      stop(b);
+      assert.ok(i === 6 || !b.last('story'), 'la trama aspetta la fine del giro');
+    }
+    assert.ok(!m.gd && !b.last('guide').n, `bloccato su ${JSON.stringify(m.gd)}`);
     w.run(12000);
     assert.ok(b.last('story')?.n, 'poi comincia la trama');
     assert.deepEqual(w.errors, []);
@@ -177,6 +190,12 @@ test('i consigli arrivano uno alla volta e mai durante la guida', () => {
   const { w, b, m } = start('samurai', { cfg: { extras: true, fest: true, young: true, date: '2026-12-25' } }),
     tips = () => b.sys().filter((x) => /Ora d’oro|Buone feste|Sei un novizio/.test(x)).length;
   w.run(20000);
+  assert.equal(tips(), 0);
+  // nemmeno durante la proposta e il giro
+  m.gd = { ask: 1 };
+  w.run(15000);
+  b.send({ t: 'guide', a: 'tour' });
+  w.run(15000);
   assert.equal(tips(), 0);
   b.send({ t: 'guide', a: 'skip' });
   w.run(1000);

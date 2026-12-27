@@ -1,5 +1,5 @@
 // I primi passi: una guida breve, diversa per mestiere, che si può saltare. Tiene anche in fila i consigli, uno alla volta,
-// e prepara la barra rapida di chi non ne ha ancora una.
+// e prepara la barra rapida di chi non ne ha ancora una. Finiti i primi passi propone il giro della città, che sta in tour.js.
 import { cheb, rnd, OVER_W } from '../const.js';
 import { ITEMS } from '../items.js';
 import { MOBS } from '../mobs.js';
@@ -284,6 +284,7 @@ const M = {
     const s = this.sess(m);
     if (!s) return;
     const g = m.gd;
+    s.trJ = null;
     if (!g) return this.out(s, { t: 'guide' });
     const L = this.guideSteps(m),
       st = L[g.i];
@@ -301,7 +302,7 @@ const M = {
   // qualcosa di utile alla guida è successo
   guideDo(m, k, n = 1) {
     const g = m?.gd;
-    if (!g || !this.sess(m)) return;
+    if (!g?.p || !this.sess(m)) return;
     const st = this.guideSteps(m)[g.i];
     if (st.do !== k) return;
     g.n += n;
@@ -318,18 +319,23 @@ const M = {
       const o = this.mobs.get(i);
       if (o && !o.dead && !o.owner && !o.combatant) this.deleteMob(o);
     }
-    m.gd = null;
-    this.guidePkt(m);
+    // finiti i primi passi si propone il giro della città: trama e consigli aspettano ancora
+    const ask = g.p && done && this.tourOn();
+    m.gd = ask ? { ask: 1 } : null;
+    if (ask) this.tourPkt(m);
+    else this.guidePkt(m);
     this.sys(
       m,
-      done
-        ? 'Sai quello che serve per cominciare. Il resto si impara sbagliando.'
-        : 'Primi passi chiusi. Li riapri dalla Guida.',
+      !g.p
+        ? this.tourBye(g, done)
+        : done
+          ? 'Sai quello che serve per cominciare. Il resto si impara sbagliando.'
+          : `Primi passi chiusi. Li riapri dalla Guida${this.tourOn() ? ', dove trovi anche il giro della città' : ''}.`,
       GREEN,
     );
     const s = this.sess(m);
     // la trama aspettava: ora può farsi sentire, e i consigli vengono dopo
-    if (s && done) {
+    if (s && done && !ask) {
       s.st0 = this.now - 20000;
       s.hintT = this.now + 25000;
     }
@@ -340,7 +346,7 @@ const M = {
     const g = m.gd;
     if (!s.gdOn) {
       s.gdOn = 1;
-      if (g) {
+      if (g?.p) {
         g.mobs = null;
         if (g.to || g.i) this.guidePkt(m);
         else this.guideEnter(m);
@@ -353,6 +359,7 @@ const M = {
       }
       return;
     }
+    if (!g.p) return this.tourTick(m, s);
     if (m.dead) return;
     const st = this.guideSteps(m)[g.i];
     if (!st) return;
@@ -400,17 +407,18 @@ export default (W) => {
   };
   P.crafted = function cr(m, it, r, tool) {
     crafted.call(this, m, it, r, tool);
-    if (it && m.gd && !it.bl && this.guideSteps(m)[m.gd.i]?.craft) m.gd.made = r.out;
+    if (it && m.gd?.p && !it.bl && this.guideSteps(m)[m.gd.i]?.craft) m.gd.made = r.out;
     if (it) this.guideDo(m, 'craft');
   };
   P.startGear = function sg(m, ...a) {
     startGear.call(this, m, ...a);
-    if (this.cfg.guide ?? this.cfg.extras !== false) this.guideStart(m);
+    if (this.tourOn()) this.guideStart(m);
   };
-  // la trama non comincia finché la guida è aperta
+  // la trama non comincia finché la guida è aperta; se è già cominciata, durante il giro aspettano le chiamate alla radio
   P.storyTick = function st(m, s) {
     this.guideTick(m, s);
     if (m.gd && !m.story?.i && !m.story?.on) return;
+    if (m.gd?.tour && ['radio', 'choice'].includes(this.stage(m)?.t)) return;
     storyTick.call(this, m, s);
   };
 };
