@@ -351,7 +351,7 @@ const M = {
       dmg *= 1 + (w?.q || 0) * 0.15;
       if (w) dmg += (w.m ? METALS[w.m].dmg : 0) + (w.mg?.d ? w.mg.d * 2 - 1 : 0);
       if (w?.mg?.sl) dmg *= this.slay(m, w, t);
-      dmg /= t.pl ? 2 : ranged || (w && ITEMS[w.t].two) ? 1.85 : 1.65;
+      dmg /= this.temper(t, ranged || !!(w && ITEMS[w.t].two));
       if (echo) dmg *= 0.85;
       if (mv === 'crush') dmg *= 1.5;
       else if (mv === 'shadow') dmg *= 1.2;
@@ -442,6 +442,14 @@ const M = {
     if (mv && mv !== 'moving') this.moveHit(m, t, w, mv, dmg, ranged, r);
   },
 
+  // per quanto si divide il danno di armi e pugni: metà fra giocatori, quasi intero sulle creature comuni.
+  // Capi, operazioni, infestazioni, guarnigioni e simulacri sono tarati a parte e reggono di più
+  temper(t, heavy) {
+    const B = this.bal.hunt;
+    if (t.pl) return B.player;
+    if (t.boss || t.op || t.sw || t.turf || t.holo) return heavy ? B.toughTwo : B.toughOne;
+    return heavy ? B.two : B.one;
+  },
   damage(t, n, from, type = 'magic') {
     if (t.dead || t.gone) return;
     if ((t.invul || t.gm) && type !== 'guard') return;

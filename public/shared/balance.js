@@ -1,0 +1,28 @@
+// Valori di bilanciamento degli interventi nati dal confronto con Ultima Online T2A (docs/CONFRONTO.md).
+// Qui solo numeri: la logica sta nei moduli del motore. Si possono cambiare anche da server/config.json, nella sezione
+// world.balance, scrivendo solo le voci da modificare. Per esempio: "balance": { "thieves": { "on": false } }.
+export const BALANCE = {
+  // Il ritmo della caccia: quanto si divide il danno di armi e pugni, e quanti crediti lascia una creatura
+  hunt: {
+    player: 2, // contro un giocatore
+    one: 1.05, // una mano o pugni, contro una creatura comune. In T2A il danno era intero
+    two: 1.5, // due mani e armi da fuoco: qui picchiano già più che in T2A
+    toughOne: 1.65, // capi, operazioni, infestazioni, antenne e simulacri restano com'erano
+    toughTwo: 1.85,
+    // crediti per grado di bottino, da 0 a 6
+    credits: [0, [8, 30], [35, 80], [80, 210], [260, 400], [440, 720], [950, 1700]],
+    // oggetti per grado di bottino: la parte decimale è una probabilità
+    things: [0, 0.25, 0.8, 1.6, 3, 5, 8],
+  },
+};
+
+// unisce le modifiche della configurazione ai valori di partenza, senza toccare gli originali
+export function tune(over, base = BALANCE) {
+  const r = {};
+  for (const k in base) {
+    const a = base[k],
+      b = over?.[k];
+    r[k] = a && typeof a === 'object' && !Array.isArray(a) ? tune(b, a) : b === undefined ? a : b;
+  }
+  return r;
+}

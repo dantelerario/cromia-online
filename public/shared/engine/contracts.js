@@ -542,7 +542,8 @@ const M = {
     const c = this.items.get(id);
     if (!c?.items || m.dead || m.hold || !this.reach(m, c) || this.root(c) === m) return;
     let k = 0,
-      full = 0;
+      full = 0,
+      cr = 0;
     for (const i of [...c.items]) {
       const it = this.items.get(i);
       if (!it) continue;
@@ -555,11 +556,17 @@ const M = {
       if (!h) break;
       m.hold = null;
       this.out(s, { t: 'unheld' });
+      if (h.it.t === 'credit') cr += h.it.n;
+      else k++;
       this.giveItem(m, h.it);
-      k++;
     }
     if (full) this.sys(m, 'Qualcosa è troppo pesante e resta dov’è.', '#ffb03a');
-    if (k) this.sys(m, k === 1 ? 'Prendi un oggetto.' : `Prendi ${k} oggetti.`);
+    if (cr) {
+      this.snd(m, 'coins', 6);
+      this.over(m, `+${cr} crediti`, '#ffd84a', m);
+    }
+    const L = [k && (k === 1 ? 'un oggetto' : `${k} oggetti`), cr && (cr === 1 ? 'un credito' : `${cr} crediti`)];
+    if (k || cr) this.sys(m, `Prendi ${L.filter(Boolean).join(' e ')}.`);
   },
 };
 export default (W) => {

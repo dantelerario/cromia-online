@@ -210,10 +210,11 @@ const M = {
   },
   fillLoot(m, c) {
     const T = MOBS[m.tp],
-      L = T.loot;
-    const cr = [0, [6, 25], [45, 100], [130, 260], [350, 600], [800, 1300], [2200, 3600]][L];
+      L = T.loot,
+      B = this.bal.hunt;
+    const cr = B.credits[L];
     if (cr) this.putIn(this.item('credit', { n: Math.round(rnd(cr[0], cr[1]) * this.cfg.loot) }), c);
-    const n = [0, 0.25, 0.8, 1.6, 3, 5, 8][L];
+    const n = B.things[L];
     for (let i = 0; i < Math.floor(n) + (chance(n % 1) ? 1 : 0); i++) this.putIn(this.randomLoot(L), c);
     if (T.regs) for (let i = 0; i < T.regs * 2; i++) this.putIn(this.item(pick(REGS), { n: rnd(4, 12) }), c);
     if (T.drop) for (const k in T.drop) this.putIn(this.item(k, { n: rnd(5, T.drop[k]) }), c);

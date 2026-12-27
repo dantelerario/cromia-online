@@ -31,6 +31,7 @@ import { SPELLS } from '../spells.js';
 import { MOBS } from '../mobs.js';
 import { genWorld, CITIES, HOUSE_TYPES, MAP_VER } from '../map.js';
 import { PROFS, profOf } from '../professions.js';
+import { tune } from '../balance.js';
 import installCombat from './combat.js';
 import installMagic from './magic.js';
 import installAI from './ai.js';
@@ -126,6 +127,7 @@ export class World {
   }
   constructor(cfg = {}) {
     this.cfg = { ...DEFAULTS, ...cfg };
+    this.bal = tune(cfg.balance);
     this.map = cfg.map || genWorld();
     this.items = new Map();
     this.mobs = new Map();
