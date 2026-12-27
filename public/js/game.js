@@ -143,6 +143,7 @@ export class Game {
       story: null,
       guide: null,
       ev: null,
+      swag: null,
       sw: null,
       track: null,
       party: null,
@@ -770,6 +771,13 @@ export class Game {
     this.ui.evBox(this.ev, this.ev && was?.k === m.k && was?.n === m.n);
     if (m.k === 'sky' && was?.k !== 'sky') this.sound.sting('found');
   }
+  // chi ha la nostra roba, o i resti in cui è finita
+  m_swag(m) {
+    const was = this.swag?.length || 0;
+    this.swag = m.l.length ? m.l : null;
+    this.swagIds = new Set(m.l.map((q) => q[5]));
+    this.ui.swagBox(this.swag, was);
+  }
   // quanto è buio il blackout qui, da 0 a 1, con le luci che sfarfallano quando va e quando torna
   blackout(now) {
     const on =
@@ -799,6 +807,12 @@ export class Game {
     if (this.way) {
       if (cheb(me.x, me.y, ...this.way) < 3) this.setWay(null);
       else L.push([...this.way, '#ff4ad8', '']);
+    }
+    // chi si vede si segue passo per passo, degli altri si sa dov'erano qualche secondo fa
+    for (const [, x, y, , , id] of this.swag || []) {
+      const o = this.mobs.get(id);
+      // chi si vede ha già il segno sulla testa: la freccia serve solo se è fuori dallo schermo
+      L.push([o ? o.x : x, o ? o.y : y, '#ff4a5a', o ? ' ' : '']);
     }
     for (const q of this.party || []) if (q[2] >= 0) L.push([q[4], q[5], '#7dc8ff', q[1]]);
     return L;

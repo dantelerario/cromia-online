@@ -629,6 +629,9 @@ const M = {
     if (!m.yg) return;
     m.yg = 0;
     m.dSt = true;
+    // il consiglio sulla protezione, se è ancora in coda, non serve più
+    const s = this.sess(m);
+    if (s?.hints) s.hints = s.hints.filter((q) => !q[0].startsWith('Sei un novizio'));
     this.mobChanged(m);
     this.sys(m, why || 'La protezione dei novizi è finita. Da adesso la città ti tratta come tutti gli altri.', GOLD);
   },

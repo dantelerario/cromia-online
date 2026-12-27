@@ -14,6 +14,19 @@ export const BALANCE = {
     // oggetti per grado di bottino: la parte decimale è una probabilità
     things: [0, 0.25, 0.8, 1.6, 3, 5, 8],
   },
+  // Chi ti uccide ti fruga: in T2A queste creature raccoglievano dai cadaveri, dal 1997 al 22 dicembre 1999
+  scavenge: {
+    on: true,
+    who: 'orc orccap orcmage troll ettin lizard ratman harpy lich lichlord mongbat headless daemon thug gunner runner runnerlord predator',
+    sight: 9, // da quante caselle vedono un corpo
+    wait: 3500, // quanto resta intatto un corpo appena caduto, in millisecondi
+    every: [1700, 3000], // tempo per ogni oggetto
+    pieces: 6, // quanti pezzi porta ciascuno
+    keep: 20, // minuti prima che la roba finisca dal ricettatore. I crediti a quel punto sono spesi
+    dress: 10, // minuti in cui si può rivestirsi con un tocco dopo una morte
+  },
+  // Il ricettatore rivende al proprietario quello che gli è stato rubato
+  fence: { days: 3, ask: 1.25, max: 40 }, // giorni di attesa, prezzo rispetto a quanto pagherebbe un mercante, pezzi a testa
 };
 
 // unisce le modifiche della configurazione ai valori di partenza, senza toccare gli originali

@@ -125,3 +125,121 @@ test('«Prendi tutto» dice quanti crediti si sono presi', () => {
   w.flush(b.s);
   assert.ok(b.said(/Prendi un oggetto e 72 crediti/));
 });
+
+// --- 2. Chi ti uccide ti fruga -------------------------------------------------------------------------------------
+const worth = (w, pred) => [...w.items.values()].filter(pred).reduce((a, i) => a + i.n, 0);
+const ITEM = (w, m, l) => w.eq(m, l)?.t;
+function robbed(w, tp, o = {}) {
+  const b = new Bot(w, o.name || 'Derubato'),
+    m = b.m;
+  m.yg = 0;
+  b.at(X, Y);
+  w.give(m, 'gem', 5);
+  w.equip(m, w.item('kev_torso'), true);
+  for (let i = 0; i < (o.n || 1); i++) w.active.add(w.spawnMob(tp, X + 2, Y + i).id);
+  const k = [...w.mobsNear(X, Y, 6)].find((q) => q.tp === tp);
+  w.damage(m, 999, k);
+  w.run(100);
+  return { b, m, k, corpse: () => [...w.items.values()].find((i) => i.t === 'corpse' && i.player === m.id) };
+}
+test('un bruto svuota il corpo di chi ha ucciso, e chi lo abbatte ritrova tutto e si riveste', () => {
+  const w = field(),
+    { b, m, corpse } = robbed(w, 'orc', { n: 2 }),
+    cr0 = worth(w, (i) => i.t === 'credit');
+  assert.equal(corpse().items.length, 4, 'crediti, razioni, cristalli, giubbotto');
+  w.run(2500);
+  assert.equal(corpse().items.length, 4, 'un corpo appena caduto resta intatto per qualche secondo');
+  w.run(30000);
+  assert.equal(corpse().items.length, 0);
+  assert.equal(
+    worth(w, (i) => i.t === 'credit'),
+    cr0,
+    'i crediti cambiano mano ma non spariscono',
+  );
+  assert.ok(b.said(/ha preso la tua roba/));
+  const l = b.last('swag').l;
+  assert.ok(l.length >= 1 && l.reduce((a, q) => a + q[3], 0) === 1000);
+  w.resurrect(m);
+  b.god(100, 100);
+  for (const [, , , , , id] of l) {
+    const o = w.mobs.get(id);
+    w.damage(o, 9999, m);
+    w.run(100);
+    const c = [...w.itemsNear(o.x, o.y, 1)].find((i) => i.t === 'corpse' && i.swag);
+    assert.ok(c, 'i resti contengono la roba');
+    b.at(o.x, o.y);
+    w.lootAll(m, c.id, b.s);
+  }
+  assert.ok(w.credits(m) >= 1000);
+  assert.equal(ITEM(w, m, 'torso'), 'kev_torso', 'il giubbotto torna addosso da solo');
+  assert.notEqual(ITEM(w, m, 'over'), 'shroud');
+  w.run(6000);
+  assert.equal(b.last('swag').l.length, 0);
+  assert.deepEqual(w.errors, []);
+});
+test('animali e cablati non frugano; il corpo di un novizio è sigillato', () => {
+  for (const tp of ['wolf', 'zombie']) {
+    const w = field(),
+      { corpse } = robbed(w, tp),
+      n = corpse().items.length;
+    w.run(40000);
+    assert.equal(corpse().items.length, n, tp);
+  }
+  const w = field(),
+    b = new Bot(w, 'Novizio');
+  b.at(X, Y);
+  b.m.yg = 1;
+  w.active.add(w.spawnMob('orc', X + 1, Y).id);
+  w.damage(b.m, 999, null);
+  w.run(40000);
+  const c = [...w.items.values()].find((i) => i.t === 'corpse' && i.player === b.m.id);
+  assert.ok(c.items.length >= 2);
+});
+test('dopo venti minuti la roba è dal ricettatore, che la rivende; i crediti sono spesi', () => {
+  const w = field(),
+    { b, m } = robbed(w, 'thug', { n: 2 });
+  w.run(40000);
+  w.resurrect(m);
+  w.run(21 * 60000);
+  const L = w.fenced[m.id];
+  assert.deepEqual(L.map((q) => q.it.t).sort(), ['gem', 'kev_torso', 'ration']);
+  assert.equal(w.credits(m), 0);
+  const v = [...w.mobs.values()].find((q) => q.vt === 'fence');
+  b.at(v.x, v.y + 1);
+  w.give(m, 'credit', 5000);
+  assert.ok(w.extraMenu(m, v).some((q) => q[0] === 'mine'));
+  const i = L.findIndex((q) => q.it.t === 'kev_torso'),
+    p = L[i].p;
+  assert.ok(p < 128, 'meno di un giubbotto nuovo');
+  w.fenceGump(m, v);
+  b.gump('b' + i);
+  assert.equal(w.credits(m), 5000 - p);
+  assert.ok(w.find(m, 'kev_torso') || ITEM(w, m, 'torso') === 'kev_torso');
+  assert.equal(w.fenced[m.id].length, 2);
+  assert.deepEqual(w.errors, []);
+});
+test('la roba rubata sopravvive a un riavvio del server, senza doppioni', () => {
+  // quello che sta nel corpo, nelle sacche di chi l'ha preso e, dopo il riavvio, nei sacchi rimasti a terra
+  const goods = (q) => {
+    const L = [];
+    for (const c of q.items.values())
+      if ((c.t === 'corpse' && c.player) || c.nm === 'sacco abbandonato') L.push(...q.deep(c));
+    for (const id of q.carriers) L.push(...q.deep(q.items.get(q.mobs.get(id).equip.pack)));
+    return L.map((i) => `${i.t} ${i.n}`).sort();
+  };
+  const w = field();
+  robbed(w, 'orc', { n: 2 });
+  while (!w.carriers.size) w.run(200);
+  w.run(1000);
+  const a = goods(w),
+    d = JSON.parse(JSON.stringify(w.toJSON())),
+    z = field();
+  assert.deepEqual(a, ['credit 1000', 'gem 5', 'kev_torso 1', 'ration 3']);
+  z.load(d);
+  z.run(100);
+  assert.deepEqual(goods(z), a);
+  assert.ok([...z.items.values()].some((i) => i.nm === 'sacco abbandonato' && i.gnd && i.items.length));
+  assert.equal(new Set(d.items.map((i) => i.id)).size, d.items.length, 'nessun numero ripetuto');
+  assert.deepEqual(goods(w), a, 'salvare non cambia niente');
+  assert.deepEqual(z.errors, []);
+});

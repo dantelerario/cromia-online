@@ -146,6 +146,7 @@ export function legible(c) {
 const pct = (a, b) => `${Math.max(0, Math.min(100, (a / Math.max(1, b)) * 100))}%`,
   num = (n) => Number(n || 0).toLocaleString('it-IT');
 
+const far = (q, me) => Math.max(Math.abs(q[1] - me.x), Math.abs(q[2] - me.y));
 export class UI {
   constructor(g) {
     this.g = g;
@@ -469,6 +470,8 @@ export class UI {
     this.jobBox(null);
     this.storyBox(null);
     this.evBox(null);
+    this.swagBox(null);
+    this.dressBox(0);
     this.swBox(null);
     this.partyBox([]);
   }
@@ -604,6 +607,7 @@ export class UI {
   // ------------------------------------------------------------------ stato
   stat(s, p) {
     if (!s) return;
+    this.dressBox(s.wr || 0);
     const E = this.stEl,
       q = (c, [a, b]) => {
         const e = E.querySelector('.' + c);
@@ -1164,9 +1168,10 @@ export class UI {
   // trama ed eventi: stessi riquadri dell'incarico, altri colori
   box(k, v, el) {
     if (!this.bx) {
-      this.bx = { story: h('div', { class: 'jobbox story' }), ev: h('div', { class: 'jobbox ev' }) };
+      const B = (k) => h('div', { class: `jobbox ${k}` });
+      this.bx = { swag: B('swag'), story: B('story'), ev: B('ev') };
       for (const q in this.bx) this.bx[q].onclick = () => this.focusBox(this.bx[q]);
-      this.regEl.after(this.bx.story, this.bx.ev);
+      this.regEl.after(this.bx.swag, this.bx.story, this.bx.ev);
     }
     this.bx[k].replaceChildren(...(v ? el : []));
     this.focusBox();
@@ -1174,6 +1179,7 @@ export class UI {
   }
   // trama, incarico ed evento: uno aperto alla volta, degli altri resta il titolo. Si apre l'ultimo arrivato, o quello che si tocca
   focusBox(el) {
+    // chi ha la nostra roba resta sempre aperto
     const L = [this.jobEl, this.bx?.story, this.bx?.ev].filter((q) => q?.childElementCount);
     if (el) this.fb = el;
     if (!L.includes(this.fb)) this.fb = L[0];
@@ -1208,6 +1214,30 @@ export class UI {
       setTimeout(() => e.classList.remove('new'), 900);
     }
     this.jobDist();
+  }
+  // la nostra roba in mano ad altri: chi, che cosa, quanto lontano. Se sono in tanti conta il più vicino
+  swagBox(l, was) {
+    const e = this.box(
+      'swag',
+      l,
+      l && [h('b', {}, 'La tua roba'), (this.swgT = h('small', {})), (this.swgD = h('span', {}))],
+    );
+    if (l && l.length > was) {
+      this.focusBox(e);
+      e.classList.add('new');
+      setTimeout(() => e.classList.remove('new'), 900);
+    }
+    this.jobDist();
+  }
+  // pezzi da rimettere addosso dopo una morte: un tocco e si è vestiti
+  dressBox(n) {
+    if (!n && !this.drEl) return;
+    if (!this.drEl) {
+      this.drEl = h('button', { class: 'dressb', onclick: () => this.g.send({ t: 'dress' }) });
+      this.radEl.append(this.drEl);
+    }
+    this.drEl.style.display = n ? '' : 'none';
+    if (n) this.drEl.textContent = n === 1 ? 'Rivestiti: 1 pezzo' : `Rivestiti: ${n} pezzi`;
   }
   steps(to) {
     const me = this.g.me,
@@ -1331,8 +1361,18 @@ export class UI {
         p = this.steps(this.g.ev.to);
       this.evD.textContent = `${p ? p + ', ' : ''}ancora ${L > 90 ? `${Math.round(L / 60)} minuti` : `${L} secondi`}`;
     }
-    const j = this.g.job,
-      me = this.g.me;
+    const me = this.g.me;
+    if (this.g.swag && this.swgD && me) {
+      const q = [...this.g.swag].sort((a, b) => far(a, me) - far(b, me))[0],
+        o = this.g.mobs.get(q[5]),
+        c = this.g.swag.reduce((a, r) => a + r[3], 0),
+        n = this.g.swag.reduce((a, r) => a + r[4], 0),
+        w = [c && `${c} crediti`, n && (n === 1 ? 'un oggetto' : `${n} oggetti`)].filter(Boolean).join(' e '),
+        k = this.g.swag.length - 1;
+      this.swgT.textContent = `${w}, ${q[6] ? 'nei' : 'in mano a'} ${q[0]}${k === 1 ? ' e a un altro' : k > 1 ? ` e ad altri ${k}` : ''}`;
+      this.swgD.textContent = this.steps(o ? [o.x, o.y] : [q[1], q[2]]);
+    }
+    const j = this.g.job;
     if (!j || !this.jobD || !me) return;
     const d = j.to ? Math.max(Math.abs(j.to[0] - me.x), Math.abs(j.to[1] - me.y)) : 0;
     this.jobD.textContent = `${j.need > 1 ? `${j.have}/${j.need}` : ''}${j.to ? `${j.need > 1 ? ', ' : ''}${d < 4 ? 'sei arrivato' : `a ${d} passi`}` : ''}`;
@@ -2793,6 +2833,7 @@ export class UI {
         R(K('diary'), 'Diario: la trama, le memorie ritrovate, le notizie'),
         R('freccia azzurra', 'Porta alla prossima tappa della storia'),
         R('freccia arancione', 'Porta a un evento in corso: capsule, bersagli rari, stazioni occupate'),
+        R('freccia rossa', 'Porta a chi ha preso la tua roba, o ai resti in cui si trova'),
         h(
           'p',
           {},

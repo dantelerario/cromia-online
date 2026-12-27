@@ -63,6 +63,7 @@ import installArena from './arena.js';
 import installMarket from './market.js';
 import installOps from './ops.js';
 import installAfter from './after.js';
+import installScavenge from './scavenge.js';
 
 const SW = Math.ceil(MAP_W / SECTOR),
   SH = Math.ceil(MAP_H / SECTOR);
@@ -152,6 +153,7 @@ export class World {
     this.fields = new Map();
     this.harvest = new Map();
     this.rain = false;
+    this.initScavenge();
     this.initSpawns();
     this.initNpcs();
     this.initDoors();
@@ -2109,6 +2111,9 @@ const HANDLERS = {
   lootall(w, m, q, s) {
     w.lootAll(m, q.id, s);
   },
+  dress(w, m) {
+    w.redress(m);
+  },
   party(w, m) {
     w.partyMenu(m);
   },
@@ -2190,3 +2195,4 @@ installArena(World);
 installMarket(World);
 installOps(World);
 installAfter(World);
+installScavenge(World);
