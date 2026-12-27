@@ -565,6 +565,25 @@ test('in città lasciano perdere; novizi, chi è fermo, in casa o vicino alle mu
   }
   assert.deepEqual(w.errors, []);
 });
+test('il tempo fuori città conta anche combattendo, ma il cacciatore aspetta la fine dello scontro', () => {
+  const w = field({ extras: true, events: false, balance: { hunters: { first: 1, every: [600, 600] } } });
+  w.packs.clear();
+  const b = new Bot(w, 'Occupata'),
+    m = b.m;
+  m.yg = 0;
+  b.at(X, Y);
+  for (let i = 0; i < 90; i++) {
+    Object.assign(m, { lastFight: w.now, hits: m.maxHits });
+    w.run(1000);
+  }
+  assert.equal(w.packs.size, 0, 'nessuno si intromette in uno scontro');
+  assert.ok(w.huntT.get(m.id).ms >= 60000, 'intanto il tempo è passato');
+  m.lastFight = 0;
+  m.movedAt = w.now;
+  w.run(6000);
+  assert.equal(w.packs.size, 1);
+  assert.deepEqual(w.errors, []);
+});
 test('la forza segue l’abilità del bersaglio, e i cacciatori si ricordano dopo un riavvio', () => {
   const w = field(),
     { m, Q } = outlaw(w, 'Memoria', 30),

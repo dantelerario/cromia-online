@@ -47,7 +47,8 @@ export const BALANCE = {
     pace: 215, // millisecondi per passo: chi corre a piedi ne fa uno ogni 200
     trip: 0.045, // probabilità di inciampare a ogni passo
   },
-  // Cacciatori rossi: assassini che si incontrano fuori città. I minuti sono quelli passati fuori, a piedi, per ogni giocatore
+  // Cacciatori rossi: assassini che si incontrano fuori città. I minuti sono quelli passati fuori, a piedi, per ogni
+  // giocatore; contano anche i combattimenti, ma nessuno si fa avanti finché non sono finiti
   hunters: {
     on: true,
     first: 14,
@@ -67,7 +68,8 @@ export const BALANCE = {
     grow: 0.35, // quanto sale la taglia a ogni vittima
     top: 12000,
     // Forza secondo l'abilità di combattimento del bersaglio: abilità, vita, danno, taglia di partenza, compari.
-    // Fra una riga e l'altra si interpola. Tarato perché chi combatte sul posto, bendandosi, vinca circa due volte su tre
+    // Fra una riga e l'altra si interpola. Chi combatte sul posto, bendandosi, vince in media sette volte su dieci: nove contro
+    // i programmi a 45, quattro contro i programmi a 100 (300 scontri simulati per tipo)
     power: [
       [0, 35, 34, 0.5, 120, 0],
       [45, 48, 58, 0.7, 200, 0],

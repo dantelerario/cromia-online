@@ -1,6 +1,6 @@
 # Cromia Online e Ultima Online T2A: confronto
 
-Cromia 2.3.2 (commit `b03810e`), confronto del 27 dicembre 2026. Gli interventi fatti dopo sono in fondo, con le misure prima e dopo.
+Cromia 2.3.2 (commit `b03810e`), confronto del 27 dicembre 2026. La tabella descrive quella versione. Gli interventi fatti dopo, versione 2.4.0, sono in fondo con le misure prima e dopo.
 
 ## Data di riferimento: 23 novembre 1999
 
@@ -148,11 +148,13 @@ Secondi in media, a pari abilità e caratteristiche. La colonna T2A è calcolata
 
 | | T2A | Cromia 2.3.2 |
 |---|---|---|
-| Katana a 50 contro un orco | 19,8 | 45,6 |
-| Katana a 50 contro un ogre | 37,9 | 82,2 |
-| Alabarda a 50 contro un orco | 25,1 | 29,6 |
-| Katana a 100 contro un drago | 53,8 | 133,2 |
-| Alabarda a 100 contro un drago | 64,6 | 90,7 |
+| Katana a 50 contro un orco | 20,1 | 44,1 |
+| Katana a 50 contro un ogre | 37,8 | 86,3 |
+| Alabarda a 50 contro un orco | 26,6 | 36,5 |
+| Katana a 100 contro un drago | 53,7 | 112,5 |
+| Alabarda a 100 contro un drago | 62,0 | 83,6 |
+
+Medie di 400 scontri per riga, 150 per il drago.
 
 Con una lama a una mano le creature reggono il doppio. I programmi invece fanno già danno intero: chi combatte in mischia oggi è svantaggiato.
 
@@ -169,7 +171,7 @@ Con una lama a una mano le creature reggono il doppio. I programmi invece fanno 
 
 ## Giocando la 2.3.2
 
-Prova nel browser vero, da nuovo giocatore, con un Samurai, un Tecnico e un Netrunner.
+Prova nel browser vero, da nuovo giocatore: un Samurai dalla guida alla morte e ritorno, un Tecnico dalla fabbricazione alla vendita. Del Netrunner ho visto solo la creazione.
 
 - Guida: primo combattimento dopo circa 40 secondi, primo bottino entro due minuti e mezzo. Chiara.
 - Morte: uccisa da un cablato con 1.048 crediti addosso. Il medico dei novizi è arrivato in un secondo; venti secondi dopo avevo di nuovo tutto. **Morire non è costato niente**, e chi mi ha uccisa si è allontanato lasciando i crediti a terra.
@@ -179,6 +181,7 @@ Prova nel browser vero, da nuovo giocatore, con un Samurai, un Tecnico e un Netr
 - Fabbricare, vendere, banca, mappa: nessun intoppo.
 - Prestazioni senza scheda video, 1280×720, dettaglio basso: 60 fotogrammi al secondo, il peggiore 24 ms.
 - Errori nella console: nessuno. Prove automatiche: 153 su 153.
+- Da soli, chiudendo o ricaricando la pagina si perdeva tutto ciò che era successo dopo l'ultimo salvataggio, fino a 45 secondi: quattro prove su quattro. L'ho scoperto solo nel controllo finale.
 
 ## Che cosa facciamo già meglio
 
@@ -204,7 +207,7 @@ Prova nel browser vero, da nuovo giocatore, con un Samurai, un Tecnico e un Netr
 
 ## I cinque interventi proposti
 
-In ordine di rapporto fra impatto e costo, tenendo insieme le voci che si toccano.
+In ordine di rapporto fra impatto e costo, tenendo insieme le voci che si toccano. I file sono quelli previsti prima di cominciare; quelli toccati davvero si leggono nei commit.
 
 ### 1. Il ritmo della caccia (impatto 5, costo 2)
 
@@ -244,3 +247,67 @@ In ordine di rapporto fra impatto e costo, tenendo insieme le voci che si toccan
 ### Rimasti fuori
 
 Prezzi dei mercanti che seguono le scorte, più oggetti bloccabili in casa, lancio interrotto da chi impugna un'arma. Sono i prossimi per rapporto fra impatto e costo.
+
+## Dopo gli interventi: versione 2.4.0
+
+Tutti e cinque sono fatti, un commit ciascuno. I numeri da regolare stanno in `public/shared/balance.js` e si cambiano da `server/config.json`, sezione `world.balance`.
+
+### Prima e dopo
+
+| Che cosa | T2A | 2.3.2 | 2.4.0 |
+|---|---|---|---|
+| Katana a 50 contro un orco | 20,1 s | 44,1 s | 22,7 s |
+| Katana a 50 contro un ogre | 37,8 s | 86,3 s | 43,0 s |
+| Alabarda a 50 contro un orco | 26,6 s | 36,5 s | 28,5 s |
+| Katana a 100 contro un drago | 53,7 s | 112,5 s | 56,2 s |
+| Alabarda a 100 contro un drago | 62,0 s | 83,6 s | 65,6 s |
+| Crediti di un orco, in media | 52 | 72 | 57 |
+| Crediti di un lich | 305 | 474 | 330 |
+| Crediti di un drago | 1.052 | 2.884 | 1.332 |
+| Crediti rimasti nel corpo dopo 30 s accanto a tre orchi, teppisti, pistoleri o lich | 0 o quasi (N97, senza tempi) | 1.000 su 1.000 | 0 |
+| Ore di gioco per tornare blu dopo cinque omicidi | 40 | 8 | 40 |
+| Rosso per sempre | quinta ricaduta | mai | quinta ricaduta |
+| Abilità perse tornando in vita con cinque omicidi recenti | dal 5 al 9% (fonti discordi) | 10% | 10%, fino al 20% con quindici |
+| Ladri incontrati in città | altri giocatori | nessuno | uno ogni 11–19 minuti in città |
+| Assassini incontrati fuori città | altri giocatori | nessuno vicino a Cromia | uno ogni 20–35 minuti fuori |
+
+Le quattordici combinazioni di arma, abilità e creatura provate stanno tutte entro il 20% da T2A; la più lontana è l'alabarda a 100 contro uno zombie, 18% più svelta.
+
+### Come sono andate le prove nel browser
+
+- **Saccheggio:** uccisa da due bruti, che si dividono crediti e oggetti. Seguendo la freccia rossa ho ripreso tutto in 18 secondi.
+- **Omicidi:** con due giocatori collegati, denuncia della vittima, nome rosso e fedina leggibile.
+- **Ladri:** sguardo nello zaino, furto, grido, guardia, roba restituita. Alla prima prova il ladro usciva subito dalla portata del grido: ora ci sono circa cinque secondi per decidere.
+- **Cacciatori:** pagato il pizzo; rifiutato e uccisa in 21 secondi; ritrovato nel covo, abbattuto, roba ripresa e taglia di 510 crediti incassata al terminale. Provato anche con lo schermo di un telefono.
+- **Forza dei cacciatori:** 300 scontri simulati per tipo, con un personaggio che resta fermo e si benda. Vince fra il 41 e il 90% delle volte: il caso più facile è a 76 contro le armi da fuoco, il più duro a 100 contro i programmi.
+
+### Controllo finale di tutto il gioco
+
+- **Prove automatiche:** 176 su 176, di cui 23 nuove.
+- **Salvataggi:** un mondo salvato dalla 2.3.2 e il salvataggio più vecchio delle prove si aprono, girano e si risalvano senza perdere crediti o abilità. Chi aveva omicidi li ritrova in entrambi i conteggi.
+- **Difetto corretto:** da soli, chiudere la pagina non fa più perdere gli ultimi progressi. La prova automatica nel browser è riuscita dieci volte su dieci.
+- **Difetto corretto:** nella prima stesura i minuti dei cacciatori si fermavano durante i combattimenti, e chi cacciava senza sosta non ne avrebbe quasi mai incontrati.
+- **Fotogrammi:** uguali a prima, senza scheda video. In piazza fra 46 e 55 al secondo, in periferia 60. Il numero della 2.3.2 scritto sopra era preso fuori dalla piazza.
+- **Motore:** con 40 giocatori simulati un passo dura 1,2 ms contro 1,1, su 50 disponibili.
+- **Prova lunga:** tre ore simulate, dodici giocatori in movimento, due volte: nessun errore.
+- **Comandi:** i tasti delle finestre rispondono; il nuovo tasto per gridare è a destra della L e si può cambiare.
+- **Audio:** ogni suono usato dai moduli nuovi esiste nel banco dei suoni e la prova automatica ora li controlla. Non li ho ascoltati.
+
+## Che cosa resta lontano dall'originale
+
+- **La paura delle altre persone.** Ladri e cacciatori comandati dal gioco ne danno un'idea, ma ripetono schemi. Un assassino vero mentiva, aspettava, tornava con gli amici.
+- **L'economia.** I mercanti pagano sempre metà del listino: quaranta katane, 16 crediti l'una. In T2A i prezzi seguivano le scorte.
+- **Le case.** 60 oggetti bloccati nella piccola contro 425, 700 nella fortezza contro 2.625.
+- **I duelli fra maghi.** Impugnare un oggetto non interrompe il lancio, la portata è 12 caselle e non 10, ogni lancio dura 0,25 secondi in più.
+- **L'armatura.** Assorbe dal 20 al 40% del suo valore, in T2A da metà a tutto: è una scelta della 2.1.0.
+- **I novizi.** Protetti 3 ore e non 40.
+- **La crescita.** Segue il tempo di combattimento e non la difficoltà di ogni gesto.
+
+## Che cosa non ho potuto verificare
+
+- I bottini creatura per creatura: vengono dai soli emulatori.
+- Il manuale stampato e la guida ufficiale.
+- Che i mostri frugassero ancora i corpi proprio il 23 novembre 1999: lo deduco dalla nota del 1997 che lo introduce e da quella del 22 dicembre 1999 che lo toglie.
+- Una partita con più persone vere: bilanciamento di ladri, cacciatori e omicidi in un mondo affollato.
+- Un telefono e una scheda video veri: ho usato schermo e tocco simulati.
+- Se i nuovi pericoli divertono o stancano dopo molte ore. Le frequenze sono una mia stima.

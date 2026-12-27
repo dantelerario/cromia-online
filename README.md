@@ -113,6 +113,14 @@ I cittadini hanno da fare: vanno al bar, comprano al distributore, si siedono, g
 
 I nemici dello stesso gruppo si avvisano, accerchiano prendendo ognuno un lato, i tiratori tengono la distanza e cambiano posto dopo il colpo, gli hacker riparano i compagni. Chi è ferito si ritira verso i suoi e torna con loro; chi ti perde di vista va dove ti ha visto l'ultima volta. Spari ed esplosioni attirano chi è nei paraggi.
 
+**Chi ti uccide ti fruga.** Bruti, bande, IA corrotte e altre creature raccolgono dai corpi, a cominciare dai crediti. Una freccia rossa porta a chi ha la tua roba: lo abbatti e la riprendi. Dopo venti minuti finisce dal ricettatore, che te la rivende.
+
+**Ladri.** Nelle città ogni tanto qualcuno guarda nello zaino e prova a sfilare qualcosa. Ci si allontana in tempo, lo si insegue, oppure si grida «guardie!» (tasto a destra della L, o il pulsante che compare).
+
+**Cacciatori rossi.** Otto assassini con nome e taglia girano fuori città. Chiedono il pizzo: si paga, si combatte o si scappa. Se vincono portano tutto in un covo e la loro taglia sale; se perdono, il loro impianto cranico si incassa al terminale delle taglie.
+
+**Omicidi.** Ogni omicidio resta otto ore fra i recenti e quaranta in archivio, contando solo il tempo di gioco. Con cinque in archivio il nome è rosso; con cinque recenti tornare in vita costa dal 10 al 20% delle abilità; alla quinta volta che si diventa rossi lo si resta. A un rosso cadono anche gli oggetti personali.
+
 ## I primi passi
 
 Chi crea un personaggio trova la barra rapida già pronta e una guida di tre o quattro passi, diversa per mestiere: si impara a muoversi, si fa la prima cosa del proprio lavoro e si incassano i primi crediti. Il Samurai abbatte e fruga, il Netrunner lancia programmi, il Tecnico fabbrica e vende, il Dronista collega un drone e lo cede, l'Ombra scassina cassette per conto di un negozio, il Synther suona per le mance. Si salta con un pulsante e si riapre dalla Guida (H). La trama comincia solo dopo, e trama, incarico ed evento non stanno mai aperti tutti insieme.
@@ -123,7 +131,7 @@ Le abilità salgono usandole: con un combattimento continuo la principale arriva
 
 ## Novizi
 
-Un personaggio nuovo parte protetto: in superficie le creature non lo attaccano per prime, nessun giocatore può fargli del male (né lui a loro), e se muore un'unità medica lo raggiunge sul posto. Finisce dopo tre ore di gioco, quando un'abilità di combattimento arriva a 70, o quando ci rinuncia cliccando sull'icona NOV. Ogni giorno, per tutti, la prima ora di gioco vale una volta e mezza per le abilità.
+Un personaggio nuovo parte protetto: in superficie le creature non lo attaccano per prime, nessun giocatore può fargli del male (né lui a loro), ladri e cacciatori lo ignorano, nessuno fruga il suo corpo, e se muore un'unità medica lo raggiunge sul posto. Finisce dopo tre ore di gioco, quando un'abilità di combattimento arriva a 70, o quando ci rinuncia cliccando sull'icona NOV. Ogni giorno, per tutti, la prima ora di gioco vale una volta e mezza per le abilità.
 
 Dal 15 dicembre al 6 gennaio in ogni piazza c'è un albero di luci, e chi entra trova un pacco nello zaino.
 
@@ -235,6 +243,7 @@ Gesti: `[inchino`, `[saluta`, `[balla`, `[esulta`, `[indica`, `[ruggisci`, `[boh
 | `world.fest` | `false` spegne alberi e pacchi di fine anno |
 | `world.bodMin`, `world.swarmMin` | minuti fra due commesse (20) e di riposo di un nodo infestato (25) |
 | `world.statLoss`, `world.murderLimit` | penalità e soglia per gli assassini |
+| `world.balance` | danno alle creature, bottino, saccheggio, ladri, cacciatori, omicidi, ricettatore. Si scrivono solo le voci da cambiare rispetto a `public/shared/balance.js`, per esempio `{ "hunters": { "every": [40, 60] }, "thieves": { "on": false } }` |
 
 Nella console del server: `chi`, `annuncia <testo>`, `admin <account>`, `salva`, `esci`. In gioco gli amministratori scrivono `[aiuto` in chat per i comandi da Game Master.
 
@@ -271,6 +280,8 @@ public/shared/engine/   il motore: combattimento, hacking, IA, artigianato, case
                         guide.js: primi passi; gigs.js: mance, cassette, droni venduti; economy.js: costo di ricette e merci
                         contacts.js: messaggi, amici, segnalazioni; turf.js: antenne; arena.js: duelli, tornei, stagioni
                         market.js: negozi e aste; ops.js: operazioni; after.js: dopo il finale; clock.js: ora del fuso scelto
+                        scavenge.js: chi fruga i corpi, ricettatore; murder.js: omicidi; thieves.js: ladri; hunters.js: cacciatori rossi
+public/shared/balance.js  i numeri di danno, bottino, saccheggio, ladri, cacciatori e omicidi, tutti in un posto
 public/shared/rivals.js antenne, simulacri, premi; ops.js: operazioni e testi dei tre finali
 public/shared/professions.js  le professioni: abilità, dotazione, barra; skills.js: le abilità e la loro descrizione
 public/shared/moves.js  le mosse e quali ha ogni arma; classic.js: famiglie di nemici, commesse, ondate
@@ -318,6 +329,8 @@ Il motore è uno solo. Sul server decide tutto lui e il client manda soltanto in
 `npm test` esegue tutti i test. Alcuni aprono il gioco in Chrome o Edge, quelli già installati (`CHROME_PATH` ne indica un altro); se non ci sono si saltano. `npm run format` sistema la forma del codice di server, motore e interfaccia; i file dei modelli 3D si lasciano come sono.
 
 ## Differenze da UO
+
+Il confronto punto per punto, con fonti e misure, è in [docs/CONFRONTO.md](docs/CONFRONTO.md).
 
 Le regole ricalcano quelle del 1999, con quello che è arrivato subito dopo: mosse delle armi, commesse, legame con gli animali, infestazioni con i loro premi, protezione dei novizi. Restano fuori i dislivelli del terreno e i piani superiori calpestabili (il mondo è piatto, le scale portano ai sotterranei), gli oggetti impilati in altezza dentro le case, un continente separato come le Terre Perdute (le sue creature sono sparse nel nostro) e il backgammon. Le fazioni sono una via di mezzo fra le gilde dell'Ordine e del Caos e quelle venute dopo.
 

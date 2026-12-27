@@ -30,8 +30,8 @@ const SAY = {
 };
 
 const M = {
-  // chi può incontrarli adesso: a piedi, fuori città, non novizio, non in casa e non già impegnato
-  huntable(p) {
+  // chi rischia di incontrarli: a piedi, fuori città, non novizio, non in casa. Il tempo passato così si conta
+  roams(p) {
     return (
       !p.dead &&
       !p.gm &&
@@ -44,9 +44,13 @@ const M = {
       !this.map.cityAt(p.x, p.y) &&
       !this.nearTown(p.x, p.y, 12) &&
       !this.map.houseAt(p.x, p.y) &&
-      this.now - (p.lastFight || 0) > 8000 &&
-      this.now - (p.movedAt || 0) < this.bal.hunters.idle * 1000
+      this.now - Math.max(p.movedAt || 0, p.lastFight || 0) < this.bal.hunters.idle * 1000
     );
+  },
+  // chi combatte non viene fermato: aspettano che abbia finito
+  huntable(p) {
+    if (!this.roams(p) || this.now - (p.lastFight || 0) < 8000) return false;
+    return !this.mobsNear(p.x, p.y, 12).some((m) => !m.pl && !m.dead && m.combatant === p.id);
   },
   // vicino all'ingresso di un sotterraneo gli assassini aspettavano: il tempo corre di più
   hotSpot(p) {
@@ -57,11 +61,11 @@ const M = {
     if (!B.on || this.cfg.extras === false) return;
     for (const s of this.sessions) {
       const p = s.mob;
-      if (!p || !this.huntable(p)) continue;
+      if (!p || !this.roams(p)) continue;
       const T = this.huntT.get(p.id) || { ms: 0, at: B.first * MIN };
       this.huntT.set(p.id, T);
       T.ms += 5000 * (this.hotSpot(p) ? B.hot : 1);
-      if (T.ms < T.at) continue;
+      if (T.ms < T.at || !this.huntable(p)) continue;
       if (this.sendHunter(p)) Object.assign(T, { ms: 0, at: rnd(...B.every) * MIN });
       else T.ms -= 30000;
     }

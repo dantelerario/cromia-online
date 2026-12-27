@@ -2798,6 +2798,20 @@ export class UI {
         R(K('loot'), 'Prendi tutto dal contenitore aperto'),
         R(`${K('self')} / ${K('last')}`, 'Bersaglio: te stesso / ultimo'),
         R(`${K('spell')} / ${K('again')}`, 'Ripeti programma / ultimo oggetto'),
+        h('h3', {}, 'Pericoli e perdite'),
+        R('chi ti uccide', 'Fruga il tuo corpo e si porta via crediti e oggetti: la freccia rossa segna dov’è'),
+        R('ladri', 'In città qualcuno può guardarti nello zaino: allontanati prima che allunghi la mano'),
+        R(K('cry'), 'Gridi «guardie!» se ti hanno derubato'),
+        R(
+          'cacciatori rossi',
+          'Fuori città chiedono il pizzo: paghi, combatti o scappi. Sulla loro testa c’è una taglia',
+        ),
+        R('ricettatore', 'Ti rivende la roba che non hai ripreso in tempo'),
+        R(
+          'omicidi',
+          'Con cinque in archivio il nome diventa rosso. La fedina, nella scheda del personaggio, dice quanto manca',
+        ),
+        h('p', {}, 'I novizi non incontrano né ladri né cacciatori, e nessuno fruga il loro corpo.'),
         h('h3', {}, 'Moto, auto e barche'),
         R(K('handy'), 'Sali o scendi dal mezzo più vicino'),
         R(

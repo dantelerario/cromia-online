@@ -206,7 +206,6 @@ const idb = () =>
   });
 let mem = null,
   open = null;
-// L'archivio resta aperto: alla chiusura della pagina la scrittura deve partire subito, un'apertura non farebbe in tempo
 async function archive() {
   if (open) return open;
   const db = await idb(),
@@ -226,35 +225,56 @@ const put = (db, d) =>
     t.objectStore(ST).put(d, 'mondo');
     t.commit?.();
   });
-export async function saveLocal(d) {
-  mem = d;
+// Alla chiusura della pagina l'archivio non fa sempre in tempo a finire: una copia va anche in localStorage, che scrive
+// subito. Alla riapertura vale la più recente delle due; la copia si toglie al primo salvataggio riuscito
+const EXIT = 'cromia:uscita';
+const parting = () => {
   try {
-    // senza attese prima della scrittura, se l'archivio è già aperto
-    if (open)
-      try {
-        await put(open, d);
-        return true;
-      } catch {
-        open = null;
-      }
-    await put(await archive(), d);
+    return JSON.parse(localStorage.getItem(EXIT));
+  } catch {
+    return null;
+  }
+};
+export function saveNow(d) {
+  d.at = Date.now();
+  try {
+    localStorage.setItem(EXIT, JSON.stringify(d));
+  } catch {
+    /* vietato o pieno: resta l'archivio */
+  }
+  return saveLocal(d, true);
+}
+export async function saveLocal(d, leaving) {
+  mem = d;
+  d.at = Date.now();
+  try {
+    try {
+      await put(open || (await archive()), d);
+    } catch {
+      open = null; // chiuso dal browser: si riapre
+      await put(await archive(), d);
+    }
+    if (!leaving && !(parting()?.at > d.at)) localStorage.removeItem(EXIT);
     return true;
   } catch {
     return false;
   }
 }
 export async function loadLocal() {
+  const last = parting();
+  let d = null;
   try {
     const db = await archive();
-    const d = await new Promise((ok, no) => {
+    d = await new Promise((ok, no) => {
       const r = db.transaction(ST).objectStore(ST).get('mondo');
       r.onsuccess = () => ok(r.result);
       r.onerror = () => no(r.error);
     });
-    return d || mem;
   } catch {
-    return mem;
+    /* archivio vietato */
   }
+  if (last?.items && last.at > (d?.at || 0)) return last;
+  return d || mem;
 }
 
 export class LocalNet {
@@ -286,8 +306,8 @@ export class LocalNet {
       w.tick(t);
     }, 50);
     this.saver = setInterval(() => this.save(), 45000);
-    this.hide = () => {
-      if (document.visibilityState === 'hidden') this.save();
+    this.hide = (e) => {
+      if (e.type === 'pagehide' || document.visibilityState === 'hidden') this.save(true);
     };
     document.addEventListener('visibilitychange', this.hide);
     window.addEventListener('pagehide', this.hide);
@@ -295,9 +315,9 @@ export class LocalNet {
   send(m) {
     this.world.recv(this.s, JSON.parse(JSON.stringify(m)));
   }
-  save() {
+  save(leaving) {
     try {
-      return saveLocal(JSON.parse(JSON.stringify(this.world.toJSON())));
+      return (leaving ? saveNow : saveLocal)(JSON.parse(JSON.stringify(this.world.toJSON())));
     } catch (e) {
       console.error(e);
       return false;
