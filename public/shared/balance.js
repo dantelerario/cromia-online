@@ -25,6 +25,28 @@ export const BALANCE = {
     keep: 20, // minuti prima che la roba finisca dal ricettatore. I crediti a quel punto sono spesi
     dress: 10, // minuti in cui si può rivestirsi con un tocco dopo una morte
   },
+  // Ladri nelle città protette. I minuti sono quelli passati in città a piedi, per ogni giocatore
+  thieves: {
+    on: true,
+    first: 5, // minuti prima del primo tentativo
+    every: [11, 19], // minuti fra un tentativo e il successivo
+    peek: 2600, // quanto guarda nello zaino prima di allungare la mano: è il tempo per scansarsi
+    notice: 0.6, // probabilità di accorgersi che guarda, più Scansione o Scansione Tasche diviso 250
+    success: 0.8, // probabilità che il furto riesca
+    seen: 0.7, // probabilità di accorgersene subito; altrimenti lo si scopre dopo `late`
+    late: 5000,
+    credits: 60, // sotto questa cifra i crediti non interessano
+    share: [6, 16], // percentuale dei crediti addosso
+    most: 400,
+    weight: 10, // peso massimo di un oggetto
+    worth: 400, // prezzo di listino massimo di un oggetto
+    spare: ['check', 'deck', 'gpsbook', 'gpstag', 'housedeed', 'key'], // roba che non toccano
+    wanted: 45, // secondi di fuga prima che sparisca
+    lose: 32, // caselle oltre le quali lo si è perso
+    hear: 24, // caselle a cui arriva il grido: lascia circa cinque secondi per decidere
+    pace: 215, // millisecondi per passo: chi corre a piedi ne fa uno ogni 200
+    trip: 0.045, // probabilità di inciampare a ogni passo
+  },
   // Omicidi: due conteggi, dalle note del 28 marzo 1999. Ore di gioco, non di orologio
   murder: {
     recent: 8, // ore per cancellare un omicidio recente: finché sono cinque, tornare in vita costa abilità

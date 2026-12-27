@@ -778,6 +778,11 @@ export class Game {
     this.swagIds = new Set(m.l.map((q) => q[5]));
     this.ui.swagBox(this.swag, was);
   }
+  // un ladro in fuga: finché è a portata di voce si possono chiamare le guardie
+  m_cry(m) {
+    this.ui.cryBox(m.ms, m.id);
+    this.sfx('ui_tgt');
+  }
   // quanto è buio il blackout qui, da 0 a 1, con le luci che sfarfallano quando va e quando torna
   blackout(now) {
     const on =

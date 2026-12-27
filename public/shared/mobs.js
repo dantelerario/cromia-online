@@ -71,6 +71,7 @@ def('sdrone', { n: 'un drone di servizio', body: { r: 'drone', s: 1, c: [0x40c8e
 
 // --- Personaggi non giocanti -------------------------------------------------------------------------------------------------
 def('npc', { n: 'cittadino', human: 1, body: H(), str: [80, 100], dex: [60, 90], int: [60, 90], dmg: [3, 6], ai: 'none', sk: S(50, 50, 50), karma: 1000, snd: 'male' });
+def('pickpocket', { n: 'un borseggiatore', human: 1, body: H(), str: [40, 55], dex: [90, 100], int: [40, 60], hits: [32, 42], dmg: [2, 5], ai: 'none', sk: S(35, 35, 20, { stealing: 70, snooping: 70 }), fame: 300, karma: -600, va: 4, loot: 1, snd: 'male' });
 def('guard', { n: 'agente CromiaSec', human: 1, body: H(), str: [1500, 1500], dex: [150, 150], int: [61, 75], dmg: [999, 999], ai: 'guard', sk: S(120, 120, 120), karma: 5000, invul: 1, spd: 150, range: 5, gear: [['assault'], ['plt_torso'], ['plt_legs'], ['plt_arms'], ['plt_hands'], ['plt_neck'], ['plt_head']], gearHue: 0x3a5ad8, snd: 'male' });
 
 def('sair', { n: 'un vortice statico', body: { r: 'golem', v: 'airele', s: 1.1, c: [0xa8c8ff, 0xd8e8ff, 0xffffff], glow: 1 }, str: [200, 200], dex: [200, 200], int: [100, 100], hits: [150, 150], dmg: [6, 9], ai: 'mage', sk: S(65, 100, 65, { hacking: 70, evalint: 70 }), va: 40, lt: 4, spd: 200, snd: 'zap' });

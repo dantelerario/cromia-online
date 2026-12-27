@@ -342,3 +342,130 @@ test('la fedina si legge dalla frase di sempre, e i vecchi salvataggi hanno un c
   assert.deepEqual([m.kills, m.short, m.reds], [6, 6, 1]);
   assert.deepEqual([...w.errors, ...z.errors], []);
 });
+
+// --- 4. Ladri in piazza --------------------------------------------------------------------------------------------
+const plaza = (w, name, bal) => {
+  const b = new Bot(w, name || 'Passante');
+  b.m.yg = 0;
+  w.wakeAt(b.m.x, b.m.y);
+  w.run(200);
+  Object.assign(w.bal.thieves, { success: 1, seen: 1, notice: 1, trip: 0, ...bal });
+  return b;
+};
+const crook = (w, b) => {
+  let m = null;
+  for (let i = 0; i < 40 && !m; i++) m = w.sendThief(b.m);
+  assert.ok(m, 'il ladro trova la strada');
+  return m;
+};
+const until = (w, f, ms) => {
+  for (let t = 0; t < ms; t += 100) {
+    if (f()) return true;
+    w.run(100);
+  }
+  return false;
+};
+test('un ladro si avvicina, guarda, ruba e scappa: le guardie arrivano solo se si grida', () => {
+  const w = makeWorld(),
+    b = plaza(w);
+  w.del(w.find(b.m, 'ration')); // così interessano solo i crediti
+  const m = crook(w, b);
+  assert.equal(w.noto(b.m, m), 1, 'finché non ruba è un passante qualunque');
+  assert.ok(
+    until(w, () => m.swag, 45000),
+    'arriva e ruba',
+  );
+  w.flush(b.s);
+  assert.ok(b.said(/sta cercando di guardare nel tuo zaino/));
+  assert.ok(b.said(/ti ha sfilato \d+ crediti/));
+  const took = 1000 - w.credits(b.m);
+  assert.ok(took >= 60 && took <= 160, `${took} crediti`);
+  assert.equal(w.noto(b.m, m), 3, 'adesso chiunque può attaccarlo');
+  assert.ok(b.last('cry').ms > 40000);
+  w.run(1500);
+  assert.ok(!m.dead && !m.gone, 'da sole le guardie non si muovono, se non lo vedono');
+  b.send({ t: 'say', x: 'Guardie!' });
+  w.run(1500);
+  assert.ok(m.gone);
+  const c = [...w.items.values()].find((i) => i.t === 'corpse' && i.swag);
+  assert.ok(c, 'i resti del ladro');
+  b.at(c.x, c.y);
+  w.lootAll(b.m, c.id, b.s);
+  assert.ok(w.credits(b.m) >= 1000);
+  assert.equal(b.m.kills, 0);
+  assert.equal(w.isCrim(b.m), false);
+  assert.deepEqual(w.errors, []);
+});
+test('chi si scansa in tempo non viene derubato; chi lo rincorre lo può abbattere senza colpe', () => {
+  const w = makeWorld(),
+    b = plaza(w, 'Lesto', { peek: 4000 }),
+    m = crook(w, b);
+  assert.ok(until(w, () => m.thief.st === 'peek', 45000));
+  for (let i = 0; i < 3; i++) {
+    const p = w.freeNear(b.m.x + 8, b.m.y, 4);
+    b.at(...p);
+    if (!until(w, () => m.thief.st === 'peek' || m.gone, 30000)) break;
+  }
+  b.at(...w.freeNear(b.m.x + 8, b.m.y, 4));
+  w.run(6000);
+  assert.equal(w.credits(b.m), 1000);
+  const z = makeWorld(),
+    c = plaza(z, 'Corridore'),
+    k = crook(z, c);
+  assert.ok(until(z, () => k.swag, 45000));
+  c.god(100, 100);
+  const karma = c.m.karma;
+  z.damage(k, 999, c.m);
+  z.run(100);
+  assert.ok(k.gone);
+  assert.equal(c.m.kills, 0);
+  assert.ok(c.m.karma >= karma);
+  assert.deepEqual([...w.errors, ...z.errors], []);
+});
+test('se il ladro sparisce, la roba finisce dal ricettatore; novizi, fuorilegge e chi è fuori città non interessano', () => {
+  const w = makeWorld(),
+    b = plaza(w, 'Sfortunato'),
+    pk = w.pack(b.m);
+  for (const i of [...pk.items]) w.del(w.items.get(i));
+  w.give(b.m, 'gem', 8);
+  w.give(b.m, 'housedeed', 1, { ht: 'small', bl: 1 });
+  const m = crook(w, b);
+  assert.ok(until(w, () => m.swag, 45000));
+  assert.ok(
+    until(w, () => m.gone, 60000),
+    'prima o poi sparisce',
+  );
+  assert.equal(w.fenced[b.m.id].length, 1);
+  assert.equal(w.fenced[b.m.id][0].it.t, 'gem');
+  assert.equal(w.crooks.size, 0);
+  assert.ok(w.find(b.m, 'housedeed'));
+  w.give(b.m, 'credit', 500);
+  assert.ok(w.markable(b.m));
+  b.m.yg = 1;
+  assert.ok(!w.markable(b.m));
+  b.m.yg = 0;
+  b.m.crim = w.now + 5000;
+  assert.ok(!w.markable(b.m));
+  b.m.crim = 0;
+  b.at(X, Y);
+  assert.ok(!w.markable(b.m));
+  assert.deepEqual(w.errors, []);
+});
+test('i ladri si contano sui minuti passati in città, e si possono spegnere', () => {
+  for (const on of [true, false]) {
+    const w = makeWorld({ extras: true, balance: { thieves: { on, first: 1 } } }),
+      b = plaza(w, 'Turista');
+    let n = 0;
+    const send = w.sendThief;
+    w.sendThief = function (p) {
+      n++;
+      return send.call(this, p);
+    };
+    w.run(50000);
+    assert.equal(n, 0);
+    w.run(20000);
+    assert.equal(n > 0, on, `${n} tentativi`);
+    assert.deepEqual(w.errors, []);
+    assert.ok(b.m);
+  }
+});

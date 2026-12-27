@@ -65,6 +65,7 @@ import installOps from './ops.js';
 import installAfter from './after.js';
 import installScavenge from './scavenge.js';
 import installMurder from './murder.js';
+import installThieves from './thieves.js';
 
 const SW = Math.ceil(MAP_W / SECTOR),
   SH = Math.ceil(MAP_H / SECTOR);
@@ -2201,3 +2202,4 @@ installOps(World);
 installAfter(World);
 installScavenge(World);
 installMurder(World);
+installThieves(World);

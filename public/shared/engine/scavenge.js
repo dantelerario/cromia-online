@@ -87,7 +87,7 @@ const M = {
     if (!left || m.swag.n >= this.bal.scavenge.pieces) m.scC = 0;
   },
   // mette un oggetto rubato nella sacca di chi l'ha preso e avvisa il derubato
-  stash(m, it, vid) {
+  stash(m, it, vid, quiet) {
     if (!m.equip.pack) {
       const p = this.item('pack', { bl: 1 });
       p.c = m.id;
@@ -105,6 +105,7 @@ const M = {
     if (!got) S.ids[q.id] = vid;
     this.carriers.add(m.id);
     const p = this.players.get(+vid);
+    if (quiet) return;
     if (first && p && this.sess(p)) {
       this.sys(p, `${cap(this.nameOf(m))} ha preso la tua roba! Raggiungilo per riprendertela.`, RED);
       this.snd(p, 'steal', 4);

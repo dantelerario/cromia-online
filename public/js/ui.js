@@ -472,6 +472,7 @@ export class UI {
     this.evBox(null);
     this.swagBox(null);
     this.dressBox(0);
+    this.cryBox(0);
     this.swBox(null);
     this.partyBox([]);
   }
@@ -730,6 +731,7 @@ export class UI {
     }
   }
   mobGone(id) {
+    if (id === this.cryId) this.cryBox(0);
     const b = this.bars.get(id);
     if (b) {
       b.i.style.width = 0;
@@ -1239,6 +1241,22 @@ export class UI {
     }
     this.drEl.style.display = n ? '' : 'none';
     if (n) this.drEl.textContent = n === 1 ? 'Rivestiti: 1 pezzo' : `Rivestiti: ${n} pezzi`;
+  }
+  // grido d'aiuto: un pulsante grande finché il ladro è in giro
+  cryBox(ms, id) {
+    clearTimeout(this.cryT);
+    this.cryEl?.remove();
+    this.cryEl = null;
+    if (!ms) return;
+    this.cryId = id;
+    this.cryEl = h(
+      'button',
+      { class: 'cryb', onclick: () => this.act('cry') },
+      'Grida «guardie!»',
+      touch() ? '' : h('kbd', {}, keyOf('cry')),
+    );
+    this.root.append(this.cryEl);
+    this.cryT = setTimeout(() => this.cryBox(0), ms);
   }
   steps(to) {
     const me = this.g.me,
@@ -1845,6 +1863,9 @@ export class UI {
       }
       case 'handy':
         g.handy();
+        break;
+      case 'cry':
+        g.send({ t: 'say', x: 'Guardie!' });
         break;
       case 'horn':
         if (g.dashV) g.send({ t: 'horn' });
