@@ -204,18 +204,40 @@ const idb = () =>
       no(e);
     }
   });
-let mem = null;
+let mem = null,
+  open = null;
+// L'archivio resta aperto: alla chiusura della pagina la scrittura deve partire subito, un'apertura non farebbe in tempo
+async function archive() {
+  if (open) return open;
+  const db = await idb(),
+    lost = () => (open = null);
+  db.onclose = lost;
+  db.onversionchange = () => {
+    db.close();
+    lost();
+  };
+  return (open = db);
+}
+const put = (db, d) =>
+  new Promise((ok, no) => {
+    const t = db.transaction(ST, 'readwrite');
+    t.oncomplete = ok;
+    t.onerror = t.onabort = () => no(t.error);
+    t.objectStore(ST).put(d, 'mondo');
+    t.commit?.();
+  });
 export async function saveLocal(d) {
   mem = d;
   try {
-    const db = await idb();
-    await new Promise((ok, no) => {
-      const t = db.transaction(ST, 'readwrite');
-      t.objectStore(ST).put(d, 'mondo');
-      t.oncomplete = ok;
-      t.onerror = () => no(t.error);
-    });
-    db.close();
+    // senza attese prima della scrittura, se l'archivio è già aperto
+    if (open)
+      try {
+        await put(open, d);
+        return true;
+      } catch {
+        open = null;
+      }
+    await put(await archive(), d);
     return true;
   } catch {
     return false;
@@ -223,13 +245,12 @@ export async function saveLocal(d) {
 }
 export async function loadLocal() {
   try {
-    const db = await idb();
+    const db = await archive();
     const d = await new Promise((ok, no) => {
       const r = db.transaction(ST).objectStore(ST).get('mondo');
       r.onsuccess = () => ok(r.result);
       r.onerror = () => no(r.error);
     });
-    db.close();
     return d || mem;
   } catch {
     return mem;

@@ -92,3 +92,36 @@ test('nel browser si entra, ci si muove, si combatte, si compra e si rientra dop
     srv.clean();
   }
 });
+
+test('da soli i progressi restano anche se si chiude o si ricarica la pagina subito dopo averli fatti', async (t) => {
+  const b = await browser(t);
+  if (!b) return;
+  const srv = new Server();
+  try {
+    await srv.start();
+    const cx = await b.newContext({ viewport: { width: 1280, height: 720 } }),
+      enter = async (p) => {
+        await p.goto(`http://localhost:${srv.port}/`);
+        await p.getByRole('button', { name: 'Entra a Cromia' }).click();
+      };
+    let p = await cx.newPage();
+    await enter(p);
+    await p.getByRole('button', { name: 'Samurai', exact: true }).click();
+    await p.getByPlaceholder('Nome').fill('Sola');
+    await p.getByRole('button', { name: 'Comincia' }).click();
+    for (const how of ['ricaricata', 'chiusa']) {
+      await p.waitForSelector('.log');
+      await wait(1500);
+      if (how === 'chiusa') {
+        await p.close();
+        p = await cx.newPage();
+      }
+      await enter(p);
+      await p.getByRole('button', { name: 'Gioca', exact: true }).click(); // il personaggio c'è ancora
+    }
+    await p.waitForSelector('.log');
+  } finally {
+    await b.close();
+    srv.clean();
+  }
+});
