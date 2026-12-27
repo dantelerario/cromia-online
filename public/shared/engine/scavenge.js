@@ -15,6 +15,10 @@ const M = {
   scavengers() {
     return (this.scavSet = this.scavSet || new Set(this.bal.scavenge.who.split(' ')));
   },
+  // come fruga una creatura: tempi, vista, quanti pezzi porta
+  scavRules() {
+    return this.bal.scavenge;
+  },
   // quanto fa gola un oggetto: prima i crediti
   lure(it) {
     if (!it) return 0;
@@ -23,7 +27,7 @@ const M = {
   },
   // Una creatura senza bersaglio cerca un corpo da svuotare. Restituisce vero se se ne sta occupando
   scavenge(m) {
-    const B = this.bal.scavenge,
+    const B = this.scavRules(m),
       n = this.now;
     // i passi si fanno appena si può, altrimenti la creatura torna a passeggiare; la ricerca invece ogni tanto
     if (!m.scC && n < (m.scT || 0)) return false;
@@ -84,7 +88,7 @@ const M = {
       left = c.items.some((i) => this.lure(this.items.get(i)));
     if (talks && n0(m) && chance(0.6)) this.say(m, pick(TAKE));
     else if (talks && !left && chance(0.7)) this.say(m, pick(DONE));
-    if (!left || m.swag.n >= this.bal.scavenge.pieces) m.scC = 0;
+    if (!left || m.swag.n >= this.scavRules(m).pieces) m.scC = 0;
   },
   // mette un oggetto rubato nella sacca di chi l'ha preso e avvisa il derubato
   stash(m, it, vid, quiet) {
@@ -107,7 +111,7 @@ const M = {
     const p = this.players.get(+vid);
     if (quiet) return;
     if (first && p && this.sess(p)) {
-      this.sys(p, `${cap(this.nameOf(m))} ha preso la tua roba! Raggiungilo per riprendertela.`, RED);
+      this.sys(p, `${cap(this.nameOf(m))} ha preso la tua roba! Segui la freccia rossa per riprendertela.`, RED);
       this.snd(p, 'steal', 4);
     }
     this.swagPkt(p);

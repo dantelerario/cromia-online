@@ -586,6 +586,10 @@ export class Game {
   m_gump(m) {
     this.ui.gump(m);
   }
+  // il server chiude una finestra che non serve più
+  m_gumpx(m) {
+    this.ui.close('g' + m.key, true);
+  }
   m_shop(m) {
     this.ui.shop(m);
   }

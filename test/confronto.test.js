@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { makeWorld, Bot, clearing } from './helpers.js';
 import { BALANCE, tune } from '../public/shared/balance.js';
 import { MOBS } from '../public/shared/mobs.js';
+import { CITIES } from '../public/shared/map.js';
 
 const X = 400,
   Y = 300,
@@ -468,4 +469,122 @@ test('i ladri si contano sui minuti passati in città, e si possono spegnere', (
     assert.deepEqual(w.errors, []);
     assert.ok(b.m);
   }
+});
+
+// --- 5. Cacciatori rossi -------------------------------------------------------------------------------------------
+const outlaw = (w, name, v = 60) => {
+  const b = new Bot(w, name),
+    m = b.m;
+  m.yg = 0;
+  for (const k of ['swords', 'tactics', 'anatomy']) m.skills[k] = v;
+  Object.assign(m, { str: 80, dex: 80, movedAt: w.now });
+  w.recalc(m);
+  m.hits = m.maxHits;
+  b.at(X, Y);
+  m.lastFight = 0;
+  const h = w.sendHunter(m);
+  assert.ok(h, 'il cacciatore trova la strada');
+  return { b, m, h, Q: h.hunt, key: w.bountyKey(h.hunt.h) };
+};
+test('un cacciatore segue, chiede il pizzo e se si paga se ne va', () => {
+  const w = field(),
+    { b, m, h, Q } = outlaw(w, 'Pagante');
+  assert.equal(w.noto(m, h), 6, 'nome rosso');
+  assert.ok(until(w, () => Q.st === 'ask', 40000));
+  assert.equal(m.hits, m.maxHits, 'finché tratta non colpisce');
+  const g = b.gump('pay');
+  assert.match(g.el[0].x, /vuole 250 crediti/);
+  assert.equal(w.credits(m), 750);
+  assert.equal(Q.st, 'leave');
+  assert.equal(b.last('gumpx').key, 'toll');
+  assert.ok(until(w, () => h.gone, 40000));
+  assert.equal(m.hits, m.maxHits);
+  assert.equal(w.packs.size, 0);
+  assert.deepEqual(w.errors, []);
+});
+test('chi rifiuta combatte; chi muore perde tutto, la taglia sale e la roba è nel nascondiglio', () => {
+  const w = field(),
+    { b, m, h, Q, key } = outlaw(w, 'Vittima', 45),
+    v0 = w.bounties[key].v;
+  assert.ok(until(w, () => Q.st === 'ask', 40000));
+  b.gump('no');
+  assert.equal(Q.st, 'attack');
+  assert.ok(
+    until(w, () => m.dead, 90000),
+    'da fermi, senza difendersi, si perde',
+  );
+  assert.equal(Q.h.kills, 1);
+  assert.ok(w.bounties[key].v > v0);
+  assert.ok(until(w, () => Q.st === 'hide', 45000));
+  assert.ok(h.swag.of[m.id].cr >= 1000);
+  assert.ok(b.last('swag').l.length);
+  w.run(12000);
+  assert.ok(Math.max(Math.abs(h.x - Q.den[0]), Math.abs(h.y - Q.den[1])) < 45);
+  // la rivincita: si torna, lo si abbatte, si riprende tutto e si incassa la taglia
+  w.resurrect(m);
+  b.god(100, 100);
+  b.at(h.x + 1, h.y);
+  const pay = w.bounties[key].v;
+  w.damage(h, 999, m);
+  w.run(100);
+  const c = [...w.itemsNear(m.x, m.y, 4)].find((i) => i.t === 'corpse' && i.hx);
+  b.at(c.x, c.y);
+  w.lootAll(m, c.id, b.s);
+  assert.ok(w.credits(m) >= 1000);
+  const head = w.headsOf(m);
+  assert.equal(head.length, 1);
+  w.bountyBoard(m);
+  const cr = w.credits(m);
+  b.gump(`h${head[0].id}`);
+  assert.equal(w.credits(m), cr + pay);
+  assert.equal(w.bounties[key], undefined);
+  assert.ok(Q.h.out > Date.now(), 'per un po’ non torna');
+  assert.equal(m.kills, 0);
+  assert.deepEqual(w.errors, []);
+});
+test('in città lasciano perdere; novizi, chi è fermo, in casa o vicino alle mura non li incontra', () => {
+  const w = field(),
+    { b, m, Q } = outlaw(w, 'Fuggiasco');
+  assert.ok(until(w, () => Q.st === 'ask', 40000));
+  b.gump('run');
+  w.run(3000);
+  assert.equal(Q.st, 'attack', 'scappare dà un paio di secondi');
+  const c = CITIES[0];
+  b.at(c.plaza.x + 9, c.plaza.y + 14);
+  w.run(6000);
+  assert.notEqual(Q.st, 'attack');
+  assert.ok(!w.huntable(m));
+  b.at(X, Y);
+  Object.assign(m, { movedAt: w.now, lastFight: 0 });
+  assert.ok(w.huntable(m));
+  for (const o of [{ yg: 1 }, { hidden: 1 }, { movedAt: w.now - 200000 }, { lastFight: w.now }, { mount: 1 }]) {
+    const old = Object.fromEntries(Object.keys(o).map((k) => [k, m[k]]));
+    Object.assign(m, o);
+    assert.ok(!w.huntable(m), Object.keys(o)[0]);
+    Object.assign(m, old);
+  }
+  assert.deepEqual(w.errors, []);
+});
+test('la forza segue l’abilità del bersaglio, e i cacciatori si ricordano dopo un riavvio', () => {
+  const w = field(),
+    { m, Q } = outlaw(w, 'Memoria', 30),
+    F = (v) => {
+      for (const k of ['swords', 'tactics']) m.skills[k] = v;
+      return w.hunterPower(m);
+    };
+  let was = 0;
+  for (const v of [0, 30, 50, 70, 90, 100]) {
+    const f = F(v);
+    assert.ok(f.skill >= was && f.skill <= 100);
+    was = f.skill;
+  }
+  assert.equal(F(100).mates, 1);
+  assert.equal(F(50).mates, 0);
+  w.hunterWon(Q, m);
+  const z = field();
+  z.load(JSON.parse(JSON.stringify(w.toJSON())));
+  assert.equal(z.hunters[Q.h.i].kills, 1);
+  assert.equal(z.hunters[Q.h.i].met[m.id], 1);
+  assert.equal(z.bounties[w.bountyKey(Q.h)].k, 1);
+  assert.deepEqual([...w.errors, ...z.errors], []);
 });

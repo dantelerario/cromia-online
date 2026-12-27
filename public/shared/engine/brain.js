@@ -482,7 +482,7 @@ const M = {
     }
     if (T.heals && m.hits < m.maxHits * 0.5 && n > (m.nextHeal || 0)) {
       m.nextHeal = n + 11000;
-      this.heal(m, 25);
+      this.heal(m, Math.min(25, Math.round(m.maxHits * 0.25)));
       this.over(m, '*si applica una benda*', '#c0c8e0');
       this.anim(m, 'band', 1600);
     }

@@ -255,6 +255,17 @@ const M = {
       b.push(['drop', 'Abbandona']);
       el.push({ k: 'btns', l: b });
     }
+    const heads = this.headsOf(m);
+    if (heads.length)
+      el.push({
+        k: 'list',
+        l: heads.map((i) => ({
+          ic: 'implant',
+          x: i.nm,
+          s: `Taglia di ${this.bounties[i.who].v} crediti`,
+          b: [[`h${i.id}`, 'Incassa']],
+        })),
+      });
     el.push({
       k: 'list',
       l: L.map((o, i) => ({
@@ -268,10 +279,14 @@ const M = {
     el.push({ k: 'p', x: `Nuovi incarichi fra ${wait} ${wait === 1 ? 'minuto' : 'minuti'}, in tutte le città.` });
     if (W.length)
       el.push(
-        { k: 'p', x: 'Ricercati: porta l’impianto cranico a un agente CromiaSec.' },
+        { k: 'p', x: 'Ricercati: porta qui il loro impianto cranico, o consegnalo a un agente CromiaSec.' },
         {
           k: 'list',
-          l: W.map(([id, b]) => ({ x: b.n, s: `${b.v} crediti, ${this.players.get(+id)?.kills || 0} omicidi`, b: [] })),
+          l: W.map(([id, b]) => ({
+            x: b.n,
+            s: `${b.v} crediti, ${b.k ?? (this.players.get(+id)?.kills || 0)} omicidi${b.k == null ? '' : ', si aggira fuori città'}`,
+            b: [],
+          })),
         },
       );
     if (!J)
@@ -291,6 +306,11 @@ const M = {
         return this.bountyBoard(m);
       }
       if (b === 'give') return this.giveNeed(m);
+      if (b[0] === 'h') {
+        const i = heads.find((q) => `h${q.id}` === b);
+        if (i && this.root(i) === m && this.claimBounty(m, i, null)) this.bountyBoard(m);
+        return;
+      }
       if (b[0] === 'w') {
         const S = this.swarms[+b.slice(1)];
         if (S && m.s) this.out(m.s, { t: 'way', x: S.x + 1, y: S.y + 1 });

@@ -895,20 +895,22 @@ const M = {
     return false;
   },
   claimBounty(m, it, o) {
-    const b = this.bounties[it.who];
+    const b = this.bounties[it.who],
+      tell = (x) => (o ? this.say(o, x) : this.sys(m, x, '#5affc0')); // senza un agente risponde il terminale
     if (!b) {
-      this.say(o, 'Non c’è nessuna taglia su questa persona.');
+      tell('Non c’è nessuna taglia su questa persona.');
       return false;
     }
     if (it.who === m.id || this.isCrim(m) || this.isRed(m)) {
-      this.say(o, 'Bel tentativo.');
+      tell('Bel tentativo.');
       return false;
     }
     delete this.bounties[it.who];
     this.items.delete(it.id);
     this.payout(m, b.v);
     m.karma = Math.min(32000, m.karma + 100);
-    this.say(o, `Giustizia è fatta. ${b.v} crediti per la testa di ${b.n}.`);
+    this.snd(m, 'coins');
+    tell(`Giustizia è fatta. ${b.v} crediti per la testa di ${b.n}.`);
     return true;
   },
   gateMenu(m, x, y) {

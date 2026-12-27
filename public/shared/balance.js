@@ -47,6 +47,40 @@ export const BALANCE = {
     pace: 215, // millisecondi per passo: chi corre a piedi ne fa uno ogni 200
     trip: 0.045, // probabilità di inciampare a ogni passo
   },
+  // Cacciatori rossi: assassini che si incontrano fuori città. I minuti sono quelli passati fuori, a piedi, per ogni giocatore
+  hunters: {
+    on: true,
+    first: 14,
+    every: [20, 35],
+    hot: 1.7, // il tempo corre di più vicino agli ingressi dei sotterranei
+    idle: 90, // secondi: chi è fermo da più tempo viene lasciato in pace
+    grudge: 0.5, // probabilità che torni qualcuno già incontrato
+    from: [19, 24], // caselle a cui compaiono
+    speak: 8, // caselle a cui parlano
+    pace: 230, // millisecondi per passo mentre seguono
+    ask: 0.25, // quota dei crediti addosso che chiedono
+    askMin: 40, // sotto questa cifra non trattano
+    wait: 14000, // tempo per rispondere
+    chase: 70, // secondi di inseguimento prima di lasciar perdere
+    hide: 10, // minuti nel nascondiglio prima di vendere la roba
+    rest: 40, // minuti prima che un cacciatore abbattuto torni con un'altra identità
+    grow: 0.35, // quanto sale la taglia a ogni vittima
+    top: 12000,
+    // Forza secondo l'abilità di combattimento del bersaglio: abilità, vita, danno, taglia di partenza, compari.
+    // Fra una riga e l'altra si interpola. Tarato perché chi combatte sul posto, bendandosi, vinca circa due volte su tre
+    power: [
+      [0, 35, 34, 0.5, 120, 0],
+      [45, 48, 58, 0.7, 200, 0],
+      [62, 62, 88, 0.92, 400, 0],
+      [76, 76, 116, 1.05, 700, 0],
+      [88, 86, 125, 0.95, 1200, 1],
+      [100, 97, 165, 1.22, 1800, 1],
+    ],
+    // correzioni per chi combatte in mischia, con armi da fuoco, con i programmi: vita, danno
+    style: { predator: [1, 1], gunner: [1.2, 2.0], runner: [0.8, 0.34] },
+    mate: 0.55, // forza dei compari rispetto a chi li guida
+    sack: { every: [700, 1200], pieces: 60, wait: 1500, sight: 14 }, // come svuotano un corpo
+  },
   // Omicidi: due conteggi, dalle note del 28 marzo 1999. Ore di gioco, non di orologio
   murder: {
     recent: 8, // ore per cancellare un omicidio recente: finché sono cinque, tornare in vita costa abilità
