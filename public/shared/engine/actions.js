@@ -1033,13 +1033,7 @@ const M = {
     if (!m.dead && !m.stealth) this.reveal(m);
     if (m.dead) return;
     if (/\b(guardie|guards)\b/.test(l)) this.callGuards(m);
-    if (/(devo riflettere sui miei peccati|i must consider my sins)/.test(l))
-      this.sys(
-        m,
-        m.kills
-          ? `Omicidi registrati: ${m.kills}. ${this.isRed(m) ? 'Sei un assassino.' : ''}`
-          : 'La tua coscienza è pulita.',
-      );
+    if (/(devo riflettere sui miei peccati|i must consider my sins)/.test(l)) this.sins(m);
     const c = l.match(
       /^(\S+(?: \S+)?)\s+(uccidi|attacca|uccidete|attaccate|kill|segui|seguite|seguitemi|seguimi|follow|guardia|proteggi|proteggete|guard|resta|restate|fermo|fermi|stay|stop|vieni|venite|come|libero|liberi|release)\b/,
     );

@@ -243,3 +243,102 @@ test('la roba rubata sopravvive a un riavvio del server, senza doppioni', () => 
   assert.deepEqual(goods(w), a, 'salvare non cambia niente');
   assert.deepEqual(z.errors, []);
 });
+
+// --- 3. Omicidi con memoria --------------------------------------------------------------------------------------
+const H = 3600000;
+// fa passare le ore di gioco una alla volta
+const play = (w, m, h) => {
+  for (let i = 0; i < h; i++) {
+    m.played += H;
+    w.murderDecay(m);
+  }
+};
+test('due conteggi: gli esempi di UO Second Age tornano, ora per ora', () => {
+  const w = field(),
+    { m } = new Bot(w, 'Sicario');
+  m.yg = 0;
+  m.played = 100 * H;
+  for (let i = 0; i < 5; i++) w.murder(m);
+  assert.deepEqual([m.short, m.kills, w.isRed(m)], [5, 5, true]);
+  assert.ok(w.murderLoss(m) > 0);
+  assert.equal(w.murderBlue(m) / H, 40);
+  play(w, m, 9);
+  assert.deepEqual(
+    [m.short, m.kills, w.isRed(m)],
+    [4, 5, true],
+    'dopo 8 ore si può morire senza perdere, ma si resta rossi',
+  );
+  assert.equal(w.murderLoss(m), 0);
+  w.murder(m);
+  assert.deepEqual([m.short, m.kills], [5, 6]);
+  assert.ok(Math.abs(w.murderBlue(m) / H - 72) <= 1, 'altre 72 ore per il nome blu');
+  play(w, m, 73);
+  assert.equal(w.isRed(m), false);
+  assert.equal(m.reds, 1);
+});
+test('alla quinta ricaduta si resta rossi per sempre', () => {
+  const w = field(),
+    { m } = new Bot(w, 'Recidivo');
+  for (let k = 0; k < 5; k++) {
+    while (!w.isRed(m)) w.murder(m);
+    assert.equal(m.reds, k + 1);
+    play(w, m, 300);
+    assert.equal(m.kills, 0);
+    assert.equal(w.isRed(m), k === 4);
+  }
+  assert.ok(m.perma);
+  assert.equal(w.murderBlue(m), 0);
+});
+test('tornare in vita costa solo con cinque omicidi recenti, e di più a chi ne ha tanti', () => {
+  let k = 0;
+  const w = field(),
+    loss = (n, h = 0) => {
+      const b = new Bot(w, `Reo ${'abcdefgh'[k++]}a`);
+      b.at(X, Y);
+      b.god(80, 80);
+      for (let i = 0; i < n; i++) w.murder(b.m);
+      play(w, b.m, h);
+      w.damage(b.m, 999, null, 'guard');
+      w.resurrect(b.m);
+      return [b.m.skills.swords, b.m.str];
+    };
+  assert.deepEqual(loss(4), [80, 80]);
+  assert.deepEqual(loss(5), [72, 72]);
+  assert.deepEqual(loss(5, 9), [80, 80]);
+  assert.deepEqual(loss(30), [64, 64]);
+  assert.deepEqual(w.errors, []);
+});
+test('a un assassino cadono anche gli oggetti personali, che restano invendibili; agli altri no', () => {
+  const w = field();
+  for (const red of [0, 1]) {
+    const b = new Bot(w, red ? 'Rosso' : 'Azzurro'),
+      m = b.m;
+    m.yg = 0;
+    b.at(X, Y + red * 5);
+    if (red) for (let i = 0; i < 5; i++) w.murder(m);
+    const arm = w.weapon(m);
+    assert.ok(arm.bl);
+    w.damage(m, 999, null, 'guard');
+    const c = [...w.items.values()].find((i) => i.t === 'corpse' && i.player === m.id);
+    assert.equal(arm.c === c.id, !!red);
+    assert.equal(arm.bl, 1);
+  }
+});
+test('la fedina si legge dalla frase di sempre, e i vecchi salvataggi hanno un conteggio solo', () => {
+  const w = field(),
+    b = new Bot(w, 'Pentito');
+  w.murder(b.m);
+  b.send({ t: 'say', x: 'devo riflettere sui miei peccati' });
+  w.run(100);
+  assert.ok(b.said(/Omicidi recenti: 1. In archivio: 1/));
+  assert.ok(b.gumps.some((g) => g.key === 'sins'));
+  const d = JSON.parse(JSON.stringify(w.toJSON())),
+    p = d.mobs.find((q) => q.name === 'Pentito'),
+    z = field();
+  delete p.short;
+  p.kills = 6;
+  z.load(d);
+  const m = [...z.players.values()][0];
+  assert.deepEqual([m.kills, m.short, m.reds], [6, 6, 1]);
+  assert.deepEqual([...w.errors, ...z.errors], []);
+});

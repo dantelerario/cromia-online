@@ -25,6 +25,16 @@ export const BALANCE = {
     keep: 20, // minuti prima che la roba finisca dal ricettatore. I crediti a quel punto sono spesi
     dress: 10, // minuti in cui si può rivestirsi con un tocco dopo una morte
   },
+  // Omicidi: due conteggi, dalle note del 28 marzo 1999. Ore di gioco, non di orologio
+  murder: {
+    recent: 8, // ore per cancellare un omicidio recente: finché sono cinque, tornare in vita costa abilità
+    archive: 40, // ore per cancellarne uno in archivio: finché sono cinque, il nome è rosso
+    forever: 5, // alla quinta volta che si diventa rossi lo si resta
+    loss: 0.1, // quota persa con cinque omicidi recenti
+    lossEach: 0.01, // in più per ogni altro
+    lossMax: 0.2,
+    dropAll: true, // a un assassino cadono anche gli oggetti personali
+  },
   // Il ricettatore rivende al proprietario quello che gli è stato rubato
   fence: { days: 3, ask: 1.25, max: 40 }, // giorni di attesa, prezzo rispetto a quanto pagherebbe un mercante, pezzi a testa
 };

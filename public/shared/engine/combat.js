@@ -3,7 +3,6 @@ import { strike, shotSound, material, bulletHit } from '../sounds.js';
 import { NOTO, dist, rnd, chance, clamp, dirTo } from '../const.js';
 import { ITEMS, METALS, SETS } from '../items.js';
 import { MOBS } from '../mobs.js';
-import { SKILL_IDS } from '../skills.js';
 
 const PARTS = [
   ['neck', 0.07],
@@ -565,8 +564,7 @@ const M = {
     }
     if (t.npc && K && K.pl) {
       K.karma = Math.max(-32000, K.karma - 200);
-      K.kills = (K.kills || 0) + 1;
-      this.redCheck(K);
+      this.murder(K);
     }
     if (!t.owner && !t.npc)
       for (const [id, n] of Object.entries(t.dmgBy || {})) {
@@ -598,11 +596,6 @@ const M = {
       this.sys(p, k > 0 ? 'Hai guadagnato del karma.' : 'Hai perso del karma.', '#9aa4c8');
     }
     p.dSt = true;
-  },
-  redCheck(m) {
-    if (m.kills === this.cfg.murderLimit) this.sys(m, 'Ora sei un assassino. Il tuo nome brucia di rosso.', '#ff3355');
-    this.mobChanged(m);
-    m.dSt = true;
   },
 
   playerDeath(t, K) {
@@ -693,11 +686,13 @@ const M = {
           let first = true;
           for (const p of guilty)
             if (v['m' + p.id]) {
-              p.kills = (p.kills || 0) + 1;
-              p.killAt = p.played;
-              this.sys(p, `${t.name} ti ha denunciato per omicidio. Omicidi: ${p.kills}.`, '#ff3355');
+              this.murder(p);
+              this.sys(
+                p,
+                `${t.name} ti ha denunciato per omicidio. Recenti: ${p.short}. In archivio: ${p.kills}.`,
+                '#ff3355',
+              );
               this.award(p, 0, -5000);
-              this.redCheck(p);
               const n = Math.floor(+v.bounty || 0);
               if (first && n > 0) {
                 if (this.payBank(t, n)) {
@@ -735,8 +730,14 @@ const M = {
         w: 320,
         el: [
           { k: 'p', x: `${by || 'Il sistema'} può ricostruire il tuo corpo. Vuoi tornare in vita?` },
-          ...(this.isRed(t) && this.cfg.statLoss
-            ? [{ k: 'p', x: 'Attenzione: da assassino perderai parte di abilità e caratteristiche.', c: '#ff5a7a' }]
+          ...(this.murderLoss(t)
+            ? [
+                {
+                  k: 'p',
+                  x: `Attenzione: hai ${t.short} omicidi recenti. Se torni adesso perdi il ${Math.round(this.murderLoss(t) * 100)}% di abilità e caratteristiche.`,
+                  c: '#ff5a7a',
+                },
+              ]
             : []),
           {
             k: 'btns',
@@ -766,12 +767,7 @@ const M = {
       const r = this.item('shroud', {});
       this.equip(t, r, true);
     }
-    if (this.isRed(t) && this.cfg.statLoss) {
-      for (const k of SKILL_IDS) if (t.skills[k] > 0) t.skills[k] = Math.round(t.skills[k] * 9) / 10;
-      for (const k of ['str', 'dex', 'int']) t[k] = Math.max(10, Math.floor(t[k] * 0.95));
-      const s = this.sess(t);
-      if (s) SKILL_IDS.forEach((k) => s.dSk.add(k));
-    }
+    this.murderPay(t);
     this.recalc(t);
     this.fx('res', { x: t.x, y: t.y });
     this.snd(t, 'res');
@@ -841,13 +837,7 @@ const M = {
           break;
         }
     }
-    // gli omicidi si estinguono con 8 ore di gioco ciascuno
-    if (m.kills > 0 && m.played - (m.killAt || 0) > 8 * 3600000) {
-      m.kills--;
-      m.killAt = m.played;
-      this.mobChanged(m);
-      m.dSt = true;
-    }
+    this.murderDecay(m);
   },
   // quanto ci mette a tornare un punto di banda, in millisecondi
   manaMs(m) {

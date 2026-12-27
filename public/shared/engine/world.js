@@ -64,6 +64,7 @@ import installMarket from './market.js';
 import installOps from './ops.js';
 import installAfter from './after.js';
 import installScavenge from './scavenge.js';
+import installMurder from './murder.js';
 
 const SW = Math.ceil(MAP_W / SECTOR),
   SH = Math.ceil(MAP_H / SECTOR);
@@ -2114,6 +2115,9 @@ const HANDLERS = {
   dress(w, m) {
     w.redress(m);
   },
+  sins(w, m) {
+    w.sins(m);
+  },
   party(w, m) {
     w.partyMenu(m);
   },
@@ -2196,3 +2200,4 @@ installMarket(World);
 installOps(World);
 installAfter(World);
 installScavenge(World);
+installMurder(World);
