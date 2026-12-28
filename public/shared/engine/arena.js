@@ -1049,9 +1049,9 @@ export default (W) => {
     return cardPick.call(this, m, o, b);
   };
   P.slashMore = function sl(m, c, a, find) {
-    if (c === 'sfida') find((o, x) => this.duelAsk(m, o, x));
+    if (c === 'sfida' || c === 'duel') find((o, x) => this.duelAsk(m, o, x));
     else if (c === 'arena') this.arenaGump(m);
-    else if (c === 'classifiche' || c === 'classifica') this.ranksGump(m);
+    else if (['classifiche', 'classifica', 'rankings', 'ranks'].includes(c)) this.ranksGump(m);
     else return slashMore ? slashMore.call(this, m, c, a, find) : false;
     return true;
   };

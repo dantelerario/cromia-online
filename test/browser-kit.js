@@ -33,7 +33,8 @@ export async function browser(t) {
 export class Player {
   static async open(b, port, o = {}) {
     const q = new Player();
-    q.p = await b.newPage({ viewport: { width: 1280, height: 720 }, ...o });
+    // il gioco parte nella lingua del browser: le prove leggono i testi in italiano
+    q.p = await b.newPage({ viewport: { width: 1280, height: 720 }, locale: 'it-IT', ...o });
     q.p.setDefaultTimeout(30000);
     q.errs = [];
     q.p.on('pageerror', (e) => q.errs.push(String(e.stack || e)));

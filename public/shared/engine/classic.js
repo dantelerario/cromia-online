@@ -1009,7 +1009,8 @@ export default (W) => {
     return openBox.call(this, m, it);
   };
   P.npcHear = function nh(m, l, x) {
-    if (m.yg && /rinuncio alla protezione/.test(l)) return this.youngGump(m);
+    if (m.yg && /rinuncio alla protezione|give up protection|renounce my young player/.test(l))
+      return this.youngGump(m);
     return npcHear.call(this, m, l, x);
   };
   W.everySlow('feste', (w) => {

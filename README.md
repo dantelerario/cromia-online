@@ -141,6 +141,12 @@ Dal 15 dicembre al 6 gennaio in ogni piazza c'è un albero di luci, e chi entra 
 
 Ai terminali delle taglie si accettano incarichi, uno alla volta: caccia, nidi con un capo da ripulire, consegne, forniture. Le consegne fra città si fanno su strada: portali, Rientro e rubrica respingono il pacco, e qualcuno proverà a prenderselo. Una freccia porta sul posto; la paga cresce con la reputazione. Le offerte cambiano ogni dodici minuti e sono le stesse in tutte le città. Le forniture convengono a chi raccoglie: comprare in negozio e consegnare non rende. Fino a sei persone possono formare un gruppo: si vedono vita e posizione, si parla con `/p` e la caccia vale per tutti quelli vicini.
 
+## Italiano e inglese
+
+Il gioco è in due lingue: interfaccia, oggetti, creature, luoghi, trama, dialoghi, insegne e messaggi di sistema. Al primo avvio segue la lingua del browser (italiano se è italiano, altrimenti inglese); si cambia dalla schermata d'ingresso o da *Opzioni*, anche durante la partita, e la scelta resta nel browser. Ognuno ha la sua: sullo stesso server chi gioca in italiano e chi gioca in inglese si incontrano nello stesso mondo. Quello che scrivono le persone (chat, nomi, gilde, quaderni) non viene tradotto. Le righe già uscite nel registro restano nella lingua di prima.
+
+In inglese i luoghi hanno un altro nome (Porto Ruggine è Rust Harbor, Altoforno è Blastforge), ma sono gli stessi: i salvataggi non cambiano.
+
 ## Suono
 
 Tutto è sintetizzato, campione per campione. I passi cambiano con il terreno e con chi cammina; ogni impatto unisce il suono dell'arma a quello del materiale colpito; le voci hanno una gola con formanti. Chi parla si sente: ogni frase diventa sillabe, con l'altezza propria di quella persona e l'intonazione della frase; dove c'è gente c'è brusio. I suoni lontani si smorzano, quelli dietro un muro arrivano ovattati, l'eco dipende dal posto: strada, valle, stanza, caverna. Ogni bioma e ogni sotterraneo ha il suo sottofondo.
@@ -219,6 +225,8 @@ Comandi in chat:
 | `/amico Nome`, `/ignora Nome`, `/segnala Nome motivo` | amici, ignorati, segnalazioni |
 | `/sfida Nome posta`, `/arena`, `/classifiche` | duelli e classifiche |
 
+Tutto vale anche in inglese, qualunque sia la lingua scelta: `buy`, `sell`, `train`, `bank`, `withdraw 500`, `guards`, `all follow me`, `/friends`, `/ignore`, `/report`, `/duel`, `/rankings`, `/market`, `[bow`, `[wave`, `[dance`.
+
 Gesti: `[inchino`, `[saluta`, `[balla`, `[esulta`, `[indica`, `[ruggisci`, `[boh`, oppure la parola fra asterischi. Su panchine e sedie ci si siede fermandosi.
 
 ## Configurazione
@@ -289,6 +297,7 @@ public/shared/professions.js  le professioni: abilità, dotazione, barra; skills
 public/shared/moves.js  le mosse e quali ha ogni arma; classic.js: famiglie di nemici, commesse, ondate
 public/shared/vehicles.js  i mezzi e come si guidano
 public/shared/lore.js   i testi: personaggi, capitoli, memorie
+public/shared/lang.js   le lingue: come si traducono le frasi; lang/en.js: il dizionario inglese
 public/js/              client: renderer, interfaccia, audio
 public/js/stage.js      motore 3D (WebGL2, con ripiego sul processore)
 public/js/mesh.js       costruttore di modelli; bones.js e rig.js: scheletro e pose
@@ -326,6 +335,8 @@ Il motore è uno solo. Sul server decide tutto lui e il client manda soltanto in
 - **Un evento del mondo:** una funzione `ev_nome` in `shared/engine/events.js`, più il nome nella lista di `eventTick`.
 - **Un'animazione:** le pose di base sono in `js/rig.js`, i gesti in `js/moves.js`; la scelta di quando usarle è in `js/motion.js`.
 - **Un brano:** accordi e melodia in `js/tracks.js`; dove si sente lo decidono `shared/atlas.js` (città e sotterranei) e `js/ambience.js` (biomi).
+- **Una frase nuova:** si scrive in italiano, dove serve. Poi si aggiunge la coppia `['italiano', 'inglese']` in `shared/lang/en.js`; i pezzi variabili diventano `{0}`, `{1}` (`{0#}` accetta solo un numero, `{0!}` lascia il pezzo com'è, per i nomi delle persone). Motore, server e salvataggi parlano sempre italiano: traduce il client, quando mostra. `test/lingua.test.js` elenca le frasi rimaste senza inglese.
+- **Un'altra lingua:** un file come `shared/lang/en.js` e una riga in `LANGS` e `LOCALE` di `shared/lang.js`. L'ordine delle parole nei nomi degli oggetti (`good` e `rank`) oggi è quello inglese e andrebbe adattato.
 - **Un effetto:** una ricetta in `js/bank.js` o `js/bankfx.js`. Che suono fa ogni arma e su quale materiale: `shared/sounds.js`.
 
 `npm test` esegue tutti i test. Alcuni aprono il gioco in Chrome o Edge, quelli già installati (`CHROME_PATH` ne indica un altro); se non ci sono si saltano. `npm run format` sistema la forma del codice di server, motore e interfaccia; i file dei modelli 3D si lasciano come sono.

@@ -1,6 +1,7 @@
 // Effetti: tracce di armi da fuoco, programmi (collegamenti, mirini, scariche, laser, missili), barriere. Coordinate di mondo.
 import { hex, rgb, newCanvas } from './raster.js';
 import { SIZE } from './motion.js';
+import { tr } from '../shared/lang.js';
 
 const R = Math.random, { sin, cos, PI, abs, min, max, floor, hypot } = Math, TAU = PI * 2;
 // proiettili: colore, dimensione
@@ -106,7 +107,7 @@ export class FX {
   line(W, pts, c, w) { W.strokeStyle = c; W.lineWidth = w; W.beginPath(); pts.forEach((p, i) => (i ? W.lineTo(p[0], p[1]) : W.moveTo(p[0], p[1]))); W.stroke(); }
   // scarica a zigzag fra due punti dello schermo, diversa ogni 45 ms
   zig(W, a, b, sd, now, c, amp = 7, w = 1) { const n = max(3, floor(hypot(b[0] - a[0], b[1] - a[1]) / 9)), f = floor(now / 45), dx = b[0] - a[0], dy = b[1] - a[1], l = hypot(dx, dy) || 1, P = []; for (let i = 0; i <= n; i++) { const u = i / n, o = i && i < n ? (rn(sd + i * 3.7 + f * 1.3) - 0.5) * 2 * amp : 0; P.push([a[0] + dx * u - (dy / l) * o, a[1] + dy * u + (dx / l) * o]); } const al = W.globalAlpha; W.globalAlpha = al * 0.28; this.line(W, P, c, w * 7); W.globalAlpha = al; this.line(W, P, c, w * 2.6); this.line(W, P, '#ffffff', w); if (n > 5 && rn(sd + f * 2.1) > 0.35) { const i = 1 + floor(rn(sd + f) * (n - 2)), p = P[i], q = rn(sd + f * 5) * TAU, l2 = 8 + rn(sd + f * 3) * 12; W.globalAlpha = al * 0.7; this.line(W, [p, [p[0] + cos(q) * l2 * 0.5 + 2, p[1] + sin(q) * l2 * 0.4], [p[0] + cos(q) * l2, p[1] + sin(q) * l2 * 0.8]], c, w); W.globalAlpha = al; } }
-  txt(W, s, x, y, c, n = 8) { W.font = FONT(n); W.textAlign = 'center'; W.fillStyle = 'rgba(6,3,14,.75)'; const w = W.measureText(s).width; W.fillRect(x - w / 2 - 3, y - n + 0.5, w + 6, n + 2.5); W.fillStyle = c; W.fillText(s, x, y + 0.5); }
+  txt(W, s, x, y, c, n = 8) { s = tr(s); W.font = FONT(n); W.textAlign = 'center'; W.fillStyle = 'rgba(6,3,14,.75)'; const w = W.measureText(s).width; W.fillRect(x - w / 2 - 3, y - n + 0.5, w + 6, n + 2.5); W.fillStyle = c; W.fillText(s, x, y + 0.5); }
   // angoli di mirino attorno a una figura
   brackets(W, X, Y, w, h, c, l = 6, t = 1.4) { W.strokeStyle = c; W.lineWidth = t; W.beginPath(); for (const [sx, sy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { const x = X + sx * w, y = Y + sy * h; W.moveTo(x, y - sy * l); W.lineTo(x, y); W.lineTo(x - sx * l, y); } W.stroke(); }
   hexa(W, x, y, r, q = 1) { W.beginPath(); for (let i = 0; i < 6; i++) { const a = (i / 6) * TAU + PI / 6; W[i ? 'lineTo' : 'moveTo'](x + cos(a) * r * q, y + sin(a) * r); } W.closePath(); }

@@ -3,6 +3,7 @@ import { MAP_W, MAP_H, OVER_W, NOTO_COLOR } from '../shared/const.js';
 import { G, S, CITIES, DUNGEONS, REGIONS } from '../shared/map.js';
 import { CELL, GW } from '../shared/geo.js';
 import { newCanvas, rgb, hex } from './raster.js';
+import { tr } from '../shared/lang.js';
 
 const COL = {
   [G.VOID]: 0x05030a, [G.ASPHALT]: 0x4a4a66, [G.LINE_H]: 0x5a5a78, [G.LINE_V]: 0x5a5a78, [G.SIDEWALK]: 0x6a6888, [G.CONCRETE]: 0x4c4964, [G.WASTE]: 0x6e5444, [G.GRASS]: 0x2f7a58, [G.ASH]: 0x4c4452, [G.SWAMP]: 0x4c6430, [G.WATER]: 0x12425c, [G.DEEP]: 0x0a2438, [G.SHALLOW]: 0x2a7f92, [G.ROCK]: 0x54425e,
@@ -46,7 +47,7 @@ export class WorldMap {
     const T = (s, X, Y, col, f = '600 13px', a = 1) => { x.globalAlpha = a; x.font = `${f} "Chakra Petch",sans-serif`; x.lineWidth = 3.5; x.strokeStyle = 'rgba(8,4,18,.9)'; x.strokeText(s, X, Y); x.fillStyle = col; x.fillText(s, X, Y); x.globalAlpha = 1; };
     let f; if (l) {
       if (this.lv !== l) { this.lv = l; this.lvc = paintMap(g.map, l.x, l.y, l.w, l.h, 1); } const k = Math.min(W / l.w, H / l.h), ox = (W - l.w * k) / 2; x.imageSmoothingEnabled = false; x.drawImage(this.lvc, ox, 0, l.w * k, l.h * k); f = (a, b) => [ox + (a + 0.5 - l.x) * k, (b + 0.5 - l.y) * k];
-      for (const [p, n] of [[l.up, 'salita'], [l.down, 'discesa']]) if (p) { const [X, Y] = f(...p); x.fillStyle = '#40f0ff'; x.fillRect(X - 4, Y - 4, 8, 8); T(n, X, Y - 9, '#40f0ff'); }
+      for (const [p, n] of [[l.up, 'salita'], [l.down, 'discesa']]) if (p) { const [X, Y] = f(...p); x.fillStyle = '#40f0ff'; x.fillRect(X - 4, Y - 4, 8, 8); T(tr(n), X, Y - 9, '#40f0ff'); }
     } else {
       const k = this.scale(), hw = W / 2 / k, hh = H / 2 / k; this.cx = hw * 2 >= OVER_W ? OVER_W / 2 : Math.max(hw, Math.min(OVER_W - hw, this.cx)); this.cy = hh * 2 >= MAP_H ? MAP_H / 2 : Math.max(hh, Math.min(MAP_H - hh, this.cy)); f = (a, b) => [(a - this.cx) * k + W / 2, (b - this.cy) * k + H / 2];
       const im = this.image(), [X0, Y0] = f(0, 0); x.imageSmoothingEnabled = k < 1; x.drawImage(im, X0, Y0, OVER_W * k, MAP_H * k); const on = (X, Y, m = 30) => X > -m && Y > -m && X < W + m && Y < H + m;
@@ -54,14 +55,14 @@ export class WorldMap {
       if (this.z >= 2) for (const p of g.map.pois) if (p.t === 'clinic' || p.t === 'station') { const [X, Y] = f(p.x, p.y); if (!on(X, Y)) continue; const cl = p.t === 'clinic'; x.fillStyle = '#0a0614'; x.beginPath(); x.arc(X, Y, 5, 0, 7); x.fill(); x.fillStyle = cl ? '#5affc0' : '#ffe14d'; if (cl) { x.fillRect(X - 1, Y - 3.5, 2, 7); x.fillRect(X - 3.5, Y - 1, 7, 2); } else { x.beginPath(); x.arc(X, Y, 2.6, 0, 7); x.fill(); } }
       for (const [a, b] of g.map.pads) { const [X, Y] = f(a, b); if (!on(X, Y)) continue; x.strokeStyle = '#40c8ff'; x.lineWidth = 2; x.beginPath(); x.arc(X, Y, this.z < 2 ? 2.4 : 4.5, 0, 7); x.stroke(); }
       // antenne contese: rombo del colore di chi le tiene, con il nome quando si ingrandisce
-      for (const [a, b, n, o, c, hot] of g.turfs || []) { const [X, Y] = f(a, b); if (!on(X, Y, 60)) continue; const r = this.z < 2 ? 5 : 7; x.fillStyle = '#0a0614'; x.beginPath(); x.moveTo(X, Y - r - 2); x.lineTo(X + r + 2, Y); x.lineTo(X, Y + r + 2); x.lineTo(X - r - 2, Y); x.fill(); x.fillStyle = hex(c); x.beginPath(); x.moveTo(X, Y - r); x.lineTo(X + r, Y); x.lineTo(X, Y + r); x.lineTo(X - r, Y); x.fill(); if (hot) { x.strokeStyle = '#fff'; x.lineWidth = 1.5; x.stroke(); } if (this.z >= 1.8) T(this.z >= 3 ? `${n}: ${o}` : n, X, Y - r - 6, '#ffffff', '600 12px'); }
+      for (const [a, b, n, o, c, hot] of g.turfs || []) { const [X, Y] = f(a, b); if (!on(X, Y, 60)) continue; const r = this.z < 2 ? 5 : 7; x.fillStyle = '#0a0614'; x.beginPath(); x.moveTo(X, Y - r - 2); x.lineTo(X + r + 2, Y); x.lineTo(X, Y + r + 2); x.lineTo(X - r - 2, Y); x.fill(); x.fillStyle = hex(c); x.beginPath(); x.moveTo(X, Y - r); x.lineTo(X + r, Y); x.lineTo(X, Y + r); x.lineTo(X - r, Y); x.fill(); if (hot) { x.strokeStyle = '#fff'; x.lineWidth = 1.5; x.stroke(); } if (this.z >= 1.8) T(this.z >= 3 ? `${tr(n)}: ${tr(o)}` : tr(n), X, Y - r - 6, '#ffffff', '600 12px'); }
       for (const h of g.map.houses.values()) { const [X, Y] = f(h.x, h.y); x.fillStyle = '#40f0ff'; x.fillRect(X, Y, Math.max(3, h.w * k), Math.max(3, h.h * k)); }
-      if (this.z >= 1.8 && this.z < 9) { const seen = new Set(); for (const [a, b, n] of REGIONS) { if (seen.has(n) || CITIES.some((q) => q.n === n)) continue; const [X, Y] = f(a, b + 46); if (on(X, Y, 80)) { seen.add(n); T(n.toUpperCase(), X, Y, '#e8dcff', '500 11px', 0.62); } } }
-      for (const d of DUNGEONS) { const [X, Y] = f(d.ex, d.ey); if (!on(X, Y, 90)) continue; x.fillStyle = '#ff3a5a'; x.beginPath(); x.moveTo(X, Y + 5); x.lineTo(X - 5, Y - 4); x.lineTo(X + 5, Y - 4); x.fill(); if (this.z >= 1.5 || W > 700) T(d.n, X, Y + 17, '#ff9ab0', '500 11px'); }
-      for (const q of CITIES) { const [X, Y] = f(q.cx, q.y); if (on(X, Y, 90)) T(q.n, X, Y - 6, q.guard ? '#ffe14d' : '#ff5a7a', q.id === 0 ? '700 15px' : '600 13px'); }
+      if (this.z >= 1.8 && this.z < 9) { const seen = new Set(); for (const [a, b, n] of REGIONS) { if (seen.has(n) || CITIES.some((q) => q.n === n)) continue; const [X, Y] = f(a, b + 46); if (on(X, Y, 80)) { seen.add(n); T(tr(n).toUpperCase(), X, Y, '#e8dcff', '500 11px', 0.62); } } }
+      for (const d of DUNGEONS) { const [X, Y] = f(d.ex, d.ey); if (!on(X, Y, 90)) continue; x.fillStyle = '#ff3a5a'; x.beginPath(); x.moveTo(X, Y + 5); x.lineTo(X - 5, Y - 4); x.lineTo(X + 5, Y - 4); x.fill(); if (this.z >= 1.5 || W > 700) T(tr(d.n), X, Y + 17, '#ff9ab0', '500 11px'); }
+      for (const q of CITIES) { const [X, Y] = f(q.cx, q.y); if (on(X, Y, 90)) T(tr(q.n), X, Y - 6, q.guard ? '#ffe14d' : '#ff5a7a', q.id === 0 ? '700 15px' : '600 13px'); }
     }
     this.f = f; for (const [a, b, col, n] of g.goals()) { const [X, Y] = f(a, b); x.fillStyle = '#0a0614'; x.beginPath(); x.arc(X, Y, 7, 0, 7); x.fill(); x.fillStyle = col; x.beginPath(); x.moveTo(X, Y + 6); x.lineTo(X - 5, Y - 3); x.arc(X, Y - 3, 5, Math.PI, 0); x.fill(); if (n) T(n, X, Y - 11, col, '600 12px'); }
-    for (const [, k, a, b, n] of g.vehs || []) { const [X, Y] = f(a, b); x.fillStyle = '#0a0614'; x.fillRect(X - 6, Y - 5, 12, 10); x.fillStyle = '#5affc0'; x.fillRect(X - 4.5, Y - 1, 9, 3.4); x.fillRect(X - 2.6, Y - 3.4, 5.2, 2.6); if (this.z >= 2) T(n, X, Y - 9, '#5affc0', '600 11px'); void k; }
+    for (const [, k, a, b, n] of g.vehs || []) { const [X, Y] = f(a, b); x.fillStyle = '#0a0614'; x.fillRect(X - 6, Y - 5, 12, 10); x.fillStyle = '#5affc0'; x.fillRect(X - 4.5, Y - 1, 9, 3.4); x.fillRect(X - 2.6, Y - 3.4, 5.2, 2.6); if (this.z >= 2) T(tr(n), X, Y - 9, '#5affc0', '600 11px'); void k; }
     const [X, Y] = f(me.x, me.y), t = performance.now() / 500; x.strokeStyle = '#fff'; x.lineWidth = 2; x.beginPath(); x.arc(X, Y, 7 + Math.sin(t) * 1.5, 0, 7); x.stroke(); x.fillStyle = '#ff3ad0'; x.beginPath(); x.arc(X, Y, 3.4, 0, 7); x.fill();
   }
   radar(cv) {

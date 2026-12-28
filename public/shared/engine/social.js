@@ -215,7 +215,7 @@ const M = {
         ]
       : [
           { k: 'p', x: `${it.au ? `di ${it.au}` : 'autore ignoto'}`, c: '#a79dcc' },
-          { k: 'note', x: P[n] || '(pagina bianca)' },
+          { k: 'note', x: P[n] || '(pagina bianca)', u: P[n] ? 1 : 0 },
           { k: 'p', x: `Pagina ${n + 1} di ${P.length}` },
         ];
     const b = [];
@@ -225,7 +225,7 @@ const M = {
     b.push(['no', 'Chiudi']);
     this.gump(
       m,
-      { key: 'book', ti: it.ti || 'Quaderno digitale', w: 400, el: [...el, { k: 'btns', l: b }] },
+      { key: 'book', ti: it.ti || 'Quaderno digitale', u: it.ti ? 1 : 0, w: 400, el: [...el, { k: 'btns', l: b }] },
       (k, v) => {
         if (!this.items.has(it.id) || !this.reach(m, it)) return;
         if (own && ['prev', 'next', 'ok', 'new', 'seal'].includes(k)) {
@@ -287,6 +287,8 @@ const M = {
             l: L.map((q) => ({
               x: `${q.re ? '↳ ' : ''}${q.ti}`,
               s: `${q.who}, ${ago(q.at)}`,
+              // gli annunci dei giocatori non si traducono, quelli di fabbrica sì
+              ...(q.uid ? { u: `${q.re ? '↳ ' : ''}${q.ti}`, us: q.who } : {}),
               b: [[`r${q.id}`, 'Leggi']],
             })),
           },
@@ -310,10 +312,11 @@ const M = {
           {
             key: 'bbr',
             ti: q.ti,
+            u: q.uid ? 1 : 0,
             w: 360,
             el: [
               { k: 'p', x: `${q.who}, ${ago(q.at)}`, c: '#a79dcc' },
-              { k: 'note', x: q.tx },
+              { k: 'note', x: q.tx, u: q.uid ? 1 : 0 },
               { k: 'btns', l: [['re', 'Rispondi'], ...(mine ? [['del', 'Togli']] : []), ['back', 'Indietro']] },
             ],
           },

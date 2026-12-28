@@ -1,5 +1,6 @@
 // Tasti: ogni azione ha un nome e un tasto di partenza; quelli cambiati da Opzioni restano nel browser.
 import { store } from './store.js';
+import { tr } from '../shared/lang.js';
 
 // id, nome, tasto, gruppo
 export const ACTIONS = [
@@ -113,7 +114,7 @@ navigator.keyboard?.getLayoutMap?.().then(
 );
 export function keyName(code) {
   if (!code) return '—';
-  if (NAMES[code]) return NAMES[code];
+  if (NAMES[code]) return tr(NAMES[code]);
   const l = layout?.get(code);
   if (l) return l.toUpperCase();
   return code.replace(/^(Key|Digit)/, '').replace(/^Numpad/, 'Num ');

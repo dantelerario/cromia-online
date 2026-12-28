@@ -18,7 +18,7 @@ import { SPELLS } from '../shared/spells.js';
 import { STATICS } from '../shared/map.js';
 import { Renderer } from './render.js';
 import { Meter } from './detail.js';
-import { UI } from './ui.js';
+import { UI, raw } from './ui.js';
 import { MOBS } from '../shared/mobs.js';
 import { strike } from '../shared/sounds.js';
 import { move, place, slide, gesture, deathOf } from './motion.js';
@@ -31,6 +31,7 @@ import { DRIVE, vehOf } from './drive.js';
 import { CHASE } from './chase.js';
 import { actionOf } from './keys.js';
 import { VEH } from '../shared/vehicles.js';
+import { fill, isPlayer, tr } from '../shared/lang.js';
 
 const key = (x, y) => y * MAP_W + x;
 const SLOW = { spin: 520, lunge: 470, kick: 460 };
@@ -147,6 +148,8 @@ export class Game {
       sw: null,
       track: null,
       party: null,
+      turf: null,
+      duel: null,
       turfs: null,
     });
     this.vehs = [];
@@ -157,6 +160,36 @@ export class Game {
     this.on(m);
     this.cursor();
     this.sys('Di nuovo collegato.', '#5affc0');
+  }
+  // Lingua cambiata: si rifà l'interfaccia con quello che il gioco sa già. Le finestre si chiudono, il registro resta.
+  relang() {
+    const was = this.ui;
+    for (const w of [...was.wins.values()]) {
+      w.o.onclose?.();
+      was.close(w.key, true);
+    }
+    const log = [...was.logEl.children];
+    was.destroy();
+    const ui = (this.ui = new UI(this));
+    Object.assign(ui, { bar: was.bar, pk: was.pk, hist: was.hist });
+    ui.logEl.append(...log);
+    ui.logEl.scrollTop = 1e9;
+    this.dashV = null;
+    if (this.st) ui.stat(this.st);
+    if (this.region) ui.region(this.region);
+    ui.guideBox(this.guide, this.guide);
+    ui.jobBox(this.job);
+    ui.storyBox(this.story);
+    ui.evBox(this.ev, true);
+    ui.swagBox(this.swag, this.swag?.length || 0);
+    ui.swBox(this.sw);
+    ui.turfBox(this.turf);
+    ui.duelBox(this.duel);
+    ui.partyBox(this.party || []);
+    if (this.held) ui.held(this.held);
+    this.r.relang();
+    this.cursor();
+    ui.options();
   }
   notoColor(m) {
     return NOTO_COLOR[m.no] || '#fff';
@@ -200,6 +233,7 @@ export class Game {
       o = { id: m.id, rx: m.x, ry: m.y, fx: m.x, fy: m.y, mt0: 0, dur: 1, dist: 0, say: [] };
       this.mobs.set(m.id, o);
     }
+    if (m.f & 128) isPlayer(m.n);
     const self = m.id === this.meId;
     const px = o.x,
       py = o.y,
@@ -305,6 +339,7 @@ export class Game {
   }
   m_st(m) {
     const p = this.st;
+    isPlayer(m.n);
     this.st = m;
     if (this.me) this.me.poi = m.poi;
     this.ui.stat(m, p);
@@ -317,12 +352,14 @@ export class Game {
   m_up(m) {
     this.sfx('up');
     if (m.v % 10 === 0 && m.v >= 10) this.sound.sting('skill');
-    const s = this.ui.skillName(m.k);
+    const s = tr(this.ui.skillName(m.k));
     this.sys(`${s}: ${typeof m.v === 'number' && s.length > 14 ? m.v.toFixed(1) : m.v}`, '#7de8ff');
   }
   m_say(m) {
     const o = this.mobs.get(m.id),
-      c = m.c || COL[m.k] || COL.say;
+      c = m.c || COL[m.k] || COL.say,
+      // u: parole scritte da un giocatore, si mostrano come sono
+      X = m.u ? m.x : tr(m.x);
     if (o) {
       const f =
         m.k === 'spell'
@@ -332,25 +369,25 @@ export class Game {
             : m.k === 'whisper'
               ? '400 12px "Chakra Petch",sans-serif'
               : '600 14px "Chakra Petch",sans-serif';
-      const w = m.x.split(' '),
+      const w = X.split(' '),
         l = [''];
       for (const q of w) {
         if ((l.at(-1) + q).length > 34) l.push('');
         l[l.length - 1] += (l.at(-1) ? ' ' : '') + q;
       }
-      o.say.push({ l, c, f, t: performance.now() + 2600 + m.x.length * 55 });
+      o.say.push({ l, c, f, t: performance.now() + 2600 + X.length * 55 });
       if (o.say.length > 4) o.say.shift();
       if (o.b.r === 'human' && !o.b.ghost && ['say', 'yell', 'chat'].includes(m.k)) {
         const now = performance.now();
         if (!o.moving && !(o.f & 513) && !(o.an && now < o.anT + o.anD)) {
           o.an = 'talk';
           o.anT = now;
-          o.anD = Math.min(3600, 900 + m.x.length * 45);
+          o.anD = Math.min(3600, 900 + X.length * 45);
           o.tlk = null;
         }
         if (o.f & 128 && o !== this.me) this.sfx('ui_chat', o.x, o.y);
         if (this.me && m.k !== 'spell')
-          this.sound.speak(o, m.x, o.x - this.me.x, o.y - this.me.y, {
+          this.sound.speak(o, X, o.x - this.me.x, o.y - this.me.y, {
             v: (m.k === 'yell' ? 1.5 : m.k === 'chat' ? 0.6 : 1) * (o === this.me ? 0.45 : 1),
             wall: this.walled(o.x, o.y),
             max: m.k === 'chat' ? 8 : 12,
@@ -358,10 +395,14 @@ export class Game {
       }
     }
     if (m.k !== 'over' && m.k !== 'spell' && m.k !== 'chat')
-      this.ui.journal(`${m.n || o?.n || '?'}: ${m.x}`, m.k === 'say' ? (o ? this.notoColor(o) : c) : c);
+      this.ui.journal(
+        raw(`${m.u ? m.n : tr(m.n || o?.n || '?')}: ${X}`),
+        m.k === 'say' ? (o ? this.notoColor(o) : c) : c,
+      );
   }
   m_sys(m) {
-    this.ui.journal(m.x, m.c || '#a8a0d0', true);
+    // w: canale, chi parla e parole, quando il testo è di un giocatore
+    this.ui.journal(m.w ? raw(fill(`[${m.w[0]}] {0}: {1}`, m.w[1], m.w[2])) : m.x, m.c || '#a8a0d0', true);
     if (m.big) this.ui.banner(m.x, '');
   }
   m_lbl(m) {
@@ -899,13 +940,15 @@ export class Game {
   }
   // antenna contesa nei paraggi, e quelle di tutto il continente per la mappa
   m_turf(m) {
-    this.ui.turfBox(m.n ? m : null);
+    this.turf = m.n ? m : null;
+    this.ui.turfBox(this.turf);
   }
   m_turfs(m) {
     this.turfs = m.l;
   }
   m_duel(m) {
-    this.ui.duelBox(m.a ? m : null);
+    this.duel = m.a ? m : null;
+    this.ui.duelBox(this.duel);
   }
   m_swb(m) {
     this.ui.banner(m.b, m.a);

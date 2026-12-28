@@ -5,7 +5,8 @@ import { SPELLS, SPELL_IDS } from '../shared/spells.js';
 import { SKILLS, SKILL_IDS } from '../shared/skills.js';
 import { paintMap } from './worldmap.js';
 import { store } from './store.js';
-import { h } from './ui.js';
+import { h, raw } from './ui.js';
+import { tr } from '../shared/lang.js';
 
 const css = (c) => (typeof c === 'number' ? '#' + c.toString(16).padStart(6, '0') : c);
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -100,7 +101,7 @@ export function mapEl(q, g) {
       x.beginPath();
       x.arc(X, Y, 3.8, 0, 7);
       x.fill();
-      if (n) T(String(n), Math.max(40, Math.min(W - 40, X)), Y > 20 ? Y - 9 : Y + 18, '#fff');
+      if (n) T(tr(String(n)), Math.max(40, Math.min(W - 40, X)), Y > 20 ? Y - 9 : Y + 18, '#fff');
     }
   }
   if (q.me && g.me) {
@@ -114,7 +115,7 @@ export function mapEl(q, g) {
       x.beginPath();
       x.arc(X, Y, 4.2, 0, 7);
       x.fill();
-      T('sei qui', X, Y + 18, '#c8ffb8');
+      T(tr('sei qui'), X, Y + 18, '#c8ffb8');
     }
   }
   return h('div', { class: 'gmapw' }, c);
@@ -151,12 +152,13 @@ const CMDS = {
 };
 const KN = (k) =>
     !k
-      ? 'nessun tasto'
+      ? tr('nessun tasto')
       : k
           .replace(/(Key|Digit)(?=\w)/, '')
           .replace('Numpad', 'Tn ')
           .replace('Backquote', '\\')
-          .replace('Space', 'Spazio'),
+          .replace('Maiusc+', tr('Maiusc+'))
+          .replace('Space', tr('Spazio')),
   RES = /^(Arrow|Tab|Enter|NumpadEnter|Escape|Shift|Control|Alt|Meta)/;
 export const comboOf = (e) =>
   (e.ctrlKey ? 'Ctrl+' : '') + (e.altKey ? 'Alt+' : '') + (e.shiftKey ? 'Maiusc+' : '') + e.code;
@@ -245,7 +247,7 @@ export const DESK = {
     }
     B.bd = m.bd;
     if (B.sel >= 0 && B.bd[B.sel] === '.') B.sel = -1;
-    B.who.textContent = m.who || 'Tocca un pezzo, poi la casella dove portarlo. Alle regole pensate voi.';
+    B.who.textContent = tr(m.who || 'Tocca un pezzo, poi la casella dove portarlo. Alle regole pensate voi.');
     B.draw();
   },
 
@@ -365,8 +367,8 @@ export const DESK = {
                 const nm = h(
                   'div',
                   { class: 'mcn' },
-                  h('b', {}, m.n),
-                  h('small', {}, `${KN(m.key)}, ${m.st.length} ${m.st.length === 1 ? 'azione' : 'azioni'}`),
+                  h('b', {}, raw(m.n)),
+                  h('small', {}, `${KN(m.key)}, ${m.st.length} ${tr(m.st.length === 1 ? 'azione' : 'azioni')}`),
                 );
                 this.dragHot(nm, { k: 'macro', id: m.id, n: m.n });
                 return h(
@@ -406,7 +408,7 @@ export const DESK = {
               class: 'pri',
               onclick: () => {
                 if (L.length >= 40) return g.sys('Hai già quaranta macro.');
-                this.macroEdit({ id: Date.now(), n: `Macro ${L.length + 1}`, key: '', st: [] }, 1);
+                this.macroEdit({ id: Date.now(), n: tr(`Macro ${L.length + 1}`), key: '', st: [] }, 1);
               },
             },
             'Nuova macro',
@@ -416,8 +418,8 @@ export const DESK = {
             {
               onclick: () => {
                 for (const q of EXAMPLES)
-                  if (!L.some((m) => m.n === q.n))
-                    L.push({ ...JSON.parse(JSON.stringify(q)), id: Date.now() + L.length });
+                  if (!L.some((m) => m.n === tr(q.n)))
+                    L.push({ ...JSON.parse(JSON.stringify(q)), n: tr(q.n), id: Date.now() + L.length });
                 this.saveMacros();
                 this.macroWin();
               },
@@ -441,7 +443,7 @@ export const DESK = {
         for (const [k, v] of m.st) if (k === 'item' && v) S.add(v);
         return [...S]
           .filter((t) => ITEMS[t] && t !== 'pack' && (ITEMS[t].u || ITEMS[t].ly || ITEMS[t].wp))
-          .sort((a, b) => ITEMS[a].n.localeCompare(ITEMS[b].n));
+          .sort((a, b) => tr(ITEMS[a].n).localeCompare(tr(ITEMS[b].n)));
       };
     const sel = (list, v, f) =>
         h(
@@ -545,7 +547,7 @@ export const DESK = {
           return stop();
         }
         if ((RES.test(e.code) || /^(up|down|left|right|slow|war)$/.test(actionOf(e.code))) && !e.ctrlKey && !e.altKey) {
-          key.textContent = 'tasto riservato, provane un altro';
+          key.textContent = tr('tasto riservato, provane un altro');
           return;
         }
         m.key = comboOf(e);
@@ -555,7 +557,7 @@ export const DESK = {
       if (cap) return stop();
       cap = true;
       key.classList.add('on');
-      key.textContent = 'premi un tasto (Esc: nessuno)';
+      key.textContent = tr('premi un tasto (Esc: nessuno)');
       window.addEventListener('keydown', grab, true);
     });
     const nm = h('input', {

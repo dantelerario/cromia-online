@@ -260,7 +260,7 @@ for (const [id, name, group, g, title, use] of L) {
 }
 export const SKILL_GROUPS = [...new Set(L.map((l) => l[2]))];
 
-const RANKS = [[100, 'Leggendario'], [90, 'Maestro'], [80, 'Veterano'], [70, 'Esperto'], [60, 'Abile'], [50, 'Competente'], [40, 'Praticante'], [30, 'Principiante']];
+export const RANKS = [[100, 'Leggendario'], [90, 'Maestro'], [80, 'Veterano'], [70, 'Esperto'], [60, 'Abile'], [50, 'Competente'], [40, 'Praticante'], [30, 'Principiante']];
 export function skillTitle(skills) {
   let best = null, bv = 0;
   for (const id of SKILL_IDS) if ((skills[id] || 0) > bv) { bv = skills[id]; best = id; }

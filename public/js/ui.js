@@ -15,6 +15,7 @@ import { store } from './store.js';
 import { DESK, areaEl, mapEl } from './desk.js';
 import { CLASSIC } from './classicui.js';
 import { ACTIONS, bind, codeOf, isChanged, keyOf, resetKeys, touch } from './keys.js';
+import { LANGS, fill, lang, locale, named, tr } from '../shared/lang.js';
 
 // sigla di un'abilità nella barra rapida: le prime lettere di ogni parola, una riga ciascuna
 const short = (n) =>
@@ -47,10 +48,14 @@ const VEH_K = {
   cormorano: 0.62,
 };
 
+// Testi e suggerimenti scritti con h() passano dalla traduzione: qui sta quasi tutta l'interfaccia. Le parole di chi gioca
+// (chat, nomi, quaderni) non si toccano: si passano con raw().
+const SAID = new Set(['title', 'placeholder', 'aria-label']);
+export const raw = (x) => document.createTextNode(x ?? '');
 export function h(tag, at = {}, ...ch) {
   const e = document.createElement(tag);
   for (const k in at) {
-    const v = at[k];
+    const v = SAID.has(k) ? tr(at[k]) : at[k];
     if (v == null || v === false) continue;
     if (k === 'class') e.className = v;
     else if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
@@ -58,7 +63,7 @@ export function h(tag, at = {}, ...ch) {
     else if (k in e && k !== 'list') e[k] = v;
     else e.setAttribute(k, v);
   }
-  for (const c of ch.flat()) if (c != null && c !== false) e.append(c.nodeType ? c : document.createTextNode(c));
+  for (const c of ch.flat()) if (c != null && c !== false) e.append(c.nodeType ? c : raw(tr(c)));
   return e;
 }
 const icons = new Map(),
@@ -144,8 +149,19 @@ export function legible(c) {
   return o;
 }
 const pct = (a, b) => `${Math.max(0, Math.min(100, (a / Math.max(1, b)) * 100))}%`,
-  num = (n) => Number(n || 0).toLocaleString('it-IT');
+  num = (n) => Number(n || 0).toLocaleString(locale());
 
+// chi è: i nomi dei giocatori restano quelli, gli altri si traducono
+// testi mandati dal motore: se uno è il nome di un giocatore resta com'è
+const hs = (t, a, ...ch) =>
+  h(
+    t,
+    a,
+    ch.flat().map((c) => (typeof c === 'string' ? raw(named(c)) : c)),
+  );
+const who = (m) => (m.f & 128 ? m.n : tr(m.n));
+// un testo che comincia con parole di un giocatore (u) e continua con quelle del gioco
+const mixed = (x, u) => (u && x.startsWith(u) ? [raw(u), x.slice(u.length)] : x);
 const far = (q, me) => Math.max(Math.abs(q[1] - me.x), Math.abs(q[2] - me.y));
 export class UI {
   constructor(g) {
@@ -175,7 +191,7 @@ export class UI {
     if (w) {
       if (o.keep) {
         w.body.replaceChildren(...[body].flat());
-        if (title) w.t.textContent = title;
+        if (title) w.t.textContent = tr(title);
         return w;
       }
       this.close(key, true);
@@ -346,7 +362,7 @@ export class UI {
           {
             class: 'dock',
             'data-act': id,
-            title: `${t} (${keyOf(id)})`,
+            title: `${tr(t)} (${keyOf(id)})`,
             onclick: (e) => {
               e.currentTarget.blur();
               this.dockEl.classList.remove('open');
@@ -516,15 +532,15 @@ export class UI {
   }
   // messaggio privato: un clic sulla riga prepara la risposta
   private(m) {
-    this.journal(m.me ? `A ${m.n}: ${m.x}` : `${m.n} ti scrive: ${m.x}`, '#ff9af0');
+    this.journal(raw(fill(m.me ? 'A {0}: {1}' : '{0} ti scrive: {1}', m.n, m.x)), '#ff9af0');
     const e = this.logEl.lastChild;
     e.classList.add('pm');
-    e.title = `Scrivi a ${m.n}`;
+    e.title = fill('Scrivi a {0}', m.n);
     e.onclick = () => this.prefill(`/m ${m.n} `);
     if (m.me) return;
     this.sfx('ui_chat');
     if (this.chatEl.matches('.on')) return;
-    this.toast(`${m.n} ti scrive`);
+    this.toast(raw(fill('{0} ti scrive', m.n)));
   }
   blurChat() {
     if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
@@ -557,7 +573,8 @@ export class UI {
     void this.banEl.offsetWidth;
     this.banEl.classList.add('on');
   }
-  region(n) {
+  region(x) {
+    const n = tr(x);
     this.regEl.firstChild ? (this.regEl.firstChild.textContent = n) : this.regEl.append(h('b', {}, n), h('span'));
     if (!this.g.guide) this.notice('reg', 2600, () => this.banner(n, ''));
   }
@@ -567,7 +584,7 @@ export class UI {
       this.trkEl = h('div', { class: 'trk' });
       this.radEl.append(this.trkEl);
     }
-    this.trkEl.textContent = '♪ ' + n;
+    this.trkEl.textContent = '♪ ' + tr(n);
     this.trkEl.classList.remove('on');
     void this.trkEl.offsetWidth;
     this.trkEl.classList.add('on');
@@ -579,7 +596,7 @@ export class UI {
       this.castEl.classList.remove('on');
       return;
     }
-    this.castEl.lastChild.textContent = l;
+    this.castEl.lastChild.textContent = tr(l);
     i.style.cssText = `transition:none;width:0;background:${c}`;
     this.castEl.classList.add('on');
     void i.offsetWidth;
@@ -626,7 +643,7 @@ export class UI {
         e.firstChild.style.width = pct(a, b);
         e.lastChild.textContent = `${a} / ${b}`;
       };
-    E.firstChild.textContent = (s.rt ? s.rt + ' ' : '') + s.n;
+    E.firstChild.textContent = (s.rt ? tr(s.rt) + ' ' : '') + s.n;
     q('hp', s.h);
     q('sm', s.sm);
     q('mn', s.mn);
@@ -636,7 +653,7 @@ export class UI {
       h('span', { class: s.w[0] > s.w[1] ? 'over' : '' }, `${s.w[0]}/${s.w[1]} kg`),
       h('span', {}, `AR ${s.ar}`),
     );
-    this.warEl.textContent = s.war ? 'GUERRA' : 'PACE';
+    this.warEl.textContent = tr(s.war ? 'GUERRA' : 'PACE');
     this.warEl.classList.toggle('on', !!s.war);
     this.moveBtns(s.mv);
     this.buffs(s.bf);
@@ -704,7 +721,7 @@ export class UI {
               'Fame',
               ['vuoto', 'affamato', 'affamato', 'così così', 'sazio', 'pieno'][Math.min(5, Math.floor(s.food / 4))],
             ),
-            kv('Gilda', s.guild || 'nessuna'),
+            kv('Gilda', s.guild ? raw(s.guild) : 'nessuna'),
           ),
           h(
             'div',
@@ -728,7 +745,7 @@ export class UI {
     const b = this.bars.get(m.id);
     if (b) {
       b.i.style.width = m.h + '%';
-      b.n.textContent = m.n;
+      b.n.textContent = who(m);
       b.n.style.color = NOTO_COLOR[m.no];
       b.el.classList.toggle('poi', !!(m.f & 16));
       b.el.classList.remove('gone');
@@ -771,7 +788,7 @@ export class UI {
     // in arena le due vite sono già nel tabellone
     if (auto && this.duEl.classList.contains('on')) return;
     const i = h('i'),
-      n = h('span', {}, m.n),
+      n = h('span', {}, raw(who(m))),
       el = h('div', { class: 'hbar' }, n, h('div', { class: 'hb' }, i));
     b = { el, i, n, auto };
     this.bars.set(id, b);
@@ -1031,7 +1048,7 @@ export class UI {
   contFoot(c) {
     let w = 0;
     for (const it of c.items.values()) w += (ITEMS[it.i].w || 0) * it.n;
-    c.foot.textContent = `${c.items.size} / 125 oggetti, ${Math.round(w)} kg`;
+    c.foot.textContent = tr(`${c.items.size} / 125 oggetti, ${Math.round(w)} kg`);
     this.drawHotCounts();
   }
   contItem(cid, it) {
@@ -1145,8 +1162,8 @@ export class UI {
       hl.firstChild.style.width = s[2] + '%';
       bt.classList.toggle('low', s[1] <= 20);
       hl.classList.toggle('low', s[2] <= 30);
-      bt.lastChild.textContent = `Carica ${s[1]}%`;
-      hl.lastChild.textContent = `Carrozzeria ${s[2]}%`;
+      bt.lastChild.textContent = tr(`Carica ${s[1]}%`);
+      hl.lastChild.textContent = tr(`Carrozzeria ${s[2]}%`);
     }
   }
   toast(x) {
@@ -1251,7 +1268,7 @@ export class UI {
       this.radEl.append(this.drEl);
     }
     this.drEl.style.display = n ? '' : 'none';
-    if (n) this.drEl.textContent = n === 1 ? 'Rivestiti: 1 pezzo' : `Rivestiti: ${n} pezzi`;
+    if (n) this.drEl.textContent = tr(n === 1 ? 'Rivestiti: 1 pezzo' : `Rivestiti: ${n} pezzi`);
   }
   // grido d'aiuto: un pulsante grande finché il ladro è in giro
   cryBox(ms, id) {
@@ -1272,7 +1289,7 @@ export class UI {
   steps(to) {
     const me = this.g.me,
       d = to && me ? Math.max(Math.abs(to[0] - me.x), Math.abs(to[1] - me.y)) : -1;
-    return d < 0 ? '' : d < 4 ? 'sei arrivato' : `a ${d} passi`;
+    return d < 0 ? '' : tr(d < 4 ? 'sei arrivato' : `a ${d} passi`);
   }
   chapter(m) {
     this.notice('cap', 3600, () => this.banner(m.n, `Capitolo ${m.k}`));
@@ -1294,7 +1311,7 @@ export class UI {
         );
         this.root.append(this.nwEl);
       }
-      this.nwEl.lastChild.textContent = x;
+      this.nwEl.lastChild.textContent = tr(x);
       this.nwEl.classList.remove('on');
       void this.nwEl.offsetWidth;
       this.nwEl.classList.add('on');
@@ -1364,7 +1381,9 @@ export class UI {
       h(
         'p',
         {},
-        q.x.split(/(\{\w+\})/).flatMap((s) => (s[0] === '{' ? word(s.slice(1, -1)) : s)),
+        tr(q.x)
+          .split(/(\{\w+\})/)
+          .flatMap((s) => (s[0] === '{' ? word(s.slice(1, -1)) : s)),
       ),
       h(
         'footer',
@@ -1439,16 +1458,16 @@ export class UI {
     const G = this.g.guide;
     if (G && this.gdD)
       this.gdD.textContent = G.ok
-        ? 'Fatto'
-        : [G.need > 1 ? `${G.have} di ${G.need}` : '', this.steps(G.to)].filter(Boolean).join(', ');
+        ? tr('Fatto')
+        : [G.need > 1 ? tr(`${G.have} di ${G.need}`) : '', this.steps(G.to)].filter(Boolean).join(', ');
     if (this.stD && this.g.story)
       this.stD.textContent = this.g.story.need
-        ? `segnale ${Math.round((this.g.story.have / this.g.story.need) * 100)}%`
+        ? tr(`segnale ${Math.round((this.g.story.have / this.g.story.need) * 100)}%`)
         : this.steps(this.g.story.to);
     if (this.evD && this.g.ev) {
       const L = Math.max(0, Math.ceil((this.g.ev.end - performance.now()) / 1000)),
         p = this.steps(this.g.ev.to);
-      this.evD.textContent = `${p ? p + ', ' : ''}ancora ${L > 90 ? `${Math.round(L / 60)} minuti` : `${L} secondi`}`;
+      this.evD.textContent = `${p ? p + ', ' : ''}${tr(`ancora ${L > 90 ? `${Math.round(L / 60)} minuti` : `${L} secondi`}`)}`;
     }
     const me = this.g.me;
     if (this.g.swag && this.swgD && me) {
@@ -1458,13 +1477,15 @@ export class UI {
         n = this.g.swag.reduce((a, r) => a + r[4], 0),
         w = [c && `${c} crediti`, n && (n === 1 ? 'un oggetto' : `${n} oggetti`)].filter(Boolean).join(' e '),
         k = this.g.swag.length - 1;
-      this.swgT.textContent = `${w}, ${q[6] ? 'nei' : 'in mano a'} ${q[0]}${k === 1 ? ' e a un altro' : k > 1 ? ` e ad altri ${k}` : ''}`;
+      this.swgT.textContent = tr(
+        `${w}, ${q[6] ? 'nei' : 'in mano a'} ${q[0]}${k === 1 ? ' e a un altro' : k > 1 ? ` e ad altri ${k}` : ''}`,
+      );
       this.swgD.textContent = this.steps(o ? [o.x, o.y] : [q[1], q[2]]);
     }
     const j = this.g.job;
     if (!j || !this.jobD || !me) return;
     const d = j.to ? Math.max(Math.abs(j.to[0] - me.x), Math.abs(j.to[1] - me.y)) : 0;
-    this.jobD.textContent = `${j.need > 1 ? `${j.have}/${j.need}` : ''}${j.to ? `${j.need > 1 ? ', ' : ''}${d < 4 ? 'sei arrivato' : `a ${d} passi`}` : ''}`;
+    this.jobD.textContent = `${j.need > 1 ? `${j.have}/${j.need}` : ''}${j.to ? `${j.need > 1 ? ', ' : ''}${this.steps(j.to)}` : ''}`;
   }
   partyBox(l) {
     if (!this.ptyEl) {
@@ -1481,7 +1502,7 @@ export class UI {
               if (this.g.tgt) this.g.answer({ mob: q[0] });
             },
           },
-          h('b', {}, q[1]),
+          h('b', {}, raw(q[1])),
           h('div', { class: 'jbar hp' }, h('i', { style: `width:${Math.max(0, q[2])}%` })),
           h('div', { class: 'jbar mn' }, h('i', { style: `width:${q[3]}%` })),
         ),
@@ -1594,8 +1615,8 @@ export class UI {
         h(
           'div',
           { class: 'plate', style: `color:${NOTO_COLOR[m.no]}` },
-          h('b', {}, `${p.rt ? p.rt + ' ' : ''}${m.n}`),
-          h('span', {}, [p.sk, p.g].filter(Boolean).join(', ') || ' '),
+          h('b', {}, raw(`${p.rt ? tr(p.rt) + ' ' : ''}${who(m)}`)),
+          h('span', {}, raw([tr(p.sk), p.g].filter(Boolean).join(', ') || ' ')),
         ),
       ],
       { w: 452, x: 12, y: 134, keep: 1, pos: p.me ? 'paper' : 'paperO' },
@@ -1777,10 +1798,10 @@ export class UI {
         );
         if (d) {
           if (d.k === 'spell' && SPELLS[d.id]) e.append(sigil(d.id));
-          else if (d.k === 'skill') e.append(h('span', { class: 'sks' }, short(SKILLS[d.id].name)));
+          else if (d.k === 'skill') e.append(h('span', { class: 'sks' }, short(tr(SKILLS[d.id].name))));
           else if (d.k === 'item') {
             e.append(icon(d.i, d.h, 1.6), h('em', {}));
-          } else if (d.k === 'macro') e.append(h('span', { class: 'sks mc' }, d.n.slice(0, 5)));
+          } else if (d.k === 'macro') e.append(h('span', { class: 'sks mc' }, raw(d.n.slice(0, 5))));
           this.tipOn(
             e,
             d.k === 'spell'
@@ -1935,7 +1956,7 @@ export class UI {
         g.handy();
         break;
       case 'cry':
-        g.send({ t: 'say', x: 'Guardie!' });
+        g.send({ t: 'say', x: tr('Guardie!') });
         break;
       case 'horn':
         if (g.dashV) g.send({ t: 'horn' });
@@ -1985,20 +2006,21 @@ export class UI {
         this.sfx('ui_click');
       };
     const E = {
-      p: (q) => h('p', { style: q.c ? `color:${q.c}` : '' }, q.x),
+      p: (q) => hs('p', { style: q.c ? `color:${q.c}` : '' }, q.u ? raw(q.x) : q.x),
       note: (q) =>
-        h(
+        hs(
           'div',
           { class: 'note' },
-          q.x.split('\n').map((l) => h('p', {}, l)),
+          // u: l'ha scritto un giocatore
+          q.x.split('\n').map((l) => hs('p', {}, q.u ? raw(l) : l)),
         ),
       face: (q) => this.face(q),
       tabs: (q) =>
-        h(
+        hs(
           'div',
           { class: 'tabs', role: 'tablist' },
           q.l.map(([b, x]) =>
-            h(
+            hs(
               'button',
               { role: 'tab', 'aria-selected': String(b === q.v), class: b === q.v ? 'on' : '', onclick: () => send(b) },
               x,
@@ -2006,25 +2028,25 @@ export class UI {
           ),
         ),
       kv: (q) =>
-        h(
+        hs(
           'div',
           {},
-          q.l.map(([a, b]) => h('div', { class: 'kv' }, h('span', {}, a), h('b', {}, b))),
+          q.l.map(([a, b]) => hs('div', { class: 'kv' }, hs('span', {}, a), hs('b', {}, b))),
         ),
       btns: (q) =>
-        h(
+        hs(
           'div',
           { class: 'btns' },
-          q.l.map(([b, x], i) => h('button', { class: i ? '' : 'pri', onclick: () => send(b) }, x)),
+          q.l.map(([b, x], i) => hs('button', { class: i ? '' : 'pri', onclick: () => send(b) }, x)),
         ),
       menu: (q) =>
-        h(
+        hs(
           'div',
           { class: `menu${q.l.length > 6 ? ' m2' : ''}` },
-          q.l.map(([b, x]) => h('button', { onclick: () => send(b) }, x)),
+          q.l.map(([b, x]) => hs('button', { onclick: () => send(b) }, x)),
         ),
       in: (q) => {
-        const e = h('input', {
+        const e = hs('input', {
           value: q.v ?? '',
           maxLength: 80,
           onkeydown: (ev) => {
@@ -2033,46 +2055,52 @@ export class UI {
           },
         });
         f[q.id] = () => e.value;
-        return h('label', { class: 'fld' }, h('span', {}, q.x), e);
+        return hs('label', { class: 'fld' }, hs('span', {}, q.x), e);
       },
       sel: (q) => {
-        const e = h(
+        const e = hs(
           'select',
           { onkeydown: (ev) => ev.stopPropagation() },
-          q.l.map(([v, x]) => h('option', { value: v, selected: v === q.v }, x)),
+          q.l.map(([v, x]) => hs('option', { value: v, selected: v === q.v }, x)),
         );
         f[q.id] = () => e.value;
-        return h('label', { class: 'fld' }, h('span', {}, q.x), e);
+        return hs('label', { class: 'fld' }, hs('span', {}, q.x), e);
       },
       chk: (q) => {
-        const e = h('input', { type: 'checkbox', checked: !!q.v });
+        const e = hs('input', { type: 'checkbox', checked: !!q.v });
         f[q.id] = () => e.checked;
-        return h('label', { class: 'chk' }, e, q.x);
+        return hs('label', { class: 'chk' }, e, q.x);
       },
       list: (q) =>
-        h(
+        hs(
           'div',
           { class: 'glist' },
           q.l.length
             ? q.l.map((r) =>
-                h(
+                hs(
                   'div',
                   { class: 'gr' },
                   r.ic ? icon(r.ic, ITEMS[r.ic].h, 1.6) : '',
-                  h('div', {}, h('b', {}, r.x), r.g ? this.gearLine(r.g, m.w0) : '', r.s ? h('small', {}, r.s) : ''),
-                  h(
+                  hs(
+                    'div',
+                    {},
+                    hs('b', {}, mixed(r.x, r.u)),
+                    r.g ? this.gearLine(r.g, m.w0) : '',
+                    r.s ? hs('small', {}, mixed(r.s, r.us)) : '',
+                  ),
+                  hs(
                     'div',
                     { class: 'grb' },
-                    (r.b || []).map(([b, x]) => h('button', { onclick: () => send(b) }, x)),
+                    (r.b || []).map(([b, x]) => hs('button', { onclick: () => send(b) }, x)),
                   ),
                 ),
               )
-            : h('p', { class: 'hint' }, 'Niente da mostrare.'),
+            : hs('p', { class: 'hint' }, 'Niente da mostrare.'),
         ),
       pal: (q) => {
         let v = q.v ?? 0xff3ad0;
         f[q.id] = () => v;
-        const box = h('div', { class: 'pal' });
+        const box = hs('div', { class: 'pal' });
         const cs = [];
         for (const s of [70, 100])
           for (const l of [28, 45, 62, 78]) for (let u = 0; u < 12; u++) cs.push([u * 30, s, l]);
@@ -2080,7 +2108,7 @@ export class UI {
         for (const [a, s, l] of cs) {
           const c = hslHex(a, s, l);
           box.append(
-            h('button', {
+            hs('button', {
               style: `background:${hex(c)}`,
               class: c === v ? 'on' : '',
               title: hex(c),
@@ -2097,7 +2125,7 @@ export class UI {
             }),
           );
         }
-        return q.x ? h('div', { class: q.sm ? 'palw sm' : 'palw' }, h('span', { class: 'hint' }, q.x), box) : box;
+        return q.x ? hs('div', { class: q.sm ? 'palw sm' : 'palw' }, hs('span', { class: 'hint' }, q.x), box) : box;
       },
       area: (q) => areaEl(q, f),
       map: (q) => mapEl(q, g),
@@ -2110,25 +2138,25 @@ export class UI {
             : { w: 300, h: 120, dir: 6.6, k: (VEH_K[q.b.v] || 0.42) * 0.98, y: 0.76 },
         );
         pv = { cv, col: q.b.c.slice() };
-        return h('div', { class: 'vbox' }, cv);
+        return hs('div', { class: 'vbox' }, cv);
       },
       stats: (q) =>
-        h(
+        hs(
           'div',
           { class: 'vstats' },
           q.l.map(([n, v]) =>
-            h(
+            hs(
               'div',
               {},
-              h('span', {}, n),
-              h('i', {}, h('u', { style: `width:${Math.round(Math.max(6, Math.min(100, v * 100)))}%` })),
+              hs('span', {}, n),
+              hs('i', {}, hs('u', { style: `width:${Math.round(Math.max(6, Math.min(100, v * 100)))}%` })),
             ),
           ),
         ),
     };
     this.win(
       'g' + (m.key || m.id),
-      m.ti,
+      m.u ? raw(m.ti) : m.ti,
       m.el.map((q) => E[q.k]?.(q)),
       {
         w: m.w || 320,
@@ -2147,8 +2175,8 @@ export class UI {
     const c = portrait(q.b, q.q, { w: 132, h: 168, dir: 7, k: 2.3, y: 1.7 }),
       t = h('p', { class: 'ftxt' }),
       g = this.g,
-      W = q.x.split(/(\s+)/),
-      all = q.x;
+      all = tr(q.x),
+      W = all.split(/(\s+)/);
     c.style.pointerEvents = 'none';
     let i = 0,
       sp = 0;
@@ -2229,7 +2257,7 @@ export class UI {
     const draw = () => {
       list.replaceChildren(
         ...m.l
-          .filter((q) => q.nm.toLowerCase().includes(flt))
+          .filter((q) => tr(q.nm).toLowerCase().includes(flt))
           .map((q) => {
             const k = buy ? q.k : q.id,
               n = cart.get(k) || 0,
@@ -2512,7 +2540,7 @@ export class UI {
       B = mk(m.obox),
       acc = h('input', { type: 'checkbox', onchange: () => g.send({ t: 'trade', a: 'acc', v: acc.checked ? 1 : 0 }) }),
       me = h('div', { class: 'tr' }, h('b', {}, 'La tua offerta'), A, h('label', { class: 'chk' }, acc, 'Accetto')),
-      ot = h('div', { class: 'tr' }, h('b', {}, m.n), B, h('span', { class: 'chk' }, 'In attesa di conferma'));
+      ot = h('div', { class: 'tr' }, h('b', {}, raw(m.n)), B, h('span', { class: 'chk' }, 'In attesa di conferma'));
     const w = this.win('trade', `Scambio con ${m.n}`, h('div', { class: 'trade' }, me, ot), {
       w: 440,
       onclose: () => {
@@ -2527,7 +2555,7 @@ export class UI {
   // m: misure dell'ultimo mezzo secondo
   perf(m) {
     const g = this.g,
-      n = (v) => v.toFixed(1).replace('.', ',');
+      n = (v) => (lang() === 'it' ? v.toFixed(1).replace('.', ',') : v.toFixed(1));
     if (!g.opt.perf) {
       this.perfEl?.remove();
       this.perfEl = null;
@@ -2646,6 +2674,17 @@ export class UI {
       'opt',
       'Opzioni',
       [
+        h(
+          'label',
+          { class: 'fld row' },
+          // in tutte e due le lingue: chi ha sbagliato scelta deve ritrovarla
+          h('span', {}, raw('Lingua / Language')),
+          h(
+            'select',
+            { class: 'langsel', onchange: (e) => g.onLeave('lang', e.target.value) },
+            Object.entries(LANGS).map(([k, n]) => h('option', { value: k, selected: k === lang() }, raw(n))),
+          ),
+        ),
         sl('Musica', 'music', 0, 1, 0.05, vol),
         sl('Effetti', 'sfx', 0, 1, 0.05, vol),
         sl('Ambiente', 'amb', 0, 1, 0.05, vol),
@@ -2739,7 +2778,7 @@ export class UI {
       grab = (id, b) => {
         this.keyStop?.();
         b.classList.add('on');
-        b.textContent = 'premi un tasto';
+        b.textContent = tr('premi un tasto');
         const on = (e) => {
           e.preventDefault();
           e.stopPropagation();
@@ -2748,7 +2787,8 @@ export class UI {
           const q = bind(id, e.code),
             n = ACTIONS.find((a) => a[0] === id)[1];
           this.keysWin(
-            q.err || `${n}: ${keyOf(id)}.${q.lost ? ` Prima era di «${q.lost}», che ora è senza tasto.` : ''}`,
+            q.err ||
+              `${tr(n)}: ${keyOf(id)}.${q.lost ? ' ' + tr(`Prima era di «${q.lost}», che ora è senza tasto.`) : ''}`,
           );
           this.keysChanged();
         };

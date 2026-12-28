@@ -137,6 +137,7 @@ select option{background:#130b24}
 .logo{text-align:center;transform:skewX(-7deg)}
 .logo h1{position:relative;margin:0;font-size:clamp(64px,15vw,150px);line-height:.92;font-weight:700;letter-spacing:.01em;background:linear-gradient(180deg,#1b5cff 0,#9fe8ff 34%,#fff 47%,#2a0a4a 50%,#ff3ad0 66%,#ffd9f5 92%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 1px #fff) drop-shadow(0 4px 22px rgba(255,58,208,.65))}
 .logo p{margin:-6px 0 0;font-size:clamp(20px,3.6vw,36px);font-weight:600;text-align:right;color:#fff;text-shadow:0 0 6px var(--cy),0 0 20px var(--cy)}
+.langs{display:flex;gap:4px}.langs button{min-height:40px;padding:6px 16px;background:#1d1236;border:1px solid #2c1d4e;font-weight:600}.langs button:hover{background:#2f1c56}.langs .on{background:#5a1a68;border-color:var(--mag)}
 .cols{display:grid;grid-template-columns:1fr 1.25fr;gap:14px;width:min(760px,100%)}.cols.one{grid-template-columns:1fr;width:min(430px,100%)}.cols section,.chars,.create{background:rgba(12,6,26,.88);border:1px solid var(--line);padding:18px 20px}
 #panel h2{margin:0 0 8px;font-size:21px}#panel p{margin:0 0 12px;max-width:62ch}#panel .hint{margin:8px 0 0}
 .big{display:inline-block;padding:11px 24px;font-weight:700;font-size:16px;background:#c0168e;border:1px solid var(--mag);color:#fff}.big:hover{background:#e01ea8}.big.alt{background:#0c5a78;border-color:var(--cy)}.big.alt:hover{background:#107a9e}

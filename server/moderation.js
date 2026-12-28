@@ -5,8 +5,8 @@ export const MOD_HELP =
   'blocca <nome> [durata] [motivo], sblocca <nome>, silenzia <nome> [durata], voce <nome>, bloccalinea <nome> [durata], sbloccalinea <nome>, puniti, segnalazioni, password <nome>. Durata: 30, 2h, 7g. Il nome è quello del personaggio o dell’account; @nome indica sempre l’account';
 const MUTE_MIN = 60;
 const span = (x) => {
-  const q = /^(\d{1,6})(m|h|g)?$/i.exec(x || '');
-  return q && +q[1] ? +q[1] * { m: 1, h: 60, g: 1440 }[(q[2] || 'm').toLowerCase()] : 0;
+  const q = /^(\d{1,6})(m|h|g|d)?$/i.exec(x || '');
+  return q && +q[1] ? +q[1] * { m: 1, h: 60, g: 1440, d: 1440 }[(q[2] || 'm').toLowerCase()] : 0;
 };
 
 export class Moderation {

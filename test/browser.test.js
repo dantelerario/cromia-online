@@ -112,7 +112,7 @@ test('da soli i progressi restano anche se si chiude o si ricarica la pagina sub
   const srv = new Server();
   try {
     await srv.start();
-    const cx = await b.newContext({ viewport: { width: 1280, height: 720 } }),
+    const cx = await b.newContext({ locale: 'it-IT', viewport: { width: 1280, height: 720 } }),
       enter = async (p) => {
         await p.goto(`http://localhost:${srv.port}/`);
         await p.getByRole('button', { name: 'Entra a Cromia' }).click();

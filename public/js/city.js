@@ -4,6 +4,7 @@ import { Mesh, MAT, shade } from './mesh.js';
 import { hash2 } from '../shared/const.js';
 import { bake, unbake } from './stage.js';
 import { PAINT, rng } from '../shared/carpaint.js';
+import { tr } from '../shared/lang.js';
 
 const { sin, cos, PI, min, max, floor, round, hypot, abs } = Math, R2 = Math.SQRT1_2, C30 = Math.sqrt(3) / 2;
 export const FLOOR = 3.1, DOOR = 2.44, ZPX = 26.94; // altezza di un piano, di una porta, pixel per unità di altezza
@@ -146,7 +147,7 @@ const signOf = (b) => b.sign || [0xff4ad8, 0x40f0ff, 0xa04aff, 0xffb03a][(b.seed
 const css = (c, a = 1) => `rgba(${c >> 16},${(c >> 8) & 255},${c & 255},${a})`;
 // scritte al neon, disegnate sull'immagine finita con la prospettiva della facciata
 function signs(b) {
-  const sc = signOf(b), home = b.tower || HOMEY.has(b.n || ''); if (home) return null; const w = b.w, h = b.h, n = b.n.toUpperCase();
+  const sc = signOf(b), home = b.tower || HOMEY.has(b.n || ''); if (home) return null; const w = b.w, h = b.h, n = tr(b.n).toUpperCase();
   return (g, z, q, em) => { const put = (len, x, y, k) => { const X = q.ox + (x - y) * 22 * z, Y = q.oy + (x + y) * 11 * z - 2.62 * ZPX * z; g.save(); g.setTransform(1, k * 0.5, 0, 1, X, Y); const bw = len * 22 * z, bh = 0.46 * ZPX * z; let fs = 0.4 * ZPX * z; g.font = `700 ${fs}px "Chakra Petch",sans-serif`; let tw = g.measureText(n).width; const mw = bw - 14 * z; if (tw > mw) { fs *= mw / tw; g.font = `700 ${fs}px "Chakra Petch",sans-serif`; tw = mw; } const px = (bw - tw) / 2; g.fillStyle = em ? '#000' : '#120c1e'; g.fillRect(px - 5 * z, -bh, tw + 10 * z, bh); g.strokeStyle = css(sc, em ? 0.5 : 0.7); g.lineWidth = z; g.strokeRect(px - 5 * z, -bh, tw + 10 * z, bh); g.textBaseline = 'middle'; g.shadowColor = css(sc); g.shadowBlur = 5 * z; g.fillStyle = css(shade(sc, em ? 0.45 : 0.6)); g.fillText(n, px, -bh * 0.47); g.shadowBlur = 0; g.fillText(n, px, -bh * 0.47); g.restore(); }; put(w, 0, h, 1); if (h > 7 && b.seed % 2) put(h, w, h, -1); };
 }
 export function buildingImage(b, P, q) { unbake(P, q); const post = signs(b); if (post) { post(q.c.getContext('2d'), 1, q, 0); post(q.e.getContext('2d'), 1, q, 1); } q.eox = q.ox; q.eoy = q.oy; return q; }

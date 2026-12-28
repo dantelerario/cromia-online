@@ -4,6 +4,7 @@ import { MOVES, WMOVES, MOVE_REQ } from '../shared/moves.js';
 import { store } from './store.js';
 import { h, icon } from './ui.js';
 import { keyOf } from './keys.js';
+import { tr } from '../shared/lang.js';
 
 const hx = (c) => '#' + c.toString(16).padStart(6, '0'),
   G = '#5affc0',
@@ -294,12 +295,12 @@ export const CLASSIC = {
       const T = ITEMS[i.i];
       return i.i === 'credit' ? 0 : T.cont ? 1 : T.wp ? 2 : T.ar || T.shield ? 3 : T.ly ? 4 : T.pot ? 5 : T.u ? 6 : 7;
     };
-    return L.sort((a, b) => K(a) - K(b) || (a.nm || '').localeCompare(b.nm || '') || a.id - b.id);
+    return L.sort((a, b) => K(a) - K(b) || tr(a.nm || '').localeCompare(tr(b.nm || '')) || a.id - b.id);
   },
   gridFilter(c) {
     for (const e of c.area.children) {
       const it = c.items.get(+e.dataset.id);
-      e.classList.toggle('dim', !!c.flt && !`${it?.nm} ${ITEMS[it?.i]?.n}`.toLowerCase().includes(c.flt));
+      e.classList.toggle('dim', !!c.flt && !`${tr(it?.nm)} ${tr(ITEMS[it?.i]?.n)}`.toLowerCase().includes(c.flt));
     }
   },
   // --- suggerimenti: numeri dell'arma, mosse, pregi delle corazze ---

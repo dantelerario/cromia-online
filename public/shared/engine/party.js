@@ -18,8 +18,9 @@ const M = {
     for (const i of p.ids) {
       const o = this.players.get(i);
       if (!o || !this.hears(m, o)) continue;
-      this.sys(o, `[Gruppo] ${m.name}: ${x}`, '#7dc8ff');
-      this.earmark(this.sess(o), m, x, 'in gruppo');
+      const s = this.sess(o);
+      if (s) this.out(s, { t: 'sys', x: `[Gruppo] ${m.name}: ${x}`, w: ['Gruppo', m.name, x], c: '#7dc8ff' });
+      this.earmark(s, m, x, 'in gruppo');
     }
   },
   partyAll(p, x) {
@@ -46,6 +47,7 @@ const M = {
           const o = this.players.get(i);
           return {
             x: (o?.name || '?') + (k ? '' : ' (guida)'),
+            u: o?.name,
             s: o && this.sess(o) ? `${this.map.regionName(o.x, o.y) || 'in viaggio'}` : 'non in linea',
             b: lead && i !== m.id ? [['k' + i, 'Allontana']] : [],
           };

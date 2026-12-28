@@ -5,15 +5,46 @@ import { SKILLS, SKILL_IDS } from '../skills.js';
 import { SPELL_IDS } from '../spells.js';
 import { CITIES, DUNGEONS } from '../map.js';
 import { clamp } from '../const.js';
+import { inAnyLang } from '../lang.js';
 
 const HELP =
   '[gm, [add <oggetto> [n], [spawn <creatura>, [vai <x> <y>|<luogo>, [tele, [porta <nome>, [vaida <nome>, [res, [uccidi, [rimuovi, [skill <nome> <v>, [tutte <v>, [stat <for> <des> <int>, [deck, [invisibile, [annuncia <testo>, [chi, [ora, [salva, [espelli <nome>, [blocca <nome> [durata] [motivo], [sblocca <nome>, [silenzia <nome> [durata], [voce <nome>, [bloccalinea <nome> [durata], [sbloccalinea <nome>, [puniti, [segnalazioni, [torneo [minuti], [password <nome>, [oggetti, [creature';
+
+// gli stessi comandi in inglese
+const EN = {
+  items: 'oggetti',
+  creatures: 'creature',
+  go: 'vai',
+  bring: 'porta',
+  goto: 'vaida',
+  kill: 'uccidi',
+  remove: 'rimuovi',
+  all: 'tutte',
+  invisible: 'invisibile',
+  announce: 'annuncia',
+  who: 'chi',
+  time: 'ora',
+  save: 'salva',
+  kick: 'espelli',
+  ban: 'blocca',
+  unban: 'sblocca',
+  mute: 'silenzia',
+  unmute: 'voce',
+  banline: 'bloccalinea',
+  unbanline: 'sbloccalinea',
+  punished: 'puniti',
+  reports: 'segnalazioni',
+  tournament: 'torneo',
+};
+// un nome cercato in italiano o in inglese
+const named = (n, q) => !!q && inAnyLang(n).includes(q.toLowerCase());
 
 export default (W) => {
   W.prototype.command = function command(m, line) {
     const s = this.sess(m);
     if (!s?.admin) return false;
-    const [c, ...a] = line.trim().split(/\s+/),
+    const [c0, ...a] = line.trim().split(/\s+/),
+      c = Object.hasOwn(EN, (c0 || '').toLowerCase()) ? EN[c0.toLowerCase()] : c0,
       say = (x) => this.sys(m, x, '#ffe14d'),
       rest = a.join(' '),
       who = (n) =>
@@ -48,7 +79,7 @@ export default (W) => {
       case 'spawn':
         {
           const q = a.join(' ').toLowerCase(),
-            tp = MOBS[a[0]] ? a[0] : q && Object.keys(MOBS).find((k) => MOBS[k].n.toLowerCase().includes(q));
+            tp = MOBS[a[0]] ? a[0] : Object.keys(MOBS).find((k) => named(MOBS[k].n, q));
           if (!tp) return (say('Creatura sconosciuta. Scrivi [creature per la lista.'), true);
           if (MOBS[tp].swim) {
             if (!this.surface(m, tp, m.x, m.y)) say('Serve l’acqua.');
@@ -63,8 +94,8 @@ export default (W) => {
           y = +a[1];
         if (Number.isFinite(x) && Number.isFinite(y)) this.teleport(m, x, y);
         else {
-          const q = CITIES.find((k) => k.n.toLowerCase().includes(rest.toLowerCase())),
-            d = DUNGEONS.find((k) => k.n.toLowerCase().includes(rest.toLowerCase()));
+          const q = CITIES.find((k) => named(k.n, rest)),
+            d = DUNGEONS.find((k) => named(k.n, rest));
           if (q) this.teleport(m, q.plaza.x + 9, q.plaza.y + 14);
           else if (d) this.teleport(m, d.ex, d.ey + 2);
           else say('Luogo sconosciuto.');
@@ -112,7 +143,9 @@ export default (W) => {
         const k = SKILL_IDS.find(
           (q) =>
             q === a[0] ||
-            SKILLS[q].name.toLowerCase().startsWith((a.slice(0, -1).join(' ') || a[0] || '').toLowerCase()),
+            inAnyLang(SKILLS[q].name)
+              .split('\n')
+              .some((n) => n.startsWith((a.slice(0, -1).join(' ') || a[0] || '').toLowerCase())),
         );
         if (!k) return (say('Abilità sconosciuta.'), true);
         m.skills[k] = clamp(+a.at(-1) || 0, 0, 100);

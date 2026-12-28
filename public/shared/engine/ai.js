@@ -5,6 +5,7 @@ import { MOBS } from '../mobs.js';
 import { SPELLS, SPELL_IDS, circleMin } from '../spells.js';
 import { CITIES } from '../map.js';
 import { castSound } from '../sounds.js';
+import { inAnyLang } from '../lang.js';
 
 export const NAMES_M = [
   'Rocco',
@@ -385,7 +386,7 @@ const M = {
   },
   petCommand(m, who, cmd) {
     const l = this.pets(m).filter(
-      (o) => o.order !== 'wild' && dist(m, o) <= 14 && (who === 'tutti' || this.nameOf(o).toLowerCase().includes(who)),
+      (o) => o.order !== 'wild' && dist(m, o) <= 14 && (who === 'tutti' || inAnyLang(this.nameOf(o)).includes(who)),
     );
     if (!l.length) return false;
     if (cmd === 'attack')

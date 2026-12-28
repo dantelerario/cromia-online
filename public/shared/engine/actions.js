@@ -25,7 +25,8 @@ const M = {
     }
     return true;
   },
-  say(m, x, k = 'say') {
+  // u: sono parole di chi gioca, da mostrare così come sono in qualunque lingua
+  say(m, x, k = 'say', u) {
     const r = k === 'yell' ? 30 : k === 'whisper' ? 2 : 14,
       mute = m.pl && this.noVoice(m);
     for (const s of this.sessions) {
@@ -40,6 +41,7 @@ const M = {
             : x,
         k,
         n: this.nameOf(m),
+        u: u ? 1 : undefined,
       });
       if (m.pl) this.earmark(s, m, x, 'a voce');
     }
@@ -996,16 +998,16 @@ const M = {
       if (this.noVoice(m)) return;
       for (const s of this.sessions)
         if (s.mob?.guild === m.guild && this.hears(m, s.mob)) {
-          this.out(s, { t: 'sys', x: `[Gilda] ${m.name}: ${x}`, c: '#46e07a' });
+          this.out(s, { t: 'sys', x: `[Gilda] ${m.name}: ${x}`, w: ['Gilda', m.name, x], c: '#46e07a' });
           this.earmark(s, m, x, 'in gilda');
         }
       return;
     }
     if (/^\/p\s/.test(l)) return this.partySay(m, text.slice(3));
-    if (l === '/gruppo') return this.partyMenu(m);
+    if (/^\/(gruppo|group|party)$/.test(l)) return this.partyMenu(m);
     if (l.startsWith('/me ')) {
       this.emote(m, l.slice(4));
-      return this.say(m, `*${text.slice(4)}*`, 'emote');
+      return this.say(m, `*${text.slice(4)}*`, 'emote', 1);
     }
     // una riga che comincia con la barra è un comando: se è sbagliato si avvisa, invece di gridarlo in piazza
     if (/^\/\p{L}/u.test(l)) {
@@ -1019,7 +1021,7 @@ const M = {
     }
     if (/^\*.+\*$/.test(l)) {
       this.emote(m, l.slice(1, -1));
-      return this.say(m, text, 'emote');
+      return this.say(m, text, 'emote', 1);
     }
     let k = kind;
     if (l.startsWith('! ')) {
@@ -1029,24 +1031,24 @@ const M = {
       k = 'whisper';
       text = text.slice(2);
     }
-    this.say(m, text, ['yell', 'whisper', 'emote'].includes(k) ? k : 'say');
+    this.say(m, text, ['yell', 'whisper', 'emote'].includes(k) ? k : 'say', 1);
     if (!m.dead && !m.stealth) this.reveal(m);
     if (m.dead) return;
     if (/\b(guardie|guards)\b/.test(l)) this.callGuards(m);
     if (/(devo riflettere sui miei peccati|i must consider my sins)/.test(l)) this.sins(m);
     const c = l.match(
-      /^(\S+(?: \S+)?)\s+(uccidi|attacca|uccidete|attaccate|kill|segui|seguite|seguitemi|seguimi|follow|guardia|proteggi|proteggete|guard|resta|restate|fermo|fermi|stay|stop|vieni|venite|come|libero|liberi|release)\b/,
+      /^(\S+(?: \S+)?)\s+(uccidi|attacca|uccidete|attaccate|kill|attack|segui|seguite|seguitemi|seguimi|follow|guardia|proteggi|proteggete|guard|protect|resta|restate|fermo|fermi|stay|wait|stop|vieni|venite|come|libero|liberi|release)\b/,
     );
     if (c) {
       const w = /^(tutti|all)$/.test(c[1]) ? 'tutti' : c[1],
         v = c[2],
-        cmd = /uccid|attacc|kill/.test(v)
+        cmd = /uccid|attac|kill/.test(v)
           ? 'attack'
           : /segui|follow/.test(v)
             ? 'follow'
-            : /guard|protegg/.test(v)
+            : /guard|prote/.test(v)
               ? 'guard'
-              : /rest|ferm|stay/.test(v)
+              : /rest|ferm|stay|wait/.test(v)
                 ? 'stay'
                 : v === 'stop'
                   ? 'stop'
@@ -1130,16 +1132,16 @@ const M = {
 
 // ================================================================================================ oggetti
 const GESTI = [
-  [/^(si )?inchin/, 'bow', 1900],
-  [/^(fa (un )?cenno|(si )?salut|ciao)/, 'wave', 1700],
-  [/^(attenti|saluto militare)/, 'salute', 1500],
-  [/^ball/, 'dance', 6400],
-  [/^esult/, 'cheer', 1900],
-  [/^(indica|punta)/, 'point', 1100],
-  [/^(ruggi|urla)/, 'roar', 1500],
-  [/^(alza le spalle|boh)/, 'shrug', 1500],
-  [/^(incrocia|braccia conserte)/, 'cross', 5200],
-  [/^(si )?stira/, 'stretch', 2300],
+  [/^((si )?inchin|bow)/, 'bow', 1900],
+  [/^(fa (un )?cenno|(si )?salut|ciao|wave|greet)/, 'wave', 1700],
+  [/^(attenti|saluto militare|attention)/, 'salute', 1500],
+  [/^(ball|danc)/, 'dance', 6400],
+  [/^(esult|cheer)/, 'cheer', 1900],
+  [/^(indica|punta|point)/, 'point', 1100],
+  [/^(ruggi|urla|roar|shout)/, 'roar', 1500],
+  [/^(alza le spalle|boh|shrug)/, 'shrug', 1500],
+  [/^(incrocia|braccia conserte|cross)/, 'cross', 5200],
+  [/^((si )?stira|stretch)/, 'stretch', 2300],
 ];
 const USE = {
   equip(w, m, it) {

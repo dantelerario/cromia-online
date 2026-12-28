@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { WebSocketServer } from 'ws';
 import { World } from '../public/shared/engine/world.js';
 import { VERSION } from '../public/shared/const.js';
+import { loadLang } from '../public/shared/lang.js';
 import { Accounts, untilText } from './accounts.js';
 import { Moderation, MOD_HELP } from './moderation.js';
 import { Store } from './storage.js';
@@ -37,6 +38,7 @@ const log = (...a) => console.log(new Date().toLocaleTimeString('it-IT'), ...a);
 // --- mondo -------------------------------------------------------------------------------------------
 const accounts = new Accounts(path.join(DATA, 'accounts.json')),
   store = new Store(path.join(DATA, 'mondo.json'), conf.backups, conf.dailyBackups);
+await loadLang('en'); // per riconoscere oggetti, luoghi e creature cercati in inglese
 log('Genero il mondo…');
 const world = new World(conf.world);
 const saved = store.load();

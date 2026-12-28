@@ -433,15 +433,16 @@ const M = {
       for (const o of this.mobsNear(m.x, m.y, 8))
         if (o.vendor === 'banker') return this.say(o, `Il tuo saldo è di ${this.bankCredits(m)} crediti.`);
     if (!v) return;
-    if (v.escort != null && !v.vendor && /\b(accetto|vengo|ti porto|i will take thee)\b/.test(l))
+    if (v.escort != null && !v.vendor && /\b(accetto|vengo|ti porto|i accept|i will take (thee|you))\b/.test(l))
       return this.startEscort(m, v);
-    if (v.escort != null && !v.vendor && /\b(dove|destinazione|destination)\b/.test(l))
+    if (v.escort != null && !v.vendor && /\b(dove|destinazione|where|destination)\b/.test(l))
       return this.say(v, `Devo andare ${toCity(v.escort)}. Mi accompagni?`);
     if (/\b(compra|comprare|buy)\b/.test(l)) return this.openShop(m, v, 'buy');
     if (/\b(vendi|vendere|vendo|sell)\b/.test(l)) return this.openShop(m, v, 'sell');
-    if (/\b(insegna|impara|imparare|train|teach)\b/.test(l)) return this.trainMenu(m, v);
-    if (/\b(garage|parcheggia|stable|claim|ritira)\b/.test(l) && v.vendor === 'garage') return this.garageMenu(m, v);
-    if (/\b(ciao|salve|buonasera|hello|hail)\b/.test(l)) {
+    if (/\b(insegna|impara|imparare|train|teach|learn)\b/.test(l)) return this.trainMenu(m, v);
+    if (/\b(garage|parcheggia|park|stable|claim|ritira)\b/.test(l) && v.vendor === 'garage')
+      return this.garageMenu(m, v);
+    if (/\b(ciao|salve|buonasera|hello|hi|hail)\b/.test(l)) {
       v.d = dirTo(v.x, v.y, m.x, m.y);
       return this.say(v, pick([`Ciao, ${m.name}.`, 'Salve. Hai bisogno di qualcosa?', 'Buonasera, straniero.']));
     }

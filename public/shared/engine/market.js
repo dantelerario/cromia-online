@@ -3,6 +3,7 @@ import { cheb, clamp, OVER_W } from '../const.js';
 import { ITEMS, itemName } from '../items.js';
 import { CITIES } from '../map.js';
 import { USE } from './actions.js';
+import { inAnyLang } from '../lang.js';
 
 const MIN = 60000,
   HOUR = 60 * MIN,
@@ -73,7 +74,7 @@ const M = {
       fits = (it, pr) => {
         if (q.k && kindOf(it.t) !== q.k) return false;
         if (q.max > 0 && pr > q.max) return false;
-        const l = plain(`${this.itemLabel(it)} ${ITEMS[it.t].n}`);
+        const l = plain(inAnyLang(this.itemLabel(it)) + inAnyLang(ITEMS[it.t].n));
         return W.every((w) => l.includes(w));
       };
     for (const v of this.mobs.values()) {
@@ -428,7 +429,7 @@ export default (W) => {
     return id === VAULT ? KEEPER : bearer.call(this, id);
   };
   P.slashMore = function sl(m, c, a, find) {
-    if (c !== 'mercato') return slashMore.call(this, m, c, a, find);
+    if (c !== 'mercato' && c !== 'market') return slashMore.call(this, m, c, a, find);
     if (this.nearItem(m, ['markterm'], 4)) this.marketGump(m);
     else this.sys(m, 'Il terminale del mercato è nella piazza di ogni città.');
     return true;

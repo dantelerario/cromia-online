@@ -112,11 +112,11 @@ const M = {
       const o = this.players.get(this.sess(m)?.pmTo);
       if (o) this.pm(m, o, a);
       else this.sys(m, 'Nessuno a cui rispondere, per ora.');
-    } else if (c === 'online' || c === 'contatti') this.contacts(m, 'on');
-    else if (c === 'amici') this.contacts(m, 'fr');
-    else if (c === 'amico') find((o) => this.addPal(m, o));
-    else if (c === 'ignora') find((o) => this.setIgnore(m, o, !this.ignores(m, o)));
-    else if (c === 'segnala') find((o, x) => (x ? this.report(m, o, x) : this.reportGump(m, o)));
+    } else if (c === 'online' || c === 'contatti' || c === 'contacts') this.contacts(m, 'on');
+    else if (c === 'amici' || c === 'friends') this.contacts(m, 'fr');
+    else if (c === 'amico' || c === 'friend') find((o) => this.addPal(m, o));
+    else if (c === 'ignora' || c === 'ignore') find((o) => this.setIgnore(m, o, !this.ignores(m, o)));
+    else if (c === 'segnala' || c === 'report') find((o, x) => (x ? this.report(m, o, x) : this.reportGump(m, o)));
     else return this.slashMore?.(m, c, a, find) || false;
     return true;
   },
@@ -167,6 +167,7 @@ const M = {
           pl = on && o !== m && this.placeFor(m, o);
         return {
           x: `${o.name}${g ? ` [${g.abbr}]` : ''}${o === m ? ' (tu)' : ''}`,
+          u: `${o.name}${g ? ` [${g.abbr}]` : ''}`,
           s: [on ? '' : 'non in linea', skillTitle(o.skills), pl].filter(Boolean).join(', '),
           b:
             o === m
@@ -212,6 +213,8 @@ const M = {
                 .map((q) => ({
                   x: `${q.n}${q.rd ? '' : ' (nuovo)'}`,
                   s: `${q.x}\n${ago(this.now - q.t)}`,
+                  // i messaggi di una persona restano come sono; quelli del gioco (f: 0) si traducono
+                  ...(q.f ? { u: q.n, us: q.x } : {}),
                   b: q.f && this.players.has(q.f) ? [['w' + q.f, 'Rispondi']] : [],
                 })),
             }
@@ -223,7 +226,7 @@ const M = {
       const I = m.ign || [];
       el.push(
         I.length
-          ? { k: 'list', l: I.map((q, i) => ({ x: q.n, s: '', b: [['i' + i, 'Torna a sentirlo']] })) }
+          ? { k: 'list', l: I.map((q, i) => ({ x: q.n, u: q.n, s: '', b: [['i' + i, 'Torna a sentirlo']] })) }
           : { k: 'p', x: 'Non ignori nessuno.' },
       );
     }
@@ -434,9 +437,9 @@ const M = {
               ['Segnalazioni ricevute', all],
             ],
           },
-          { k: 'note', x: r.why },
+          { k: 'note', x: r.why, u: 1 },
           r.ear.length
-            ? { k: 'note', x: r.ear.map((q) => `${q.n} (${q.k}): ${q.x}`).join('\n') }
+            ? { k: 'note', x: r.ear.map((q) => `${q.n} (${q.k}): ${q.x}`).join('\n'), u: 1 }
             : { k: 'p', x: 'Non risulta che gli abbia detto qualcosa in questa sessione.' },
           {
             k: 'menu',

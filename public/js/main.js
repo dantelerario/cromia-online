@@ -9,7 +9,8 @@ import { Sound } from './audio.js';
 import { options, store } from './store.js';
 import { portrait } from './figure.js';
 import { hex } from './raster.js';
-import { h } from './ui.js';
+import { h, raw } from './ui.js';
+import { LANGS, lang, setLang, tr } from '../shared/lang.js';
 import { Sky } from './sky.js';
 
 const $ = (i) => document.getElementById(i),
@@ -38,6 +39,7 @@ const show = (...c) => {
 const logo = () => h('div', { class: 'logo' }, h('h1', { 'data-t': 'CROMIA' }, 'CROMIA'), h('p', {}, 'online'));
 const err = h('p', { class: 'err', role: 'alert' });
 const click = () => sound.fx('ui_click');
+const note = (x) => (err.textContent = tr(x || ''));
 const defaultServer = () => {
   const s = store.get('server', '') || window.CROMIA_SERVER || '';
   if (s) return s;
@@ -79,8 +81,8 @@ function lineLost(text, n, why) {
     document.body.append(veil);
     sound.fx('locked');
   }
-  veil.querySelector('strong').textContent = text;
-  veil.querySelector('p').textContent = why || (n ? `Tentativo ${n + 1}. Il personaggio ti aspetta dov’era.` : '');
+  veil.querySelector('strong').textContent = tr(text);
+  veil.querySelector('p').textContent = tr(why || (n ? `Tentativo ${n + 1}. Il personaggio ti aspetta dov’era.` : ''));
 }
 function lineBack() {
   veil?.remove();
@@ -94,8 +96,37 @@ const lineEnd = (text) => {
   home(text);
 };
 
+// --- lingua: la sceglie il browser, poi vale quella scelta qui o in Opzioni ---
+async function useLang(k) {
+  await setLang(k).catch(() => setLang('it'));
+  document.documentElement.lang = lang();
+}
+const langBar = () =>
+  h(
+    'div',
+    { class: 'langs', role: 'group', 'aria-label': 'Lingua / Language' },
+    Object.entries(LANGS).map(([k, n]) =>
+      h(
+        'button',
+        {
+          type: 'button',
+          lang: k,
+          class: k === lang() ? 'on' : '',
+          'aria-pressed': String(k === lang()),
+          onclick: async () => {
+            click();
+            store.set('lingua', k);
+            await useLang(k);
+            home();
+          },
+        },
+        raw(n),
+      ),
+    ),
+  );
+
 function home(msg = '') {
-  err.textContent = msg;
+  note(msg);
   const srv = h('input', { value: defaultServer(), placeholder: 'ws://localhost:8787/ws', spellcheck: false }),
     u = h('input', { value: store.get('user', ''), autocomplete: 'username', maxLength: 20 }),
     p = h('input', { type: 'password', autocomplete: 'current-password', maxLength: 64 }),
@@ -131,7 +162,7 @@ function home(msg = '') {
     if (net) return;
     click();
     ask.replaceChildren();
-    err.textContent = 'Connessione in corso…';
+    note('Connessione in corso…');
     store.set('server', srv.value.trim());
     store.set('user', u.value.trim());
     let url = srv.value.trim();
@@ -144,12 +175,13 @@ function home(msg = '') {
     } catch (x) {
       n.close();
       net = null;
-      err.textContent = x.k === 'new' ? '' : x.message;
+      note(x.k === 'new' ? '' : x.message);
       if (x.k === 'new') confirmNew();
     }
   };
   show(
     logo(),
+    langBar(),
     h(
       'div',
       { class: `cols${window.CROMIA_SOLO ? ' one' : ''}` },
@@ -190,7 +222,7 @@ function home(msg = '') {
 const world = () => (map = map || genWorld());
 async function solo() {
   click();
-  err.textContent = 'Genero il continente: qualche secondo…';
+  note('Genero il continente: qualche secondo…');
   await new Promise((r) => setTimeout(r, 60));
   try {
     net = new LocalNet(onMsg, { gm: store.get('gm', false) });
@@ -198,7 +230,7 @@ async function solo() {
     err.textContent = '';
   } catch (e) {
     console.error(e);
-    err.textContent = 'Non riesco ad avviare il mondo: ' + e.message;
+    note('Non riesco ad avviare il mondo: ' + e.message);
   }
 }
 
@@ -207,7 +239,7 @@ function onMsg(m) {
   if (m.t === 'pass') return onMsg.pass?.(m);
   if (m.t === 'enter') return game ? game.resume(m) : enter(m);
   if (m.t === 'err') {
-    err.textContent = m.x;
+    note(m.x);
     sound.fx('locked');
     return;
   }
@@ -244,7 +276,7 @@ function passForm(m) {
   onMsg.pass = (r) => {
     ok.disabled = false;
     if (r.x) {
-      err.textContent = r.x;
+      note(r.x);
       return sound.fx('locked');
     }
     // il rientro dopo una caduta usa la password: da adesso è quella nuova
@@ -252,7 +284,7 @@ function passForm(m) {
     onMsg.pass = null;
     delete m.pw;
     charScreen(m);
-    err.textContent = 'Password cambiata.';
+    note('Password cambiata.');
   };
   show(
     logo(),
@@ -264,8 +296,8 @@ function passForm(m) {
         onsubmit: (e) => {
           e.preventDefault();
           click();
-          if (a.value.length < 6) return (err.textContent = 'La password nuova deve avere almeno 6 caratteri.');
-          if (a.value !== b.value) return (err.textContent = 'Le due password nuove non coincidono.');
+          if (a.value.length < 6) return note('La password nuova deve avere almeno 6 caratteri.');
+          if (a.value !== b.value) return note('Le due password nuove non coincidono.');
           err.textContent = '';
           ok.disabled = true;
           net?.send({ t: 'passwd', o: o.value, p: a.value });
@@ -317,7 +349,7 @@ function charScreen(m) {
       onclick: () => {
         if (!sure) {
           sure = true;
-          del.textContent = 'Conferma: elimina per sempre';
+          del.textContent = tr('Conferma: elimina per sempre');
           return;
         }
         net.send({ t: 'delchar', id: c.id });
@@ -344,8 +376,8 @@ function charScreen(m) {
                 charScreen(m);
               },
             },
-            h('b', {}, k.n),
-            h('small', {}, `${k.ti || 'Nessuna specialità'}, ${k.where}`),
+            h('b', {}, raw(k.n)),
+            h('small', {}, `${tr(k.ti || 'Nessuna specialità')}, ${tr(k.where)}`),
           ),
         ),
         m.l.length < m.max ? h('button', { class: 'new', onclick: create }, 'Nuovo personaggio') : '',
@@ -354,7 +386,7 @@ function charScreen(m) {
         'div',
         { class: 'cview' },
         doll(c.b, c.q),
-        h('h2', {}, c.n),
+        h('h2', {}, raw(c.n)),
         h('p', {}, c.ti || 'Nessuna specialità'),
         h(
           'div',
@@ -747,6 +779,11 @@ function onLeave(k, m) {
     net.send({ t: 'quit' });
     return;
   }
+  if (k === 'lang') {
+    store.set('lingua', m);
+    useLang(m).then(() => game?.relang());
+    return;
+  }
   if (k === 'chars') return charScreen(m);
   if (k === 'kick') {
     leave();
@@ -785,4 +822,5 @@ function onLeave(k, m) {
     f.click();
   }
 }
+await useLang(store.get('lingua', /^it\b/i.test(navigator.language || 'it') ? 'it' : 'en'));
 home();
