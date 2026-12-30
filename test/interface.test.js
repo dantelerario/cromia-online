@@ -161,6 +161,64 @@ test('telefono: pulsanti da dito, niente sovrapposizioni, negozio usabile in ogn
   }
 });
 
+test('finestra di media larghezza: guida e notizie non coprono icone degli effetti, salute, radar e gruppo', async (t) => {
+  const b = await browser(t);
+  if (!b) return;
+  const s = await new Server({ world: { events: false } }).start();
+  let q;
+  try {
+    q = await Player.open(b, s.port);
+    await q.join('larga', 'Samurai', 'Larga');
+    await q.p.locator('.guide').waitFor();
+    // sei icone, due compagni di gruppo e una notizia lunga, anche se la partita è appena cominciata
+    const over = (box) =>
+      q.see((g, box) => {
+        const ui = document.querySelector('#ui'),
+          bf = ui.querySelector('.buffs'),
+          gd = ui.querySelector('.guide'),
+          root = gd.parentElement;
+        while (bf.children.length < 6) bf.append(bf.firstElementChild.cloneNode(true));
+        if (!ui.querySelector('.ptybox')) {
+          const pt = document.createElement('div');
+          pt.className = 'ptybox';
+          pt.innerHTML = '<div>Ada</div><div>Bea</div>';
+          root.append(pt);
+        }
+        ui.querySelector('.news')?.remove();
+        const nw = document.createElement('div');
+        nw.className = 'news on';
+        nw.style.transition = 'none';
+        nw.textContent = 'Qualcuno ha riacceso la stazione radio: chi arriva per primo trova il carico. '.repeat(2);
+        root.append(nw);
+        root.classList.toggle('guided', box === '.guide');
+        gd.style.display = box === '.guide' ? '' : 'none';
+        const R = [box, '.stat', '.radar', '.ptybox', ...Array(6).fill('.bf')].map((k, i) => [
+          k,
+          (i < 4 ? root.querySelector(k) : root.querySelectorAll(k)[i - 4]).getBoundingClientRect(),
+        ]);
+        const out = [];
+        R.forEach(([a, r], i) => {
+          if (!r.width) out.push(`${a} non si vede`);
+          for (const [c, z] of R.slice(i + 1))
+            if (r.left < z.right - 1 && r.right > z.left + 1 && r.top < z.bottom - 1 && r.bottom > z.top + 1)
+              out.push(`${a} copre ${c}`);
+        });
+        return out;
+      }, box);
+    for (const width of [821, 900, 1040, 1175, 1176, 1275, 1280, 1920]) {
+      await q.p.setViewportSize({ width, height: 760 });
+      for (const box of ['.guide', '.news']) assert.deepEqual(await over(box), [], `${width} pixel, ${box}`);
+    }
+    assert.deepEqual(q.errs, []);
+  } catch (e) {
+    await q?.report(t);
+    throw e;
+  } finally {
+    await b.close();
+    await s.stop();
+  }
+});
+
 test('negozio con danno e confronto, finestre che si chiudono da lontano, registro leggibile, tasti cambiati', async (t) => {
   const b = await browser(t);
   if (!b) return;

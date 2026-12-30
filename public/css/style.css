@@ -197,6 +197,15 @@ select option{background:#130b24}
 .skn{cursor:help}.skn:hover{color:var(--cy)}.ski{margin:1px 4px 6px 24px;padding:6px 9px;border-left:2px solid var(--cy);background:#1a1030;font-size:12.5px;line-height:1.45}.ski p{margin:0}.ski p+p{margin-top:5px;color:var(--dim)}.ski b{color:var(--cy)}
 #panel .skd{margin:-2px 0 8px;color:var(--dim);font-size:12.5px;line-height:1.35}
 @media (prefers-reduced-motion:reduce){.guide.new{animation:none}}
+/* finestra di larghezza media: fra pannello della salute e radar il riquadro dei primi passi e le notizie non ci stanno senza coprire
+   le icone degli effetti. Con la guida aperta le icone scendono sotto il pannello; le notizie si centrano nello spazio libero */
+@media (min-width:821px) and (max-width:1175px) and (pointer:fine),(min-width:821px) and (max-width:1175px) and (min-height:601px){
+.guide{--w:min(440px,calc(100vw - 406px));width:var(--w);left:max(50%,calc(232px + var(--w) / 2))}
+.guided .buffs{left:12px;top:136px;max-width:212px}.guided:has(>.buffs>*)>.ptybox{top:220px}
+}
+@media (min-width:821px) and (max-width:1275px) and (pointer:fine),(min-width:821px) and (max-width:1275px) and (min-height:601px){
+.news{left:calc(50% + 94px);width:max-content;max-width:min(560px,calc(100vw - 552px))}
+}
 
 /* ---- registro: ogni riga ha il suo fondo, così si legge davanti a tetti chiari e acqua ---- */
 .log{mask-image:none;padding:0;display:flex;flex-direction:column;align-items:flex-start}.log p{margin:0;padding:1.5px 9px;background:rgba(10,5,22,.88);text-shadow:none;font-weight:600}.log .sy{font-weight:500}.log p:first-child{padding-top:4px;margin-top:auto}.log p:last-child{padding-bottom:5px}.log{max-height:172px}
